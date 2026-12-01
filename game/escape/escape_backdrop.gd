@@ -8,8 +8,14 @@ extends Node2D
 ## Mỗi lớp một hệ số parallax f: vật ở toạ độ lớp u hiện ở x = u + cam_left·(1 − f). Nội dung chọn bằng hash của
 ## chỉ số ô nên ổn định, không tạo node. Ảnh cắt từ bản đồ (EscapeArt.prop); thiếu ảnh thì bỏ qua vật đó.
 ## front = true: lớp sát ống kính (cỏ, lá dừa nước) vẽ đè lên nhân vật.
+## Các dải nền (trời, rặng cây, ruộng + vườn, sân, rào tre, hẻm đất, cỏ; bờ kinh, mặt nước) là ảnh pixel-art lặp ngang
+## trong game/art/escape/bg/ (tools/art/build_escape_backdrop.py); thiếu ảnh thì vẽ dải màu phẳng như cũ.
 
 const Art := preload("res://game/escape/escape_art.gd")
+const RaceBackdrop := preload("res://game/world/race/race_backdrop.gd")
+const BG_DIR: String = "res://game/art/escape/bg/"
+const SKY_TEX_TOP: float = -20.0
+static var _art: Dictionary = {}
 
 const GROUND_Y: float = 192.0
 const PATH_TOP: float = 182.0
@@ -36,17 +42,24 @@ func _draw() -> void:
 		return
 	if stage == 1:
 		_draw_sky(false)
-		_draw_far(84.0, Color(0.42, 0.5, 0.46))
-		_band(94.0, 160.0, Color(0.47, 0.58, 0.4))
-		_band(94.0, 96.0, Color(0.4, 0.5, 0.36))
+		if art("far_1") != null and art("garden_1") != null:
+			_tile(art("far_1"), 0.1, 60.0)
+			_tile(art("garden_1"), 0.3, 96.0)
+		else:
+			_draw_far(84.0, Color(0.42, 0.5, 0.46))
+			_band(94.0, 160.0, Color(0.47, 0.58, 0.4))
+			_band(94.0, 96.0, Color(0.4, 0.5, 0.36))
 		_draw_far_palms(112.0, 0.25, Color(0.6, 0.66, 0.66))
 		_draw_village()
 		_draw_hedge()
 		_draw_path()
 	else:
 		_draw_sky(true)
-		_draw_far(92.0, Color(0.36, 0.38, 0.42))
-		_band(102.0, BANK_TOP, Color(0.34, 0.42, 0.32))
+		if art("far_2") != null:
+			_tile(art("far_2"), 0.1, 68.0)
+		else:
+			_draw_far(92.0, Color(0.36, 0.38, 0.42))
+			_band(102.0, BANK_TOP, Color(0.34, 0.42, 0.32))
 		_draw_far_palms(104.0, 0.18, Color(0.5, 0.5, 0.58))
 		_draw_far_bank()
 		_draw_water()
@@ -62,6 +75,27 @@ func _tiles(f: float, tile: float, margin: float) -> Vector2i:
 	var u0: float = cam_left * f - margin
 	var u1: float = cam_left * f + view_w + margin
 	return Vector2i(floori(u0 / tile), floori(u1 / tile))
+
+
+## Dọn cache ảnh nền (test gọi để thoát sạch, không báo rò rỉ).
+static func clear_cache() -> void:
+	_art.clear()
+	RaceBackdrop._art.clear()
+
+
+static func art(name: String) -> Texture2D:
+	if not _art.has(name):
+		var path: String = BG_DIR + name + ".png"
+		_art[name] = load(path) if ResourceLoader.exists(path) else null
+	return _art[name]
+
+
+## Lát ảnh lặp ngang phủ hết khung nhìn ở lớp parallax f, mép trên ở y (shift: trôi thêm theo x, vd dòng nước).
+func _tile(t: Texture2D, f: float, y: float, shift: float = 0.0, modulate: Color = Color.WHITE) -> void:
+	var w: float = float(t.get_width())
+	var r: Vector2i = _tiles(f, w, w)
+	for i in range(r.x, r.y + 1):
+		draw_texture(t, Vector2(_lx(float(i) * w + fposmod(shift, w), f), y), modulate)
 
 
 func _band(y0: float, y1: float, color: Color) -> void:
@@ -85,10 +119,15 @@ func _draw_sky(sunset: bool) -> void:
 			[-600.0, Color(0.27, 0.3, 0.55)], [18.0, Color(0.45, 0.4, 0.62)], [36.0, Color(0.78, 0.52, 0.55)],
 			[54.0, Color(0.96, 0.62, 0.42)], [72.0, Color(1.0, 0.76, 0.42)],
 		]
-	for k in range(stops.size()):
-		var y0: float = maxf(float(stops[k][0]), top)
-		var y1: float = float(stops[k + 1][0]) if k + 1 < stops.size() else 100.0
-		_band(y0, y1, stops[k][1])
+	var sky_tex: Texture2D = art("sky_2" if sunset else "sky_1")
+	if sky_tex != null:
+		_band(top, SKY_TEX_TOP + 1.0, Color("2c2a5c") if sunset else Color("4f86c9"))
+		_tile(sky_tex, 0.0, SKY_TEX_TOP)
+	else:
+		for k in range(stops.size()):
+			var y0: float = maxf(float(stops[k][0]), top)
+			var y1: float = float(stops[k + 1][0]) if k + 1 < stops.size() else 100.0
+			_band(y0, y1, stops[k][1])
 	var sun := Vector2(roundf(cam_left + view_w * (0.78 if not sunset else 0.62)), 44.0 if not sunset else 70.0)
 	draw_circle(sun, 18.0, Color(1.0, 0.9, 0.65, 0.22))
 	draw_circle(sun, 12.0, Color(1.0, 0.88, 0.6, 0.45))
@@ -102,6 +141,12 @@ func _draw_sky(sunset: bool) -> void:
 			continue
 		var x: float = _lx(float(i) * 150.0 + float(h % 70) - drift, f)
 		var y: float = 8.0 + float((h >> 5) % 28)
+		var clouds: Texture2D = RaceBackdrop.art("clouds")
+		if clouds != null:
+			var src: Rect2 = RaceBackdrop.CLOUD_RECTS[(h >> 9) % RaceBackdrop.CLOUD_RECTS.size()]
+			var tint := Color(1.0, 0.78, 0.72, 0.95) if sunset else Color(1.0, 0.97, 0.92, 0.97)
+			draw_texture_rect_region(clouds, Rect2(Vector2(x, y - 2.0), src.size), src, tint)
+			continue
 		var w: float = 26.0 + float((h >> 9) % 30)
 		var c := Color(1.0, 0.95, 0.9, 0.8) if not sunset else Color(1.0, 0.78, 0.7, 0.75)
 		draw_rect(Rect2(x, y + 4.0, w, 5.0), c)
@@ -147,7 +192,10 @@ func _draw_far_palms(foot: float, f: float, tint: Color) -> void:
 func _draw_village() -> void:
 	var f: float = 0.55
 	var foot: float = 156.0
-	_band(foot - 6.0, 176.0, Color(0.4, 0.56, 0.3))
+	if art("yard_1") != null:
+		_tile(art("yard_1"), f, 150.0)
+	else:
+		_band(foot - 6.0, 176.0, Color(0.4, 0.56, 0.3))
 	var tile: float = 190.0
 	var r: Vector2i = _tiles(f, tile, 200.0)
 	for i in range(r.x, r.y + 1):
@@ -203,7 +251,10 @@ func _house(cx: float, foot: float, wall_name: String, thatch: bool) -> void:
 func _draw_hedge() -> void:
 	var f: float = 0.8
 	var foot: float = 178.0
-	_band(176.0, PATH_TOP, Color(0.36, 0.55, 0.25))
+	if art("fence_1") != null:
+		_tile(art("fence_1"), f, PATH_TOP - 26.0)
+	else:
+		_band(176.0, PATH_TOP, Color(0.36, 0.55, 0.25))
 	var tile: float = 64.0
 	var r: Vector2i = _tiles(f, tile, 80.0)
 	for i in range(r.x, r.y + 1):
@@ -211,7 +262,7 @@ func _draw_hedge() -> void:
 		var x: float = _lx(float(i) * tile + float(h % 24), f)
 		var tint := Color(0.78, 0.82, 0.78)
 		match h % 6:
-			0, 1, 2:
+			0, 1:
 				_prop("bush", Vector2(x, foot + 1.0), 0, (h >> 4) % 2 == 0, tint)
 			3:
 				_prop("hens", Vector2(x, foot), int(time * 5.0 + float(h % 4)) % 4, (h >> 5) % 2 == 0, tint)
@@ -222,6 +273,14 @@ func _draw_hedge() -> void:
 
 
 func _draw_path() -> void:
+	if art("path_1") != null and art("lawn_1") != null:
+		_tile(art("path_1"), 1.0, PATH_TOP - 1.0)
+		var lawn: Texture2D = art("lawn_1")
+		var y: float = PATH_BOTTOM
+		while y < view_top + view_h + 2.0:
+			_tile(lawn, 1.0, y)
+			y += float(lawn.get_height())
+		return
 	_band(PATH_TOP, PATH_BOTTOM, Color(0.7, 0.56, 0.4))
 	_band(PATH_TOP, PATH_TOP + 1.0, Color(0.5, 0.4, 0.28))
 	_band(PATH_TOP + 1.0, PATH_TOP + 3.0, Color(0.6, 0.48, 0.34))
@@ -247,7 +306,11 @@ func _draw_path() -> void:
 func _draw_far_bank() -> void:
 	var f: float = 0.4
 	var haze := Color(0.78, 0.74, 0.86)
-	_band(BANK_TOP - 6.0, WATER_TOP, Color(0.36, 0.48, 0.28))
+	var bank: Texture2D = art("bank_2")
+	if bank != null:
+		_tile(bank, f, BANK_TOP - 8.0, 0.0, Color(0.92, 0.86, 0.9))
+	else:
+		_band(BANK_TOP - 6.0, WATER_TOP, Color(0.36, 0.48, 0.28))
 	var tile: float = 170.0
 	var r: Vector2i = _tiles(f, tile, 200.0)
 	for i in range(r.x, r.y + 1):
@@ -272,6 +335,8 @@ func _draw_far_bank() -> void:
 			_:
 				_prop("nipa", Vector2(x + 50.0, BANK_TOP + 8.0), sway, false, haze)
 				_prop("nipa_b", Vector2(x + 100.0, BANK_TOP + 8.0), (sway + 2) % 4, false, haze)
+	if bank != null:
+		return
 	# Mép bờ bùn + cỏ lác.
 	_band(WATER_TOP - 5.0, WATER_TOP, Color(0.46, 0.38, 0.26))
 	_band(WATER_TOP - 6.0, WATER_TOP - 5.0, Color(0.3, 0.42, 0.22))
@@ -284,11 +349,17 @@ func _draw_far_bank() -> void:
 
 func _draw_water() -> void:
 	var bottom: float = view_top + view_h + 40.0
-	_band(WATER_TOP, WATER_TOP + 10.0, Color(0.42, 0.5, 0.52))
-	_band(WATER_TOP + 10.0, WATER_TOP + 34.0, Color(0.44, 0.55, 0.55))
-	_band(WATER_TOP + 34.0, WATER_TOP + 70.0, Color(0.4, 0.52, 0.5))
-	_band(WATER_TOP + 70.0, bottom, Color(0.36, 0.48, 0.46))
-	_band(WATER_TOP, WATER_TOP + 1.0, Color(0.32, 0.38, 0.36))
+	var water: Texture2D = art("water_2")
+	if water != null:
+		# Mặt kinh trôi chậm sang trái; phía dưới ảnh tô màu hàng cuối.
+		_band(WATER_TOP + float(water.get_height()) - 1.0, bottom, Color("565a7c"))
+		_tile(water, 1.0, WATER_TOP, -roundf(time * 5.0))
+	else:
+		_band(WATER_TOP, WATER_TOP + 10.0, Color(0.42, 0.5, 0.52))
+		_band(WATER_TOP + 10.0, WATER_TOP + 34.0, Color(0.44, 0.55, 0.55))
+		_band(WATER_TOP + 34.0, WATER_TOP + 70.0, Color(0.4, 0.52, 0.5))
+		_band(WATER_TOP + 70.0, bottom, Color(0.36, 0.48, 0.46))
+		_band(WATER_TOP, WATER_TOP + 1.0, Color(0.32, 0.38, 0.36))
 	# Phản chiếu nắng chiều (dải sáng dưới mặt trời).
 	var sx: float = roundf(cam_left + view_w * 0.62)
 	for k in range(10):

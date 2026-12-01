@@ -33,9 +33,12 @@ const KITE_RINGS_PER_TECH: int = 3      # mỗi 3 luồng gió = +1 Technology
 const KITE_TECH_MAX: int = 4
 ## Giờ tốn cho trò phụ (Calendar.TIME_COSTS chưa có khóa riêng).
 const EXTRA_MINUTES: Dictionary = {&"cau_ca_loc": 60, &"tha_dieu": 30}
+const Blessings := preload("res://game/sim/blessings.gd")
 
 ## Các hoạt động có giới hạn mỗi ngày.
-const DAILY: Array[StringName] = [&"fish", &"farm", &"school", &"site", &"temple", &"lottery", &"cau_ca_loc", &"tha_dieu"]
+const DAILY: Array[StringName] = [&"fish", &"farm", &"school", &"site", &"temple", &"lottery", &"cau_ca_loc", &"tha_dieu",
+	# v6 (game/world/activity_runner_v6.gd)
+	&"xin_xam", &"mieu_truong_con", &"ruong_muoi", &"ruong_rau", &"ao_tom"]
 
 static var day: int:                         # = GameState.day
 	get:
@@ -87,6 +90,9 @@ static func on_day_changed() -> void:
 
 ## Số phút một hoạt động bờ nam tốn (id của ActivityRunner; cho cá ăn ở cầu cá tra rẻ hơn kéo vó).
 static func time_cost(id: StringName, result: Dictionary = {}) -> int:
+	# Việc có nhiều nhánh tốn giờ khác nhau (v6: thắp hương 15', mua hàng tận gốc 5'…) tự ghi số phút.
+	if result.has("spend_minutes"):
+		return int(result["spend_minutes"])
 	if id == &"fish_house" and StringName(result.get("kind", &"")) == &"feed":
 		return GameState.time_cost(&"fish_feed")
 	if id == &"school":
@@ -174,7 +180,8 @@ static func lottery_result_ready() -> bool:
 static func draw_lottery() -> int:
 	var roll: float = rng.randf()
 	lottery_ticket = ""
-	if roll < LOTTERY_PRIZE_ODDS:
+	# Có phước (thắp hương chùa Khmer / quẻ thượng hôm nay) thì dễ trúng giải khuyến khích hơn chút.
+	if roll < LOTTERY_PRIZE_ODDS + Blessings.lottery_luck():
 		return LOTTERY_PRIZE
 	if roll < LOTTERY_PRIZE_ODDS + LOTTERY_CONSOLATION_ODDS:
 		return LOTTERY_CONSOLATION

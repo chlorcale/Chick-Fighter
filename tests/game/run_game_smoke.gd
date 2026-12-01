@@ -75,9 +75,9 @@ func _physics_process(_delta: float) -> bool:
 				return false
 			var p: WorldPlayer = _world.player
 			_check(not p._blocked_at(World.SPAWN), "spawn is walkable")
-			_check(_world.is_blocked(300, 400), "river is blocked")
-			_check(_world.is_blocked(100, 60), "house is blocked")
-			_check(not _world.is_blocked(660, 580), "canal road bridge is walkable")
+			_check(_world.is_blocked(300, 1120), "river is blocked")  # toạ độ bản đồ v6/v7 (+720)
+			_check(_world.is_blocked(1500, 1578), "home house wall is blocked")
+			_check(not _world.is_blocked(660, 1300), "canal road bridge is walkable")
 			_check(_world.map_view.frame_count == 96 and _world.map_view.frame_ms == 80, "map runs all 96 frames at 80 ms")
 			_check(_world.map_view._animated.size() > 100, "map has animated layers (%d)" % _world.map_view._animated.size())
 			_check(is_equal_approx(p._sprite.scale.x, WorldPlayer.SPRITE_SCALE), "player drawn at NPC scale")
@@ -102,10 +102,10 @@ func _physics_process(_delta: float) -> bool:
 		3:
 			if _frames < 400:
 				return false
-			_check(_world.player.position.y < 285.0, "river bank stops the player (y=%.0f)" % _world.player.position.y)
+			_check(_world.player.position.y < 1690.0, "solid ground south of home stops the player (y=%.0f)" % _world.player.position.y)
 			Input.action_release(&"p1_crouch")
 			# Xe máy: đi nhanh hơn.
-			_world.player.position = Vector2(300, 220)
+			_world.player.position = Vector2(300, 940)
 			_world.mount_bike(true)
 			_start = _world.player.position
 			Input.action_press(&"p1_right")

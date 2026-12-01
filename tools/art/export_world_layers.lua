@@ -9,6 +9,7 @@
 --   hidden.tsv   : layer lá bị ẩn (bỏ qua) – để báo cáo
 --   coll/C##.png + coll.tsv : từng layer lá của 05_Collision (frame 1) + vị trí
 --   guide/G##.png + guide.tsv : từng layer lá của 06_Guide / 08_Ve_Tay (frame 1) + vị trí
+--   night/glow.png + glow.txt : layer ẩn N_quang_sang_den_duong_ban_dem (quầng đèn đường ban đêm, v7)
 -- Khử trùng lặp ảnh giữa các frame: cel liên kết (cùng image.id) dùng lại ngay; còn lại so bytes.
 local spr = app.activeSprite
 local out = app.params.out
@@ -56,6 +57,16 @@ local function walk(layers)
       save_first(l, "coll", coll, "C")
     elseif t.name == "06_Guide" or t.name == "08_Ve_Tay" then
       save_first(l, "guide", guide, "G")
+    elseif l.parent ~= spr and l.parent.name == "NEW_ANH_DEN_DEM" and l.name == "N_quang_sang_den_duong_ban_dem" then
+      -- quầng đèn đường ban đêm (layer ẩn trong tranh) → night/glow.png + glow.txt cho world_map_night.py
+      local cel = l:cel(1)
+      if cel ~= nil and not cel.image:isEmpty() then
+        cel.image:saveAs(out .. "/night/glow.png")
+        local gf = io.open(out .. "/night/glow.txt", "w")
+        gf:write(string.format("%d %d", cel.position.x, cel.position.y))
+        gf:close()
+      end
+      hidden[#hidden + 1] = grouppath(l) .. "/" .. l.name
     elseif not visible(l) then
       hidden[#hidden + 1] = grouppath(l) .. "/" .. l.name
     elseif not skip[t.name] then

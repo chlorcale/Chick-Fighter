@@ -43,6 +43,9 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _initialize() -> void:
+	# Trò làm thêm chạy theo giây thật (vd. SalesGame 40 s) mà _do() chờ theo số khung: headless không giới hạn FPS
+	# (máy rảnh >150 fps) thì hết khung trước khi hết giờ → khoá 60 fps cho ổn định.
+	Engine.max_fps = 60
 	GameState.save_path = "user://test_life_game.cfg"
 	Activities.save_path = "user://test_life_world.cfg"
 	HomeState.save_path = "user://test_life_home.cfg"
@@ -220,7 +223,8 @@ func _test_act1_finale() -> void:
 func _test_school() -> void:
 	_goto(0, 7 * 60 + 30, true)
 	_main.call("_refresh_status")
-	_check(StringName(_main.get("world").get("marker_target")) == &"thpt", "Monday morning objective points to THPT («%s»)" % _main.get("world").get("objective_text"))
+	# v6: đi học tự nguyện – mục tiêu buổi sáng không còn ép lên lớp.
+	_check(StringName(_main.get("world").get("marker_target")) != &"thpt", "Monday morning objective no longer forces THPT («%s»)" % _main.get("world").get("objective_text"))
 	var tech: int = GameState.technology
 	var t0: int = GameState.minutes
 	# Lớp học là trang mini-game riêng (quiz_page.gd): autopilot trả lời (đọc current_answer) thay cho hộp thoại.
@@ -369,6 +373,8 @@ func _test_lien_tinh() -> void:
 	await _do(&"arena_lien_tinh", ["Đăng ký", "Đăng ký luôn"])
 	_check(GameState.league_round(&"lien_tinh") == 0 and GameState.money == 900000, "Liên tỉnh: registered (fee 100.000đ)")
 	_check(StoryLeagues.round_block_reason(&"lien_tinh") != "", "no round on a Friday afternoon")
+	_goto(4, 19 * 60)
+	_check(StoryLeagues.round_block_reason(&"lien_tinh") == "", "v6: Liên tỉnh round playable on a Friday evening (every evening)")
 	_goto(5, 19 * 60)
 	await _do(&"arena_lien_tinh", ["Vào sới"], 4000)
 	var cfg: Dictionary = _main.get("last_battle_config")

@@ -1,8 +1,8 @@
 class_name World
 extends Node2D
 
-## Chế độ Exploration (GDD 3.5, 8.1): toàn xã Bình Kê trên bản đồ mở rộng 5120×2160 – xóm cũ hai bờ sông
-## (Màn A–F, nguyên toạ độ cũ ở góc trên-trái 1280×1080), chợ nổi + Chợ Bình Kê, trường THPT, khu dân cư,
+## Chế độ Exploration (GDD 3.5, 8.1): toàn xã Bình Kê trên bản đồ mở rộng 5120×2880 (v6) – dải đồng phía bắc (ruộng,
+## ao tôm, ruộng muối, chùa Khmer), xóm cũ hai bờ sông (Màn A–F, dời xuống +720), nhà mình ở ngã ba kho lúa, chợ nổi + Chợ Bình Kê, trường THPT, khu dân cư,
 ## kênh rạch, con sông phía nam, xe khô gà Lão Gà Khô (sân chợ phía đông), Sân gà Liên tỉnh và Sân gà Olympia (tranh của
 ## chủ dự án). Xe máy / vỏ lãi đã tách khỏi bản đồ (game/art/world_map/traffic.json) và chạy lúc chơi bằng Traffic
 ## (game/world/traffic.gd: nhường người chơi/người đi bộ, giữ khoảng cách, tiếng máy theo xe); người đi đường trong tranh
@@ -13,7 +13,7 @@ extends Node2D
 ## lúc dựng: ô chặn/mở lối của bản đồ cũ, cầu ván/bến, công trình mới – xem tools/art/build_world_map.py).
 ## Chỉ đường: mũi tên mục tiêu (ngoài màn hình thì mũi tên ở mép màn hình + tên + khoảng cách), bản đồ lớn phím M,
 ## bản đồ nhỏ góc trái phím N, bảng chỉ đường ở các ngã ba (đọc bằng E).
-## Camera: thu phóng theo nấc (ViewSettings.ZOOM_STEPS, mặc định ×2,5) bằng con lăn chuột hoặc phím − / = (cả − / + bàn
+## Camera: thu phóng theo nấc 0,5x–1x (ViewSettings.ZOOM_STEPS, mặc định 1x = ×2,5) bằng con lăn chuột hoặc phím − / = (cả − / + bàn
 ## phím số), chuyển mượt, vị trí camera làm tròn theo pixel màn hình (pixel art không rung), nhớ mức đã chọn.
 
 signal interact_requested(id: StringName)
@@ -25,12 +25,16 @@ signal vehicles_changed
 ## vỏ lãi ≥ BOAT_LONG_TRIP px, một lần mỗi chuyến), race_triggered (bị thách đua), honked_at (xe NPC bóp kèn người chơi).
 signal achievement_event(id: StringName)
 
-const MAP_SIZE: Vector2i = Vector2i(5120, 2160)
-const SPAWN: Vector2 = Vector2(131, 206)
+## Bản đồ v6 (D:/GameArt/Chick_Fighter_World_Map_Expanded_v6.aseprite): 720 px đất mới phía bắc (ruộng, ao tôm, ruộng
+## muối, chùa Khmer…), xóm cũ dời xuống +720, nhà mình dời ra ngã ba kho lúa.
+const MAP_SIZE: Vector2i = Vector2i(5120, 2880)
+const SPAWN: Vector2 = Vector2(1524, 1602)
 ## Mức thu phóng mặc định (nấc thật lấy từ ViewSettings – nhớ giữa các lần chơi).
 const CAMERA_ZOOM: float = 2.5
 ## Bảng trạng thái: chiều rộng tối đa của một dòng chữ (px) trước khi xuống dòng.
-const STATUS_MAX_W: float = 680.0
+const STATUS_MAX_W: float = 400.0
+## Cỡ chữ bảng trạng thái/mục tiêu: ×1 đậm (gọn – trước là ×2 chiếm gần nửa bề ngang màn hình).
+const STATUS_FS: int = UISkin.FS_SMALL
 ## Dải nhắc phím góc dưới phải.
 const HELP_KEYS: Array = [["WASD", "Đi"], ["E", "Tương tác · lên/xuống xe"], ["M", "Bản đồ"], ["N", "Bản đồ nhỏ"], ["V", "Sổ tay"]]
 const ViewSettings := preload("res://game/world/view_settings.gd")
@@ -49,13 +53,13 @@ const NAV_CELL: int = 4
 const EXTRA_BLOCKERS: Array[Rect2i] = []
 ## Cầu ván qua mương ruộng (N_cau_van_muong__01..04) chỉ một tấm ván 14 px: nới lối đi/chạy xe 18 px (đủ thân xe máy ±8 px).
 const OPEN_RECTS: Array[Rect2i] = [
-	Rect2i(436, 1551, 18, 22), Rect2i(436, 1611, 18, 22), Rect2i(434, 1671, 18, 22), Rect2i(427, 1731, 18, 22),
+	Rect2i(436, 2271, 18, 22), Rect2i(436, 2331, 18, 22), Rect2i(434, 2391, 18, 22), Rect2i(427, 2451, 18, 22),
 ]
 ## Cầu hẹp (cầu khỉ tre, cầu ván một tấm, cầu ván ao): đi/chạy xe qua thì người lắc lư nhẹ (chỉ hình). Rect + biên độ.
 const WOBBLE_BRIDGES: Array = [
-	[Rect2(2976, 1865, 21, 157), 1.0], [Rect2(4741, 1617, 56, 21), 1.0], [Rect2(621, 765, 92, 51), 1.0],
-	[Rect2(4040, 1640, 56, 16), 0.6], [Rect2(1389, 376, 28, 151), 0.45],
-	[Rect2(436, 1551, 18, 22), 0.8], [Rect2(436, 1611, 18, 22), 0.8], [Rect2(434, 1671, 18, 22), 0.8], [Rect2(427, 1731, 18, 22), 0.8],
+	[Rect2(4740, 2333, 55, 21), 1.0], [Rect2(621, 1485, 92, 51), 1.0],
+	[Rect2(4900, 1898, 60, 16), 0.6], [Rect2(1389, 1096, 28, 151), 0.45], [Rect2(1500, 820, 15, 22), 0.6],
+	[Rect2(436, 2271, 18, 22), 0.8], [Rect2(436, 2331, 18, 22), 0.8], [Rect2(434, 2391, 18, 22), 0.8], [Rect2(427, 2451, 18, 22), 0.8],
 ]
 ## Ông câu cá: tranh vẽ ông quay lưng ra nước → thay bằng sprite quay mặt ra sông/ao (game/art/world_map/fisher_front.png,
 ## tools/art/world_map_fixes.py; 2 khung nhấp nhô như tranh, gốc khung = góc trên-trái node bản đồ).
@@ -63,120 +67,148 @@ const FISHER_SHEET_PATH: String = "res://game/art/world_map/fisher_front.png"
 const FISHER_NODES: Array[String] = ["NV_ong_cau_ca", "N_npc_ong_cau_ca_ao_sen"]
 ## Khu "đã ghé" cho sự kiện thành tích (toạ độ bản đồ).
 const VISIT_AREAS: Dictionary = {
-	&"visit_market": Rect2(2000, 650, 1180, 600),
-	&"visit_lao_ga_kho": Rect2(2900, 860, 180, 220),
-	&"visit_lien_tinh": Rect2(4316, 806, 356, 300),
-	&"visit_olympia": Rect2(4771, 1122, 349, 320),
-	&"visit_thpt": Rect2(4330, 120, 520, 260),
-	&"visit_temple": Rect2(800, 960, 200, 120),
-	&"visit_catfish": Rect2(15, 690, 200, 80),
+	&"visit_market": Rect2(2000, 1370, 1180, 600),
+	&"visit_lao_ga_kho": Rect2(2900, 1580, 180, 220),
+	&"visit_lien_tinh": Rect2(4316, 1526, 356, 300),
+	&"visit_olympia": Rect2(3704, 2030, 853, 540),
+	&"visit_thpt": Rect2(4330, 840, 520, 260),
+	&"visit_temple": Rect2(800, 1680, 200, 120),
+	&"visit_catfish": Rect2(15, 1410, 200, 80),
 }
 const BOAT_LONG_TRIP: float = 2000.0
 ## Xe máy / vỏ lãi ở xa hơn chừng này (và ngoài khung hình) thì có mũi tên nhỏ ở mép màn hình.
 const VEHICLE_ARROW_MIN: float = 160.0
 ## Chỗ đứng lên/xuống đò: đầu cầu ván phía sông của mỗi bờ.
-const FERRY_NORTH: Vector2 = Vector2(460, 384)
-const FERRY_SOUTH: Vector2 = Vector2(460, 484)
+const FERRY_NORTH: Vector2 = Vector2(460, 1104)
+const FERRY_SOUTH: Vector2 = Vector2(460, 1204)
 ## Đò của World: đậu sát cầu ván (cùng chỗ đò của bản đồ), gốc node = mép trên thân đò.
 const BOAT_X: float = 492.0
-const BOAT_TOP_NORTH: float = 373.0
-const BOAT_TOP_SOUTH: float = 459.0
+const BOAT_TOP_NORTH: float = 1093.0
+const BOAT_TOP_SOUTH: float = 1179.0
 const BOAT_DECK: Vector2 = Vector2(0, 29) # chỗ khách đứng (chân), tính từ gốc đò
 const BOAT_CROSS_TIME: float = 2.4
 const BOAT_STEP_TIME: float = 0.35
-const RIVER_MID_Y: float = 430.0
+const RIVER_MID_Y: float = 1150.0
 ## Đò chỉ dời sang bờ người chơi khi người chơi ở khu bến đò cũ (không phải ở chợ hay bờ sông phía nam).
-const FERRY_AREA: Rect2 = Rect2(0, 180, 1300, 470)
+const FERRY_AREA: Rect2 = Rect2(0, 900, 1300, 470)
 const FERRY_SHEET: Texture2D = preload("res://game/art/world/ferry_rowing.png")
-const BIKE_START: Vector2 = Vector2(186, 214)
+const BIKE_START: Vector2 = Vector2(1566, 1610)
 
 ## Địa danh (bản đồ lớn, mục tiêu chỉ đường). "pos" = chỗ đứng trước cửa (đi tới được), "icon" = kiểu biểu tượng.
 const PLACES: Dictionary = {
-	&"home": {"name": "Nhà mình", "pos": Vector2(131, 196), "icon": "home"},
-	&"co_ba": {"name": "Tạp hóa Cô Ba", "pos": Vector2(470, 202), "icon": "shop"},
-	&"dinh": {"name": "Đình làng", "pos": Vector2(818, 200), "icon": "temple"},
-	&"arena": {"name": "Sới Ao Làng", "pos": Vector2(1020, 305), "icon": "arena"},
-	&"ferry": {"name": "Bến đò ngang", "pos": Vector2(460, 384), "icon": "boat"},
-	&"school": {"name": "Trường TH Bình Kê", "pos": Vector2(899, 740), "icon": "school"},
-	&"site": {"name": "Công trường", "pos": Vector2(1146, 784), "icon": "site"},
-	&"temple": {"name": "Đền làng", "pos": Vector2(900, 1046), "icon": "temple"},
-	&"market": {"name": "Chợ Bình Kê", "pos": Vector2(2480, 960), "icon": "market"},
-	&"floating_market": {"name": "Chợ nổi", "pos": Vector2(2700, 730), "icon": "boat"},
-	&"cat_shop": {"name": "Xe khô gà Lão Gà Khô", "pos": Vector2(2968, 1044), "icon": "cart"},
-	&"thpt": {"name": "Trường THPT Bình Kê", "pos": Vector2(4540, 313), "icon": "school"},
-	&"arena_lien_tinh": {"name": "Sân gà Liên tỉnh miền Tây", "pos": Vector2(4508, 1080), "icon": "arena"},
-	&"arena_olympic": {"name": "Sân gà Olympia – Olympic Đá Gà", "pos": Vector2(4938, 1413), "icon": "star"},
+	&"home": {"name": "Nhà mình (ngã ba kho lúa)", "pos": Vector2(1524, 1590), "icon": "home"},
+	&"farm_house": {"name": "Nhà vườn (trồng cây)", "pos": Vector2(1778, 1594), "icon": "home"},
+	&"co_ba": {"name": "Tạp hóa Cô Ba", "pos": Vector2(470, 922), "icon": "shop"},
+	&"dinh": {"name": "Đình làng", "pos": Vector2(818, 920), "icon": "temple"},
+	&"arena": {"name": "Sới Ao Làng", "pos": Vector2(1020, 1025), "icon": "arena"},
+	&"ferry": {"name": "Bến đò ngang", "pos": Vector2(460, 1104), "icon": "boat"},
+	&"school": {"name": "Trường TH Bình Kê", "pos": Vector2(899, 1460), "icon": "school"},
+	&"site": {"name": "Công trường", "pos": Vector2(1146, 1504), "icon": "site"},
+	&"temple": {"name": "Đền làng", "pos": Vector2(900, 1766), "icon": "temple"},
+	&"market": {"name": "Chợ Bình Kê", "pos": Vector2(2480, 1680), "icon": "market"},
+	&"floating_market": {"name": "Chợ nổi", "pos": Vector2(2700, 1450), "icon": "boat"},
+	&"cat_shop": {"name": "Xe khô gà Lão Gà Khô", "pos": Vector2(2968, 1764), "icon": "cart"},
+	&"thpt": {"name": "Trường THPT Bình Kê", "pos": Vector2(4540, 1033), "icon": "school"},
+	&"arena_lien_tinh": {"name": "Sân gà Liên tỉnh miền Tây", "pos": Vector2(4508, 1800), "icon": "arena"},
+	&"arena_olympic": {"name": "Sân gà Olympia – Olympic Đá Gà", "pos": Vector2(4130, 2552), "icon": "star"},
+	# --- đất mới của bản đồ v6
+	&"ruong_rau": {"name": "Ruộng rau (nền nhà cũ)", "pos": Vector2(130, 882), "icon": "site"},
+	&"ao_tom": {"name": "Ao tôm", "pos": Vector2(1782, 402), "icon": "boat"},
+	&"ruong_muoi": {"name": "Ruộng muối", "pos": Vector2(3662, 358), "icon": "site"},
+	&"chua_khmer": {"name": "Chùa Khmer (chùa Kho Me)", "pos": Vector2(4542, 362), "icon": "temple"},
+	&"chua": {"name": "Chùa Bình Kê", "pos": Vector2(3238, 2482), "icon": "temple"},
+	&"mieu_truong_con": {"name": "Miếu Ông Trường Con", "pos": Vector2(1306, 2334), "icon": "temple"},
+	&"mieu_ong": {"name": "Miếu Ông", "pos": Vector2(2478, 2574), "icon": "temple"},
+	&"kho_lua": {"name": "Kho lúa", "pos": Vector2(1230, 1946), "icon": "site"},
+	&"cho_hang_hoa": {"name": "Sạp hàng hoá (bán nông sản, mua hạt giống)", "pos": Vector2(3070, 1702), "icon": "market"},
+	&"hill_spar": {"name": "Sân tập gà trên đồi (đấu tập)", "pos": Vector2(3815, 1641), "icon": "arena"},
 }
 
 ## "node": vị trí lấy theo NPC động của bản đồ (MapView.node_center + "offset").
 ## "hint": id hoạt động trong Activities; còn lượt hôm nay thì có dấu "!" nhấp nháy khi lại gần.
 ## "sign": bảng chỉ đường – World tự hiện bảng hướng đi, không phát interact_requested.
 const INTERACTABLES: Array[Dictionary] = [
-	{"id": &"home", "pos": Vector2(131, 196), "radius": 16.0, "label": "Về nhà"},
-	{"id": &"co_ba", "pos": Vector2(470, 202), "radius": 26.0, "label": "Tiệm tạp hóa Cô Ba"},
-	{"id": &"chu_tu", "pos": Vector2(838, 188), "radius": 26.0, "label": "Nói chuyện với Chú Tư"},
-	{"id": &"teo", "pos": Vector2(968, 288), "radius": 26.0, "label": "Nói chuyện với Tèo"},
-	{"id": &"arena", "pos": Vector2(1020, 305), "radius": 22.0, "label": "Vào sới Ao Làng"},
-	{"id": &"cat", "pos": Vector2(404, 196), "radius": 14.0, "label": "Con mèo"},
-	{"id": &"fisher", "pos": Vector2(222, 252), "radius": 20.0, "label": "Ông câu cá"},
+	{"id": &"home", "pos": Vector2(1524, 1590), "radius": 16.0, "label": "Về nhà"},
+	{"id": &"co_ba", "pos": Vector2(470, 922), "radius": 26.0, "label": "Tiệm tạp hóa Cô Ba"},
+	{"id": &"chu_tu", "pos": Vector2(838, 908), "radius": 26.0, "label": "Nói chuyện với Chú Tư"},
+	{"id": &"teo", "pos": Vector2(968, 1008), "radius": 26.0, "label": "Nói chuyện với Tèo"},
+	{"id": &"arena", "pos": Vector2(1020, 1025), "radius": 22.0, "label": "Vào sới Ao Làng"},
+	{"id": &"cat", "pos": Vector2(404, 916), "radius": 14.0, "label": "Con mèo"},
+	{"id": &"fisher", "pos": Vector2(222, 972), "radius": 20.0, "label": "Ông câu cá"},
 	{"id": &"ferry_north", "pos": FERRY_NORTH, "radius": 12.0, "label": "Lên đò qua sông"},
 	{"id": &"ferry_south", "pos": FERRY_SOUTH, "radius": 12.0, "label": "Lên đò về xóm"},
-	{"id": &"lottery", "pos": Vector2(87, 586), "node": "NV_co_ban_ve_so", "offset": Vector2(0, 20),
+	{"id": &"lottery", "pos": Vector2(87, 1306), "node": "NV_co_ban_ve_so", "offset": Vector2(0, 20),
 		"radius": 22.0, "label": "Cô bán vé số", "hint": &"lottery"},
-	{"id": &"school", "pos": Vector2(899, 740), "radius": 20.0, "label": "Trường TH Bình Kê – hỏi bài cô giáo", "hint": &"school"},
-	{"id": &"site", "pos": Vector2(1146, 784), "radius": 18.0, "label": "Công trường – phụ bốc gạch", "hint": &"site"},
-	{"id": &"farm", "pos": Vector2(418, 946), "radius": 20.0, "label": "Ruộng lúa chín – gặt thử", "hint": &"farm"},
-	{"id": &"temple", "pos": Vector2(900, 1046), "radius": 20.0, "label": "Lư hương đền làng – thắp nhang", "hint": &"temple"},
-	{"id": &"fish_house", "pos": Vector2(112, 737), "radius": 12.0, "label": "Chòi cá tra – cho cá ăn, kéo vó", "hint": &"fish"},
-	# trò phụ mới (game/world/minigames/**): bờ kênh phía đông ông câu cá, bờ đê trên ruộng lúa chín
-	{"id": &"cau_ca_loc", "pos": Vector2(345, 252), "radius": 16.0, "label": "Bờ kênh – câu cá lóc", "hint": &"cau_ca_loc"},
-	{"id": &"tha_dieu", "pos": Vector2(480, 842), "radius": 18.0, "label": "Bờ đê ruộng – thả diều", "hint": &"tha_dieu"},
-	# --- khu mới
-	{"id": &"cat_shop", "pos": Vector2(2968, 1044), "radius": 22.0, "label": "Lão Gà Khô – khô gà lá chanh"},
-	{"id": &"market_chicken", "pos": Vector2(3124, 985), "radius": 16.0, "label": "Sạp gà giống"},
-	{"id": &"market_eggs", "pos": Vector2(3134, 1050), "radius": 16.0, "label": "Sạp trứng gà, trứng vịt"},
-	{"id": &"market_food", "pos": Vector2(2812, 1002), "radius": 16.0, "label": "Sạp gạo, lúa, cám"},
-	{"id": &"market_gear", "pos": Vector2(2840, 1170), "radius": 16.0, "label": "Sạp đồ nghề – cựa sắt, mào sắt"},
-	{"id": &"thpt", "pos": Vector2(4540, 313), "radius": 26.0, "label": "Cổng trường THPT Bình Kê"},
-	# cổng hai sân của chủ dự án: Liên tỉnh – dưới biển "SÂN GÀ LIÊN TỈNH"; Olympia – trước hàng người chờ dưới biển
-	# "SÂN GÀ OLYMPIA" (cổng chặn ngưỡng, không vào sới – xem tools/art/world_map_extras.py ARENAS)
-	{"id": &"arena_lien_tinh", "pos": Vector2(4508, 1080), "radius": 24.0, "label": "Vào Sân gà Liên tỉnh miền Tây"},
-	{"id": &"arena_olympic", "pos": Vector2(4938, 1413), "radius": 26.0, "label": "Vào Sân gà Olympia (Olympic Đá Gà)"},
-	{"id": &"npc_ba_lan", "pos": Vector2(3746, 762), "node": "N_npc_ba_Lan_ban_com", "offset": Vector2(0, 30),
+	{"id": &"school", "pos": Vector2(899, 1460), "radius": 20.0, "label": "Trường TH Bình Kê – hỏi bài cô giáo", "hint": &"school"},
+	{"id": &"site", "pos": Vector2(1146, 1504), "radius": 18.0, "label": "Công trường – phụ bốc gạch", "hint": &"site"},
+	{"id": &"farm", "pos": Vector2(418, 1666), "radius": 20.0, "label": "Ruộng lúa chín – gặt thử", "hint": &"farm"},
+	{"id": &"temple", "pos": Vector2(900, 1766), "radius": 20.0, "label": "Lư hương đền làng – thắp nhang", "hint": &"temple"},
+	{"id": &"fish_house", "pos": Vector2(112, 1457), "radius": 12.0, "label": "Chòi cá tra – cho cá ăn, kéo vó", "hint": &"fish"},
+	# trò phụ (game/world/minigames/**): bờ kênh phía đông ông câu cá, bờ đê trên ruộng lúa chín
+	{"id": &"cau_ca_loc", "pos": Vector2(345, 972), "radius": 16.0, "label": "Bờ kênh – câu cá lóc", "hint": &"cau_ca_loc"},
+	{"id": &"tha_dieu", "pos": Vector2(480, 1562), "radius": 18.0, "label": "Bờ đê ruộng – thả diều", "hint": &"tha_dieu"},
+	# --- chợ, trường, sân gà
+	{"id": &"cat_shop", "pos": Vector2(2968, 1764), "radius": 22.0, "label": "Lão Gà Khô – khô gà lá chanh"},
+	{"id": &"market_chicken", "pos": Vector2(3166, 1628), "radius": 16.0, "label": "Sạp gà giống"},
+	{"id": &"market_eggs", "pos": Vector2(3120, 1720), "radius": 16.0, "label": "Sạp trứng gà, trứng vịt"},
+	{"id": &"market_food", "pos": Vector2(3186, 1766), "radius": 16.0, "label": "Sạp gạo, lúa, cám"},
+	{"id": &"market_gear", "pos": Vector2(2980, 1610), "radius": 16.0, "label": "Sạp đồ nghề – cựa sắt, mào sắt"},
+	{"id": &"thpt", "pos": Vector2(4540, 1033), "radius": 26.0, "label": "Cổng trường THPT Bình Kê"},
+	# cổng hai sân: Liên tỉnh – dưới biển "SÂN GÀ LIÊN TỈNH"; Olympia – trước cổng chính sân vận động (bản đồ v6)
+	{"id": &"arena_lien_tinh", "pos": Vector2(4508, 1800), "radius": 24.0, "label": "Vào Sân gà Liên tỉnh miền Tây"},
+	{"id": &"arena_olympic", "pos": Vector2(4130, 2552), "radius": 26.0, "label": "Vào Sân gà Olympia (Olympic Đá Gà)"},
+	{"id": &"npc_ba_lan", "pos": Vector2(3721, 1478), "node": "N_npc_ba_Lan_ban_com", "offset": Vector2(0, 30),
 		"radius": 20.0, "label": "Nói chuyện với bà Lan bán cơm"},
-	{"id": &"npc_chu_bay", "pos": Vector2(1672, 352), "node": "N_npc_chu_quan_vong", "offset": Vector2(0, 30),
+	{"id": &"npc_chu_bay", "pos": Vector2(1672, 1072), "node": "N_npc_chu_quan_vong", "offset": Vector2(0, 30),
 		"radius": 20.0, "label": "Nói chuyện với chú Bảy quán võng"},
-	{"id": &"npc_ong_tam", "pos": Vector2(2180, 1688), "node": "N_npc_danh_co_tuong", "offset": Vector2(0, 26),
+	{"id": &"npc_ong_tam", "pos": Vector2(2179, 2408), "node": "N_npc_danh_co_tuong", "offset": Vector2(0, 26),
 		"radius": 22.0, "label": "Coi ông Tám đánh cờ tướng"},
-	{"id": &"npc_ong_sau", "pos": Vector2(4076, 1659), "node": "N_npc_ong_cau_ca_ao_sen", "offset": Vector2(0, 30),
+	{"id": &"npc_ong_sau", "pos": Vector2(4934, 1914), "node": "N_npc_ong_cau_ca_ao_sen", "offset": Vector2(0, 30),
 		"radius": 22.0, "label": "Nói chuyện với ông Sáu câu cá"},
-	{"id": &"npc_chu_muoi", "pos": Vector2(4426, 1804), "node": "N_npc_chu_vuon_kieng", "offset": Vector2(0, 32),
+	{"id": &"npc_chu_muoi", "pos": Vector2(5000, 2110), "node": "N_npc_chu_vuon_kieng", "offset": Vector2(0, 32),
 		"radius": 20.0, "label": "Nói chuyện với chú Mười vườn kiểng"},
+	# sân tập gà trên đồi (cạnh chòi tập gà): Thầy dạy gà cho đấu tập với gà của học trò (story_leagues.hill_spar)
+	{"id": &"hill_spar", "pos": Vector2(3815, 1641), "node": "N_npc_thay_day_ga", "offset": Vector2(0, 30),
+		"radius": 22.0, "label": "Thầy dạy gà – đấu tập với gà trên đồi"},
+	# --- đời sống mở rộng v6 (main.gd → story_v6 / activity_runner_v6)
+	{"id": &"farm_house", "pos": Vector2(1778, 1594), "radius": 20.0, "label": "Nhà bên cạnh – vườn rau, võng ngoài hiên"},
+	{"id": &"cho_hang_hoa", "pos": Vector2(3070, 1702), "radius": 18.0, "label": "Sạp hàng hoá – bán rau củ, mua hạt giống"},
+	{"id": &"chua_khmer", "pos": Vector2(4542, 362), "radius": 22.0, "label": "Chùa Khmer – thắp hương, xin xăm", "hint": &"xin_xam"},
+	{"id": &"chua", "pos": Vector2(3238, 2482), "radius": 22.0, "label": "Chùa Bình Kê – thắp hương, xin xăm", "hint": &"xin_xam"},
+	{"id": &"mieu_truong_con", "pos": Vector2(1306, 2334), "radius": 16.0, "label": "Miếu Ông Trường Con – thắp nhang khấn gà", "hint": &"mieu_truong_con"},
+	{"id": &"mieu_ong", "pos": Vector2(2478, 2574), "radius": 16.0, "label": "Miếu Ông – thắp nhang khấn gà", "hint": &"mieu_truong_con"},
+	{"id": &"ruong_muoi", "pos": Vector2(3662, 358), "radius": 22.0, "label": "Ruộng muối – phụ cào muối, mua muối hột", "hint": &"ruong_muoi"},
+	{"id": &"ruong_rau", "pos": Vector2(130, 882), "radius": 22.0, "label": "Ruộng rau – phụ hái rau, mua rau sỉ", "hint": &"ruong_rau"},
+	{"id": &"ao_tom", "pos": Vector2(1782, 402), "radius": 22.0, "label": "Ao tôm – kéo lưới, mua tôm đất, cá rô", "hint": &"ao_tom"},
 	# --- bảng chỉ đường (World tự xử lý)
-	{"id": &"sign_village", "pos": Vector2(1296, 194), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_south_road", "pos": Vector2(1300, 560), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_market_nw", "pos": Vector2(1986, 802), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_market_se", "pos": Vector2(3186, 1254), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_bridge", "pos": Vector2(3648, 548), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_east", "pos": Vector2(4324, 1087), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
-	{"id": &"sign_thpt", "pos": Vector2(3975, 353), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_village", "pos": Vector2(1300, 914), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_south_road", "pos": Vector2(1300, 1280), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_market_nw", "pos": Vector2(1986, 1522), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_market_se", "pos": Vector2(3173, 1972), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_bridge", "pos": Vector2(3648, 1268), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_east", "pos": Vector2(4272, 1792), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_thpt", "pos": Vector2(3975, 1073), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_kho_lua", "pos": Vector2(1366, 1647), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
+	{"id": &"sign_north", "pos": Vector2(1300, 568), "radius": 16.0, "label": "Đọc bảng chỉ đường", "sign": true},
 ]
 ## Điểm đặt mũi tên nhấp nhô (trên đầu NPC/cửa) cho các mục tiêu cũ; mục tiêu khác dùng PLACES/INTERACTABLES.
 const MARKER_TARGETS: Dictionary = {
-	&"home": Vector2(131, 168), &"co_ba": Vector2(470, 150), &"chu_tu": Vector2(838, 130),
-	&"teo": Vector2(968, 232), &"arena": Vector2(1020, 258),
-	&"cat_shop": Vector2(2990, 916), # trên đầu mèo Lão Gà Khô (mũi tên mặc định −40 px sẽ đè lên bụi mía/hũ khô gà)
-	&"arena_lien_tinh": Vector2(4495, 1020), &"arena_olympic": Vector2(4938, 1325), # trên biển tên cổng hai sân gà
+	&"home": Vector2(1524, 1550), &"co_ba": Vector2(470, 870), &"chu_tu": Vector2(838, 850),
+	&"teo": Vector2(968, 952), &"arena": Vector2(1020, 978),
+	&"cat_shop": Vector2(2990, 1636), # trên đầu mèo Lão Gà Khô (mũi tên mặc định −40 px sẽ đè lên bụi mía/hũ khô gà)
+	&"arena_lien_tinh": Vector2(4495, 1740), &"arena_olympic": Vector2(4130, 2464), # trên biển tên cổng hai sân gà
 }
 ## Bảng chỉ đường: các địa danh được ghi trên bảng (theo PLACES).
 const SIGN_TARGETS: Dictionary = {
 	&"sign_village": [&"home", &"market", &"arena_lien_tinh", &"thpt"],
 	&"sign_south_road": [&"market", &"school", &"arena_olympic", &"home"],
 	&"sign_market_nw": [&"market", &"cat_shop", &"home", &"arena_lien_tinh"],
-	&"sign_market_se": [&"arena_lien_tinh", &"arena_olympic", &"market", &"cat_shop"],
-	&"sign_bridge": [&"thpt", &"market", &"arena_lien_tinh", &"arena_olympic"],
+	&"sign_market_se": [&"arena_lien_tinh", &"arena_olympic", &"market", &"chua"],
+	&"sign_bridge": [&"thpt", &"market", &"arena_lien_tinh", &"chua_khmer"],
 	&"sign_east": [&"arena_lien_tinh", &"arena_olympic", &"thpt", &"market"],
-	&"sign_thpt": [&"thpt", &"market", &"home", &"arena_olympic"],
+	&"sign_thpt": [&"thpt", &"market", &"home", &"chua_khmer"],
+	&"sign_kho_lua": [&"home", &"farm_house", &"market", &"mieu_truong_con"],
+	&"sign_north": [&"ao_tom", &"ruong_muoi", &"chua_khmer", &"ruong_rau"],
 }
 const ActivitiesScript := preload("res://game/world/activities.gd")
 const MarketCrowdScript := preload("res://game/world/market_crowd.gd")
@@ -184,6 +216,8 @@ const MapOverlayScript := preload("res://game/world/world_map_overlay.gd")
 const DayNightScript := preload("res://game/world/day_night.gd")
 const TrafficScript := preload("res://game/world/traffic.gd")
 const PedestriansScript := preload("res://game/world/pedestrians.gd")
+const PondLifeScript := preload("res://game/world/pond_life.gd")
+const DogCourierScript := preload("res://game/world/dog_courier.gd")
 const PlayerBoatScript := preload("res://game/world/player_boat.gd")
 ## Bến lái vỏ lãi: đứng trong bán kính này quanh "pos" của bến (traffic.json docks) thì có nhắc [E].
 const DOCK_RADIUS: float = 16.0
@@ -218,18 +252,19 @@ const RACE_MOVE_GRACE: float = 0.15    # khung hình không nhích (render nhanh
 
 ## Mặt ván gỗ (tiếng bước chân khác): hai cầu ván bến đò, cầu khỉ tre, cầu ván chòi cá tra, cầu gỗ/bến khu mới.
 const WOOD_RECTS: Array[Rect2i] = [
-	Rect2i(448, 262, 24, 129), Rect2i(448, 469, 24, 52), Rect2i(626, 770, 90, 36), Rect2i(18, 728, 110, 13),
-	Rect2i(1389, 376, 28, 151), Rect2i(1716, 453, 23, 163), Rect2i(2480, 620, 23, 80), Rect2i(2940, 615, 23, 80),
-	Rect2i(2976, 1865, 21, 157), Rect2i(1077, 1927, 23, 156), Rect2i(4741, 1617, 56, 21),
+	Rect2i(448, 982, 24, 129), Rect2i(448, 1189, 24, 52), Rect2i(626, 1490, 90, 36), Rect2i(18, 1448, 110, 13),
+	Rect2i(1389, 1096, 28, 151), Rect2i(1716, 1173, 23, 163), Rect2i(2480, 1340, 23, 80), Rect2i(2940, 1335, 23, 80),
+	Rect2i(2288, 2550, 28, 227), Rect2i(4868, 1091, 28, 167), Rect2i(1077, 2599, 23, 198), Rect2i(4740, 2333, 55, 21), Rect2i(1500, 820, 15, 22),
+	Rect2i(3186, 186, 14, 168),   # v7: lối ván qua đầm sen phía bắc tới chòi
 ]
 ## Vùng ồn ào (tiếng người): chợ + kè chợ nổi, hai sới.
 const CROWD_RECTS: Array[Rect2] = [
-	Rect2(2000, 650, 1180, 600), Rect2(4316, 806, 356, 300), Rect2(4771, 1122, 337, 300), Rect2(908, 246, 224, 112),
+	Rect2(2000, 1370, 1180, 600), Rect2(4316, 1526, 356, 300), Rect2(3704, 2030, 853, 540), Rect2(908, 966, 224, 112),
 ]
 ## Xe khô gà Lão Gà Khô (layer của chủ dự án N_lao_ga_kho_xe_kho_ga_la_chanh, 8 khung × 80 ms): đi ngang qua thì thỉnh
 ## thoảng lão rao một câu (bong bóng chữ trên đầu mèo). RNG riêng – không đụng GameState.rng.
 const LAO_NODE: String = "N_lao_ga_kho_xe_kho_ga_la_chanh"
-const LAO_BARK_ANCHOR: Vector2 = Vector2(2990, 920)
+const LAO_BARK_ANCHOR: Vector2 = Vector2(2990, 1640)
 const LAO_BARK_RADIUS: float = 90.0
 const LAO_BARK_CHANCE: float = 0.6
 const LAO_BARK_COOLDOWN: float = 25.0
@@ -307,6 +342,9 @@ var _time: float = 0.0
 ## Giao thông, người đi bộ, vỏ lãi của người chơi.
 var traffic: Node2D
 var pedestrians: Node2D
+var pond_life: Node2D
+## Mã 2311: chó chạy xe máy tới chỗ người chơi rồi bay đi bằng chong chóng tre (game/world/dog_courier.gd).
+var dog_courier: Node2D
 var player_boat: Node2D
 ## true khi người chơi đang lái vỏ lãi (player.can_move = false, vị trí người chơi theo chỗ đứng trên thuyền).
 var boating: bool = false
@@ -358,12 +396,16 @@ func _ready() -> void:
 		Audio.sfx(&"paddle", -6.0))
 	ferry_arrived.connect(func(_south: bool) -> void: Audio.sfx(&"ferry_creak", -6.0, 0.9))
 	# Cầu ván cá tra: sort theo mặt ván để người đi trên cầu được vẽ đè lên ván và lan can.
-	map_view.set_node_sort_y("C_ca_tra_cau_van", 727.0)
+	map_view.set_node_sort_y("C_ca_tra_cau_van", 1447.0)
 	# Cầu ván bến đò cũng là mặt sàn để đi: sort theo mép trên để người đứng trên cầu không bị ván che.
-	map_view.set_node_sort_y("A_cau_van_ben_ghe", 262.0)
-	map_view.set_node_sort_y("A_cau_van_noi_dai", 359.0)
-	map_view.set_node_sort_y("C_cau_tau_ben_do", 469.0)
+	map_view.set_node_sort_y("A_cau_van_ben_ghe", 982.0)
+	map_view.set_node_sort_y("A_cau_van_noi_dai", 1079.0)
+	map_view.set_node_sort_y("C_cau_tau_ben_do", 1189.0)
 	_build_fishers()
+	# Cá, vịt: vật thể rời bơi vòng vòng trong đúng ao/ruộng của chúng (ẩn layer bản đồ chạy thẳng ra khỏi ao).
+	pond_life = PondLifeScript.new()
+	pond_life.name = "PondLife"
+	pond_life.call("setup", map_view)
 
 	market_crowd = MarketCrowdScript.new()
 	market_crowd.set("world", self)
@@ -407,6 +449,10 @@ func _ready() -> void:
 	map_overlay = MapOverlayScript.new()
 	map_overlay.set("world", self)
 	add_child(map_overlay)
+	dog_courier = DogCourierScript.new()
+	dog_courier.name = "DogCourier"
+	dog_courier.set("world", self)
+	add_child(dog_courier)
 	build_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
 
@@ -456,19 +502,19 @@ func _build_ui() -> void:
 	add_child(_ui)
 	# Bảng trạng thái (gỗ sẫm, chữ kem ×2) + dải mục tiêu (giấy, chữ mực ×2) – UISkin, tự co giãn theo chữ.
 	_status_panel = UISkin.status_panel()
-	_status_panel.position = Vector2(10, 10)
+	_status_panel.position = Vector2(8, 8)
 	_ui.add_child(_status_panel)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 4)
+	column.add_theme_constant_override("separation", 2)
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status_panel.add_child(column)
-	_status = UISkin.label("", UISkin.FS_BODY, UISkin.CREAM, false, 4)
+	_status = UISkin.label("", STATUS_FS, UISkin.CREAM, true, 2)
 	column.add_child(_status)
 	var strip := PanelContainer.new()
-	strip.add_theme_stylebox_override("panel", UISkin.objective_style())
+	strip.add_theme_stylebox_override("panel", UISkin.panel_style(&"tooltip", 2.0))
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(strip)
-	_objective = UISkin.label("", UISkin.FS_BODY, UISkin.INK_RED, false)
+	_objective = UISkin.label("", STATUS_FS, UISkin.INK_RED, true)
 	strip.add_child(_objective)
 	# Nhắc phím [E]: Label giữ chữ (test/logic đọc .text, .visible) nhưng không tự vẽ; con _prompt_art vẽ phím gỗ.
 	_prompt = _label(Vector2.ZERO, UISkin.FS_BODY, UISkin.INK, false)
@@ -570,7 +616,7 @@ func _hud_rects() -> Array[Rect2]:
 func _layout_status() -> void:
 	for label in [_status, _objective]:
 		var l := label as Label
-		var w: float = UISkin.text_size(l.text, UISkin.FS_BODY).x
+		var w: float = UISkin.text_size(l.text, STATUS_FS, true).x
 		if w > STATUS_MAX_W:
 			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			l.custom_minimum_size = Vector2(STATUS_MAX_W, 0)
@@ -633,6 +679,43 @@ func is_blocked(x: int, y: int) -> bool:
 		for rect in traffic.player_blockers:
 			if rect.has_point(point):
 				return true
+	return false
+
+
+## Có điểm nào trong khung [x0, x0+w) × [y0, y0+h) bị chặn? (đúng như gọi is_blocked từng điểm, nhưng nhanh:
+## đọc thẳng mặt nạ va chạm, chỉ xét ô mở lối / xe NPC khi khung chạm tới). WorldPlayer dùng cho khung chân.
+func area_blocked(x0: int, y0: int, w: int, h: int) -> bool:
+	if x0 < 0 or y0 < 0 or x0 + w > MAP_SIZE.x or y0 + h > MAP_SIZE.y:
+		for y in range(y0, y0 + h):
+			for x in range(x0, x0 + w):
+				if is_blocked(x, y):
+					return true
+		return false
+	var area := Rect2i(x0, y0, w, h)
+	for rect in OPEN_RECTS:
+		if rect.intersects(area):
+			for y in range(y0, y0 + h):
+				for x in range(x0, x0 + w):
+					if is_blocked(x, y):
+						return true
+			return false
+	for rect in EXTRA_BLOCKERS:
+		if rect.intersects(area):
+			return true
+	for y in range(y0, y0 + h):
+		var row: int = y * MAP_SIZE.x
+		for x in range(x0, x0 + w):
+			if _solid[row + x] > 0:
+				return true
+	if traffic != null and player != null and not traffic.player_blockers.is_empty():
+		var box := Rect2(float(x0), float(y0), float(w), float(h))
+		for body in traffic.player_blockers:
+			if body.intersects(box):
+				# đúng phép thử từng điểm của is_blocked (tâm pixel, chỉ quanh chân người chơi)
+				for y in range(y0, y0 + h):
+					for x in range(x0, x0 + w):
+						if absf(float(x) - player.position.x) < 24.0 and absf(float(y) - player.position.y) < 16.0 								and body.has_point(Vector2(float(x) + 0.5, float(y) + 0.5)):
+							return true
 	return false
 
 
@@ -1254,9 +1337,9 @@ func water_nearness(p: Vector2) -> float:
 func _update_audio() -> void:
 	var p: Vector2 = player.position
 	var river: float = water_nearness(p) * 0.85
-	if Rect2(35, 668, 270, 162).grow(40.0).has_point(p):
+	if Rect2(35, 1388, 270, 162).grow(40.0).has_point(p):
 		river = maxf(river, 0.5)
-	var in_fields: bool = Rect2(24, 846, 574, 224).has_point(p) or Rect2(90, 1095, 440, 245).has_point(p)
+	var in_fields: bool = Rect2(24, 1566, 574, 224).has_point(p) or Rect2(90, 1815, 440, 245).has_point(p) or Rect2(24, 11, 5085, 690).has_point(p)
 	var on_water: bool = ferry_moving or boating or (nav_bits(Vector2i(p) / NAV_CELL) & 8) != 0
 	var crowd: float = 0.0
 	for rect in CROWD_RECTS:
@@ -1267,7 +1350,7 @@ func _update_audio() -> void:
 	Audio.ambience_layer(&"river", river)
 	Audio.ambience_layer(&"birds", (0.35 if on_water else (0.85 if in_fields else 0.65)) * float(mix["birds_mult"]))
 	Audio.ambience_layer(&"leaves", 0.3 if on_water else 0.5)
-	Audio.ambience_layer(&"village", (0.25 if (p.y > 620.0 and p.x < 1280.0) else 0.6) * float(mix["village_mult"]))
+	Audio.ambience_layer(&"village", (0.25 if (p.y > 1340.0 and p.x < 1280.0) else 0.6) * float(mix["village_mult"]))
 	Audio.ambience_layer(&"crickets", maxf(0.25 if in_fields else 0.0, float(mix["crickets_min"])))
 	Audio.ambience_layer(&"crowd", crowd * lerpf(1.0, 0.35, float(mix["night"])))
 

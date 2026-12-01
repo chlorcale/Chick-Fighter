@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 ## HUD của màn đua xe đường quê (toạ độ màn hình, chữ độ phân giải cao như các HUD khác của game):
-## thanh tiến trình hai xe + cổng ấp, hạng, thời gian, quãng đường còn lại, đồng hồ tốc độ, thanh bốc ga 3 nấc,
+## thanh tiến trình hai xe + cổng ấp, hạng, thời gian, quãng đường còn lại, đồng hồ tốc độ, 3 chai Sting (= 3 nấc bốc ga),
 ## bảng hướng dẫn đầu trận, đếm ngược 3-2-1, thông báo nhanh, băng rôn về đích, bảng kết quả,
 ## chữ trên bảng cổng ấp và bong bóng thoại của đối thủ (bám theo vị trí trong màn chơi).
 ## race_game.gd gọi các hàm set_*/show_*/toast; HUD không tự đọc trạng thái trò chơi.
@@ -10,6 +10,11 @@ const GOLD := Color(1.0, 0.85, 0.4)
 const PANEL := Color(0.1, 0.07, 0.05, 0.82)
 const BORDER := Color(0.95, 0.75, 0.3)
 const PLAYER_COLOR := Color(1.0, 0.85, 0.2)
+const STING_W: int = 10              # khung chai trong sting_bottle.png (sau | nước | trước | đầy)
+const STING_H: int = 20
+const STING_LIQUID_TOP: int = 6      # hàng nước cao nhất trong khung (tới hàng 18)
+const STING_SCALE: float = 3.0       # cùng độ phóng với màn đua (ZOOM 3) → pixel đều nhau
+const STING_RED := Color(1.0, 0.32, 0.28)
 
 var rider_name: String = ""
 var rider_color: Color = Color.RED
@@ -25,6 +30,8 @@ var race_time: float = 0.0
 var show_race: bool = false
 var gate_rect: Rect2 = Rect2()
 var gate_visible: bool = false
+## Ảnh chai Sting (race_game đặt trước khi add_child); null → vẽ khối màu thay thế.
+var sting_tex: Texture2D
 
 var _root: Control
 var _font: Font
@@ -63,7 +70,7 @@ func _ready() -> void:
 	_root.draw.connect(_draw_hud)
 	UISkin.pixel(_root)
 	add_child(_root)
-	# Góc trên trái (chữ pixel phóng nguyên lần): hạng ×4 · giờ ×2 · km/h ×4 · vạch tốc độ · BỐC GA ×2 · thanh bốc ga.
+	# Góc trên trái (chữ pixel phóng nguyên lần): hạng ×4 · giờ ×2 · km/h ×4 · vạch tốc độ · STING ×2 · 3 chai Sting.
 	_place = _label(UISkin.FS_HUGE, GOLD, true)
 	_place.position = Vector2(24, 6)
 	_time = _label(UISkin.FS_BODY, Color(0.95, 0.93, 0.88), false)
@@ -74,7 +81,7 @@ func _ready() -> void:
 	_left.offset_right = -24.0
 	_left.offset_top = 16.0
 	_left.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	# Đồng hồ tốc độ + bốc ga ở góc trên-trái (trên nền trời, không che xe chạy ở làn dưới).
+	# Đồng hồ tốc độ + chai Sting ở góc trên-trái (trên nền trời, không che xe chạy ở làn dưới).
 	_speed = _label(UISkin.FS_HUGE, Color.WHITE, true)
 	_speed.position = Vector2(28, 100)
 	_speed_unit = _label(UISkin.FS_BODY, Color(0.9, 0.9, 0.9), false)
@@ -88,7 +95,7 @@ func _ready() -> void:
 	_help.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_help.draw.connect(func() -> void:
 		UISkin.draw_key_hints(_help, _help.size - Vector2(12, 10), [["W/S", "Đổi làn"], ["D", "Ga"], ["A", "Thắng"],
-			["J/E", "Bốc ga"], ["Esc", "Bỏ cuộc"]]))
+			["J/E", "Tu Sting"], ["Esc", "Bỏ cuộc"]]))
 	_help.resized.connect(_help.queue_redraw)
 	_root.add_child(_help)
 	_count = _center_label(110, GOLD, 0.36)
@@ -297,9 +304,9 @@ func _process(delta: float) -> void:
 		_time.text = "⏱ %s" % format_time(race_time)
 		_left.text = "Còn %d m" % int(ceilf(maxf(left_m, 0.0))) if left_m > 0.0 else "VỀ ĐÍCH!"
 		_speed.text = "%d" % int(roundf(kmh))
-		var charged: bool = nitro >= 1.0 / 3.0 - 0.001
-		_nitro_label.text = ("BỐC GA!!" if boosting else "BỐC GA [J]") + ("  · núp gió" if drafting else "")
-		_nitro_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if charged or boosting else Color(0.8, 0.7, 0.55))
+		var bottles: int = int(floorf(nitro * 3.0 + 0.003))
+		_nitro_label.text = ("TU STING!!" if boosting else "STING [J]  ×%d" % bottles) + ("  · núp gió" if drafting else "")
+		_nitro_label.add_theme_color_override("font_color", STING_RED if boosting else (Color(1.0, 0.85, 0.3) if bottles > 0 else Color(0.8, 0.7, 0.55)))
 	_root.queue_redraw()
 
 
@@ -308,7 +315,7 @@ static func format_time(seconds: float) -> String:
 	return "%02d:%04.1f" % [int(s / 60.0), fmod(s, 60.0)]
 
 
-# ------------------------------------------------------------------ vẽ thanh tiến trình, bốc ga
+# ------------------------------------------------------------------ vẽ thanh tiến trình, chai Sting
 
 func _draw_hud() -> void:
 	if not show_race:
@@ -334,24 +341,46 @@ func _draw_hud() -> void:
 	_root.draw_string(_font_bold, Vector2(box.end.x - 86.0, box.position.y + 16.0), "CỔNG ẤP", HORIZONTAL_ALIGNMENT_RIGHT, 80, 11, Color(0.8, 0.75, 0.6))
 	_marker(Vector2(lerpf(x0, x1, clampf(rival_progress, 0.0, 1.0)), y - 1.0), rider_color, rider_name.substr(rider_name.rfind(" ") + 1, 1))
 	_marker(Vector2(lerpf(x0, x1, clampf(player_progress, 0.0, 1.0)), y + 1.0), PLAYER_COLOR, "B")
-	# Thanh bốc ga 3 nấc.
-	var nb := Rect2(28.0, 212.0, 210.0, 18.0)
-	_root.draw_rect(nb.grow(3.0), PANEL)
+	# 3 chai Sting = 3 nấc bốc ga: chai rỗng (nhựa trong) → nước đỏ dâng từ đáy theo mức nạp → chai đầy nhấp nháy.
 	for k in range(3):
-		var seg := Rect2(nb.position.x + float(k) * 70.0 + 1.0, nb.position.y, 68.0, nb.size.y)
-		_root.draw_rect(seg, Color(0.25, 0.18, 0.12))
 		var fill: float = clampf(nitro * 3.0 - float(k), 0.0, 1.0)
-		if fill > 0.0:
-			var c: Color = Color(1.0, 0.55, 0.15) if fill >= 1.0 else Color(0.75, 0.45, 0.2)
-			if boosting or (fill >= 1.0 and int(_clock * 4.0) % 2 == 0):
-				c = c.lightened(0.25)
-			_root.draw_rect(Rect2(seg.position, Vector2(seg.size.x * fill, seg.size.y)), c)
-		_root.draw_rect(seg, Color(0.95, 0.75, 0.3, 0.8), false, 1.0)
+		_draw_sting(Vector2(30.0 + float(k) * 38.0, 216.0), fill, k)
 	# Vạch tốc độ dưới số km/h.
 	var sb := Rect2(28.0, 162.0, 210.0, 6.0)
 	_root.draw_rect(sb, Color(0.2, 0.15, 0.1, 0.8))
 	_root.draw_rect(Rect2(sb.position, Vector2(sb.size.x * clampf(kmh / 90.0, 0.0, 1.0), sb.size.y)),
 		Color(1.0, 0.45, 0.2) if boosting else Color(0.6, 0.9, 0.5))
+
+
+## Một chai Sting ở góc trên trái pos (toạ độ màn hình), fill 0..1 = mức nước.
+func _draw_sting(pos: Vector2, fill: float, index: int) -> void:
+	var size := Vector2(STING_W, STING_H) * STING_SCALE
+	var full: bool = fill >= 1.0
+	if full:
+		# vầng sáng đỏ phía sau chai đầy (nhịp lệch nhau giữa các chai)
+		var glow: float = 0.18 + 0.12 * sin(_clock * 5.0 + float(index) * 1.3)
+		_root.draw_rect(Rect2(pos + Vector2(-3, 6), size + Vector2(6, -6)), Color(1.0, 0.25, 0.2, glow * (1.6 if boosting else 1.0)))
+	if sting_tex == null:
+		_root.draw_rect(Rect2(pos + Vector2(3, 15), Vector2(24, 42)), Color(0.85, 0.9, 0.92, 0.35))
+		var h0: float = 42.0 * fill
+		_root.draw_rect(Rect2(pos + Vector2(3, 57.0 - h0), Vector2(24, h0)), Color(0.87, 0.12, 0.16))
+		_root.draw_rect(Rect2(pos + Vector2(9, 3), Vector2(12, 9)), Color(1.0, 0.84, 0.3))
+		_root.draw_rect(Rect2(pos + Vector2(3, 15), Vector2(24, 42)), Color(0.3, 0.06, 0.08), false, 2.0)
+		return
+	_root.draw_texture_rect_region(sting_tex, Rect2(pos, size), Rect2(0, 0, STING_W, STING_H))
+	var rows: int = STING_H - 1 - STING_LIQUID_TOP # 13 hàng nước (6..18)
+	var h: int = int(roundf(fill * float(rows)))
+	if h > 0:
+		var src := Rect2(STING_W, STING_H - 1 - h, STING_W, h)
+		var dst := Rect2(pos + Vector2(0, float(STING_H - 1 - h) * STING_SCALE), Vector2(STING_W, h) * STING_SCALE)
+		var tint := Color.WHITE if full else Color(0.85, 0.75, 0.75, 0.85)
+		_root.draw_texture_rect_region(sting_tex, dst, src, tint)
+	_root.draw_texture_rect_region(sting_tex, Rect2(pos, size), Rect2(STING_W * 2, 0, STING_W, STING_H))
+	if full and int(_clock * 3.0 + float(index)) % 4 == 0:
+		# đốm lấp lánh 4 cánh ở vai chai
+		var sp := (pos + Vector2(26, 18)).round()
+		_root.draw_rect(Rect2(sp + Vector2(-1, -4), Vector2(3, 9)), Color(1, 1, 0.92, 0.95))
+		_root.draw_rect(Rect2(sp + Vector2(-4, -1), Vector2(9, 3)), Color(1, 1, 0.92, 0.95))
 
 
 func _marker(pos: Vector2, color: Color, letter: String) -> void:

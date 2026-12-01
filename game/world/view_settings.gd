@@ -5,9 +5,11 @@ extends RefCounted
 ## Lưu ở user://view_settings.cfg (test đổi save_path để không đụng file thật).
 ## Dùng: const ViewSettings := preload("res://game/world/view_settings.gd")
 
-## Các nấc thu phóng (1 px bản đồ = bấy nhiêu px màn hình). 2,0 thấy rộng nhất; 2,5 mặc định (trước đây cố định 3,0).
-const ZOOM_STEPS: Array[float] = [2.0, 2.5, 3.0, 4.0]
+## Các nấc thu phóng (1 px bản đồ = bấy nhiêu px màn hình). Hiển thị cho người chơi theo tỉ lệ với mức gần nhất
+## (ZOOM_UNIT = "1x"): 1,25 = 0,5x thấy rộng nhất … 2,5 = 1x (mặc định, gần nhất).
+const ZOOM_STEPS: Array[float] = [1.25, 1.5, 1.875, 2.5]
 const DEFAULT_ZOOM: float = 2.5
+const ZOOM_UNIT: float = 2.5
 
 static var save_path: String = "user://view_settings.cfg"
 static var zoom_level: float = DEFAULT_ZOOM
@@ -58,7 +60,8 @@ static func set_zoom(z: float) -> void:
 	save()
 
 
-## Chữ hiển thị: "×2,5".
+## Chữ hiển thị theo tỉ lệ mức gần nhất: "0,5x" … "1x".
 static func zoom_text(z: float) -> String:
-	var s: String = ("%.1f" % z).replace(".", ",")
-	return "×" + s
+	var r: float = z / ZOOM_UNIT
+	var s: String = ("%.2f" % r).rstrip("0").rstrip(".").replace(".", ",")
+	return s + "x"

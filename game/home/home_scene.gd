@@ -72,7 +72,7 @@ const FAMILY: Dictionary = {
 	&"me": {"name": "Mẹ", "tex": "family_me", "lines": [
 		"Chủ nhật mà dậy sớm dữ ha. Cho gà ăn xong rồi phụ mẹ quét nhà nghen.",
 		"Rửa tay rồi vô ăn cơm con. Ăn xong coi lại bài, chiều mẹ dò đó.",
-		"Học bài chưa mà ra chuồng gà hoài vậy? Kiểm tra dưới tám điểm là mẹ khóa bội gà à nghen.",
+		"Ra chuồng gà hoài vậy con? Nhớ ăn cơm cho đúng bữa, rảnh thì coi sách chút cho vui.",
 		"Tối rồi, ngồi vô bàn học đi con. Gà thì ăn lúa cho no, còn con thì ăn chữ cho no.",
 		"Khuya lắm rồi, tắt đèn đi ngủ con. Mai còn dậy sớm.",
 	]},

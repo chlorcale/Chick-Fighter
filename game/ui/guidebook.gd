@@ -48,6 +48,16 @@ const GUIDE: Array = [
 	["Chuồng gà & trứng", &"coop", ["@home", "@eggs", "@kho_ga"]],
 	["Chợ & mua sắm", &"market", ["@shop",
 		"Chợ Bình Kê có bốn sạp: gà giống, trứng, thức ăn, đồ chiến. Tiệm Cô Ba bán đồ cho gà. Lão Gà Khô vừa cười vừa khóc, mua Khô Gà giá cao."]],
+	["Vườn nhà & buôn bán", &"market", ["@farm",
+		"KEY:J|Ở vườn: cuốc / gieo / tưới / hái luống trước mặt",
+		"KEY:K|Ở vườn: đổi loại hạt giống",
+		"KEY:Giữ E|Nằm võng: cho giờ trôi lẹ (tới ×30), Esc để dậy",
+		"@trade",
+		"Ruộng muối: phụ cào muối hoặc mua muối hột. Ruộng rau: phụ hái rau hoặc mua rau sỉ. Ao tôm: thuê lưới kéo tôm, hoặc mua tôm đất, cá rô tận ao."]],
+	["Chùa, miếu & phước", &"sun", [
+		"Chùa Khmer: thắp hương cầu phước (cả ngày ra chợ bán hàng được giá hơn, vé số dễ trúng hơn chút); xin xăm – lắc ống xăm rút thẻ có số, quẻ thượng thì buôn bán thêm lời.",
+		"Miếu Ông Trường Con: thắp nhang khấn cho gà – cả đàn khoẻ thêm, trận kế gà được Ông phù hộ (mạnh hơn chút).",
+		"Mỗi việc mỗi ngày một lần."]],
 	["Giải đấu", &"trophy", [
 		"Ao Làng (3 vòng) → Liên tỉnh miền Tây (5 vòng) → Olympic Đá Gà (5 vòng, Hell Mode: đối thủ vô trận với 4 Card Gauge, hiệp 60 giây).",
 		"@league",

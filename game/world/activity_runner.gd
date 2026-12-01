@@ -34,10 +34,12 @@ const KiteGame := preload("res://game/world/minigames/kite_game.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
 const Calendar := preload("res://game/data/calendar.gd")
 const AudioDir := preload("res://game/audio/audio_director.gd")
+## Hoạt động mở rộng v6 (chùa Khmer, miếu, ruộng muối, ruộng rau, ao tôm) – xử lý ở activity_runner_v6.gd.
+const V6 := preload("res://game/world/activity_runner_v6.gd")
 
 const IDS: Array[StringName] = [&"fish_house", &"farm", &"school", &"site", &"temple", &"lottery", &"thpt", &"job_shop",
-	&"job_boat", &"cau_ca_loc", &"tha_dieu"]
-const URN_TOP: Vector2 = Vector2(900, 1002)
+	&"job_boat", &"cau_ca_loc", &"tha_dieu", &"chua_khmer", &"mieu_truong_con", &"ruong_muoi", &"ruong_rau", &"ao_tom"]
+const URN_TOP: Vector2 = Vector2(900, 1722)
 const FADE_TIME: float = 0.3
 const FORTUNES: Array[String] = [
 	"Quẻ thượng: Gà nhà gáy sớm, việc gì cũng thuận. Ra sới cứ bình tĩnh mà đá.",
@@ -106,6 +108,9 @@ func run(id: StringName) -> void:
 			result = await _fishing()
 		&"tha_dieu":
 			result = await _kite()
+		_:
+			if V6.IDS.has(id):
+				result = await V6.run(self, id)
 	# Tốn giờ (GDD 3.6) khi đã làm xong việc; main.gd kiểm GameState.day_over() sau hoạt động.
 	result["day_over"] = Activities.spend(id, result)
 	activity_finished.emit(id, result)

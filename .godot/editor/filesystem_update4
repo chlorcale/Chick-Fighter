@@ -1,0 +1,12 @@
+res://game/battle/battle_director.gd
+res://game/battle/rooster.gdshader
+res://game/data/goods.gd
+res://game/sim/farm_state.gd
+res://game/story/story_leagues.gd
+res://game/story/story_life.gd
+res://game/world/day_night.gd
+res://game/world/player.gd
+res://game/world/traffic.gd
+res://game/world/vehicle_actor.gd
+res://game/world/world.gd
+res://game/world/world_map_overlay.gd

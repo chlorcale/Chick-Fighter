@@ -13,6 +13,51 @@ const CARD_COLOR := Color(1.0, 0.84, 0.28)
 const PANEL := Color(0.07, 0.05, 0.04, 0.85)
 const FRAME := Color(0.98, 0.82, 0.38)
 
+## Ảnh HUD arcade (tools/art/build_battle_hud.py) – vẽ ở "pixel thiết kế" phóng ×2.
+const ART_DIR := "res://game/art/ui/battle_hud/"
+const PX: float = 2.0
+## Bố cục dải trên tính bằng pixel thiết kế, rộng 576 (= 1152 px màn hình), căn giữa màn hình; P2 là ảnh gương của P1.
+const LAYOUT_W: float = 576.0
+const PORTRAIT_POS := Vector2(4, 3)     # khung 46×46, ruột 40×40 (chân dung 40 px ×2)
+const BAR_POS := Vector2(42, 8)         # khung thanh máu 222×30
+const EMBLEM_POS := Vector2(256, 0)     # huy hiệu 64×60
+const EMBLEM_PANEL := Rect2(14, 20, 36, 27)
+const TAB_POS := Vector2(260, 57)       # thẻ "HIỆP n" 56×14
+const PLATE_POS := Vector2(52, 40)      # bảng tên
+const PLATE_SIZE := Vector2(150, 13)
+## Hình học cửa sổ trong hp_frame.png – phải khớp HP_* ở tools/art/build_battle_hud.py.
+const HP_H: int = 30
+const HP_ROW0: int = 5
+const HP_ROW1: int = 19
+const GUARD_ROW0: int = 22
+const GUARD_ROW1: int = 25
+const HP_INSET: int = 5
+const HP_LEN: int = 198
+const GUARD_LEN: int = 120
+## Màu từng hàng của máu (trên → dưới): đỏ thẫm khối có gờ sáng.
+const HP_ROW_COLORS: Array[Color] = [Color(1.0, 0.89, 0.75), Color(1.0, 0.63, 0.47), Color(0.96, 0.38, 0.27),
+	Color(0.91, 0.25, 0.19), Color(0.87, 0.19, 0.16), Color(0.84, 0.16, 0.14), Color(0.8, 0.13, 0.13),
+	Color(0.75, 0.11, 0.12), Color(0.67, 0.09, 0.12), Color(0.59, 0.07, 0.11), Color(0.5, 0.05, 0.1),
+	Color(0.42, 0.04, 0.09), Color(0.34, 0.03, 0.09), Color(0.25, 0.02, 0.07)]
+const GUARD_ROW_COLORS: Array[Color] = [Color(0.67, 0.86, 1.0), Color(0.27, 0.55, 0.94), Color(0.14, 0.33, 0.75)]
+## Bảng màu chữ kim loại cho từng kiểu băng chữ (9 hàng pixel font từ đỉnh chữ hoa → chân chữ) + viền trong / viền ngoài.
+const BANNER_STYLES: Dictionary = {
+	&"round": {"rows": ["fffcdc", "fff0a0", "ffde6e", "fac446", "c46e1e", "e49230", "f6b848", "ffd66e", "ffecaa"],
+		"inner": "300e06", "outer": "a8281a", "shine": 0.55},
+	&"go": {"rows": ["ffffe6", "fff696", "ffd650", "ffaa28", "d64614", "ec601c", "f88028", "ffa03c", "ffc464"],
+		"inner": "3a0a04", "outer": "c03810", "shine": 0.7},
+	&"ko": {"rows": ["ffffff", "ffece0", "ffc8b4", "ff9678", "b41414", "d6241e", "ec3c28", "fa5c38", "ff8250"],
+		"inner": "1e0404", "outer": "ffaa28", "shine": 0.6},
+	&"time": {"rows": ["ffffff", "e8f4ff", "c8e2fa", "a4ccf0", "466eaa", "628cc8", "84aee2", "aacef6", "cee8ff"],
+		"inner": "0a142e", "outer": "78b4f0", "shine": 0.6},
+	&"ready": {"rows": ["ffffff", "f0f0f0", "dcdee4", "c8ccd6", "787c8c", "969aaa", "b4b8c6", "ced2de", "e6e8f0"],
+		"inner": "14141e", "outer": "", "shine": 0.4},
+	&"win": {"rows": ["fffcdc", "fff0a0", "ffde6e", "fac446", "c46e1e", "e49230", "f6b848", "ffd66e", "ffecaa"],
+		"inner": "3c1408", "outer": "7a420e", "shine": 0.55},
+	&"win_silver": {"rows": ["ffffff", "eef0f6", "d6dae6", "bcc2d2", "5c6478", "7c8498", "9ca4b8", "bec4d4", "dee2ec"],
+		"inner": "141828", "outer": "3a4258", "shine": 0.45},
+}
+
 var director: BattleDirector
 var hint: String = ""
 
@@ -31,7 +76,6 @@ var _pause_index: int = 0
 var _bar_shake: Array[float] = [0.0, 0.0]
 var _bar_flash: Array[float] = [0.0, 0.0]
 var _debris: Array[Dictionary] = []
-var _hp_rects: Array[Rect2] = [Rect2(), Rect2()]
 var _time: float = 0.0
 # Trình diễn điện ảnh.
 var _letterbox: float = 0.0
@@ -47,6 +91,16 @@ var _heartbeat: float = 0.0
 ## Cắt cảnh "CÔNG AN TỚI!" (chế độ báo công an).
 var _raid: float = -1.0
 var _siren_beep: float = 0.0
+var _tex: Dictionary = {}
+## Băng chữ lớn (HIỆP n / ĐÁ! / K.O. …): cây node riêng để xoay – nghiêng – phóng cả cụm, chữ tô dải màu kim loại
+## bằng clip_children (lớp mask vẽ chữ, lớp con vẽ các dải màu chỉ hiện trong nét chữ).
+var _ban_root: Node2D
+var _ban_back: Node2D
+var _ban_text: Node2D
+var _ban_outline: Node2D
+var _ban_mask: Node2D
+var _ban_grad: Node2D
+var _ban_front: Node2D
 
 
 func _ready() -> void:
@@ -69,15 +123,75 @@ func _ready() -> void:
 		portrait.texture = atlas
 		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.size = Vector2(64, 64)
+		portrait.size = Vector2(80, 80) # vùng chân dung 40×40 → ×2, nét pixel đều
 		portrait.flip_h = i == 1
 		portrait.material = FighterView.material_for_side(f.side)
 		_canvas.add_child(portrait)
 		_portraits.append(portrait)
+	_setup_banner()
 
 
+func _art(file_name: String) -> Texture2D:
+	if not _tex.has(file_name):
+		var path: String = ART_DIR + file_name
+		_tex[file_name] = load(path) if ResourceLoader.exists(path) else null
+	return _tex[file_name]
+
+
+func _setup_banner() -> void:
+	_ban_root = Node2D.new()
+	_ban_root.name = "Banner"
+	_ban_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ban_root.visible = false
+	add_child(_ban_root)
+	_ban_back = _banner_layer(_ban_root, _draw_banner_back)
+	_ban_text = Node2D.new()
+	_ban_root.add_child(_ban_text)
+	_ban_outline = _banner_layer(_ban_text, _draw_banner_outline)
+	_ban_mask = _banner_layer(_ban_text, _draw_banner_mask)
+	_ban_mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	_ban_grad = _banner_layer(_ban_mask, _draw_banner_grad)
+	_ban_front = _banner_layer(_ban_root, _draw_banner_front)
+
+
+func _banner_layer(parent: Node, callback: Callable) -> Node2D:
+	var node := Node2D.new()
+	node.draw.connect(callback)
+	parent.add_child(node)
+	return node
+
+
+## Giữ nguyên chữ BattleDirector gửi; kiểu trình diễn suy từ nội dung (HIỆP n, ĐÁ!, K.O., HẾT GIỜ, … THẮNG …).
 func announce(text: String, ticks: int, color: Color, size_mult: float = 1.0) -> void:
-	_announce = {"text": text, "life": float(ticks) / 60.0, "t": 0.0, "color": color, "size": size_mult}
+	var kind: StringName = _banner_kind(text, color)
+	var k: int = {&"go": 12, &"ko": 11, &"round": 8, &"time": 9, &"ready": 6, &"win": 6, &"win_silver": 6}.get(kind,
+		clampi(roundi(5.0 * size_mult), 4, 8))
+	if kind == &"ko" and size_mult > 2.25:
+		k = 12 # đòn kết thúc trận: lớn hơn K.O. thường
+	# thu nhỏ theo bậc nguyên cho vừa màn hình (chữ pixel chỉ sắc ở hệ số nguyên)
+	var max_w: float = minf(_canvas.size.x if _canvas != null else 1152.0, 1400.0) * 0.86
+	while k > 3 and _font_bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11 * k).x > max_w:
+		k -= 1
+	_announce = {"text": text, "life": float(ticks) / 60.0, "t": 0.0, "color": color, "size": size_mult, "kind": kind,
+		"k": k, "tw": _font_bold.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11 * k).x}
+
+
+func _banner_kind(text: String, color: Color) -> StringName:
+	var up: String = text.to_upper()
+	if up.begins_with("ĐÁ"):
+		return &"go"
+	if up.begins_with("K.O") or up.begins_with("HẠ ĐO VÁN"):
+		return &"ko"
+	if up.begins_with("HẾT GIỜ"):
+		return &"time"
+	if up.begins_with("SẴN SÀNG"):
+		return &"ready"
+	if up.begins_with("HIỆP") or up.begins_with("HELL MODE") or up.begins_with("CẦM CỰ"):
+		return &"round"
+	if up.contains("THẮNG") or up.begins_with("HOÀN THÀNH"):
+		# vàng cho người chơi, bạc cho đối thủ (BattleDirector truyền màu xám bạc khi P2 thắng)
+		return &"win" if color.b < color.r * 0.8 else &"win_silver"
+	return &"generic"
 
 
 func cut_in(index: int, text: String) -> void:
@@ -155,6 +269,7 @@ func _process(delta: float) -> void:
 		_announce["t"] += real_delta
 		if _announce["t"] >= _announce["life"]:
 			_announce = {}
+	_update_banner(paused)
 	if not _cut_in.is_empty():
 		_cut_in["t"] += real_delta
 		if _cut_in["t"] >= _cut_in["life"]:
@@ -247,94 +362,213 @@ func _text(pos: Vector2, text: String, size: int, color: Color = Color.WHITE,
 	UISkin.draw_string_crisp(_canvas, _font_bold if bold else _font, pos, text, align, width, size, color, outline, Color.BLACK)
 
 
-func _slanted(rect: Rect2, ratio: float, color: Color, right: bool, slant: float = 10.0) -> void:
-	ratio = clampf(ratio, 0.0, 1.0)
-	if ratio <= 0.0:
-		return
-	var w: float = rect.size.x * ratio
-	var x0: float = rect.end.x - w if right else rect.position.x
-	var y0: float = rect.position.y
-	var y1: float = rect.end.y
-	var s: float = slant if not right else -slant
-	var points := PackedVector2Array([
-		Vector2(x0 + maxf(s, 0.0), y0), Vector2(x0 + w + minf(s, 0.0) + maxf(s, 0.0), y0),
-		Vector2(x0 + w + minf(s, 0.0), y1), Vector2(x0, y1)])
-	_canvas.draw_colored_polygon(points, color)
+## Độ lệch ngang của hàng y trong hp_frame.png (khung nghiêng "/").
+func _slant(y: int) -> int:
+	return (HP_H - 1 - y) / 2
 
 
-## Điểm trên thanh HP: u = 0..1 dọc thanh tính từ đầu ngoài (chân dung), v = 0..1 từ trên xuống.
-func _bar_point(rect: Rect2, right: bool, u: float, v: float, slant: float = 12.0) -> Vector2:
-	var y: float = rect.position.y + v * rect.size.y
-	var lean: float = (1.0 - v) * slant
-	if right:
-		return Vector2(rect.end.x - u * rect.size.x - lean, y)
-	return Vector2(rect.position.x + u * rect.size.x + lean, y)
+## Gốc x (màn hình) của dải HUD 576 pixel thiết kế, căn giữa.
+func _layout_x() -> float:
+	return roundf(_canvas.size.x * 0.5 - LAYOUT_W)
 
 
-func _bar_quad(rect: Rect2, right: bool, u0: float, u1: float, v0: float, v1: float, color: Color) -> void:
-	u0 = clampf(u0, -0.05, 1.05)
-	u1 = clampf(u1, -0.05, 1.05)
-	if u1 <= u0 or color.a <= 0.0:
-		return
-	_canvas.draw_colored_polygon(PackedVector2Array([
-		_bar_point(rect, right, u0, v0), _bar_point(rect, right, u1, v0),
-		_bar_point(rect, right, u1, v1), _bar_point(rect, right, u0, v1)]), color)
+## Điểm màn hình của toạ độ thiết kế p (bố cục P1); P2 lật gương quanh tâm màn hình.
+func _art_point(i: int, p: Vector2) -> Vector2:
+	var gx: float = _layout_x()
+	if i == 1:
+		return Vector2(gx + (LAYOUT_W - p.x) * PX, p.y * PX)
+	return Vector2(gx + p.x * PX, p.y * PX)
 
 
-func _draw_hp_bar(f: BattleDirector.Fighter, rect: Rect2, right: bool, i: int) -> void:
+## Đặt phép biến đổi vẽ theo pixel thiết kế tại p (P2 lật ngang). Nhớ _reset_xf() sau khi vẽ.
+func _art_xf(i: int, p: Vector2, offset: Vector2 = Vector2.ZERO) -> void:
+	_canvas.draw_set_transform(_art_point(i, p) + offset, 0.0, Vector2(-PX if i == 1 else PX, PX))
+
+
+func _reset_xf() -> void:
+	_canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Điểm màn hình trên cửa sổ máu: u = 0..1 dọc thanh tính từ đầu chân dung, v = 0..1 từ trên xuống.
+func _hp_point(i: int, u: float, v: float) -> Vector2:
+	var y: float = float(HP_ROW0) + v * float(HP_ROW1 - HP_ROW0)
+	var x: float = float(_slant(int(y)) + HP_INSET) + u * float(HP_LEN)
+	return _art_point(i, BAR_POS + Vector2(x, y))
+
+
+## Thanh máu arcade: khung vàng (ảnh), máu đỏ khối từng hàng pixel, vệt máu vừa mất (chớp trắng rồi rút dần),
+## vệt sáng chạy, nhấp nháy khi máu thấp; Block Gauge xanh ở rãnh dưới.
+func _draw_hp_bar(f: BattleDirector.Fighter, i: int) -> void:
 	var ratio: float = f.hp_ratio()
-	var low: bool = ratio <= 0.3
+	var low: bool = ratio <= 0.3 and ratio > 0.0
 	var pulse: float = 0.5 + 0.5 * sin(_time * 9.0)
-	# Bóng đổ + khung kim loại hai lớp.
-	_bar_quad(Rect2(rect.position + Vector2(5, 6), rect.size), right, -0.02, 1.02, -0.15, 1.2, Color(0, 0, 0, 0.45))
-	_bar_quad(rect.grow(6), right, 0.0, 1.0, 0.0, 1.0, Color(0.18, 0.1, 0.06))
-	_bar_quad(rect.grow(4), right, 0.0, 1.0, 0.0, 1.0, FRAME.darkened(0.15))
-	_bar_quad(rect.grow(2), right, 0.0, 1.0, 0.0, 1.0, Color(0.12, 0.06, 0.04))
-	# Lòng thanh tối, có gradient.
-	_bar_quad(rect, right, 0.0, 1.0, 0.0, 0.5, Color(0.22, 0.06, 0.06))
-	_bar_quad(rect, right, 0.0, 1.0, 0.5, 1.0, Color(0.12, 0.03, 0.03))
-	# Lớp máu vừa mất: chớp trắng rồi chuyển cam, rút dần.
-	var flashing: bool = _bar_flash[i] > 0.0
-	_bar_quad(rect, right, ratio, _trail[i], 0.0, 1.0, Color(1, 1, 1) if flashing else Color(1.0, 0.62, 0.25))
-	if not flashing:
-		_bar_quad(rect, right, ratio, _trail[i], 0.65, 1.0, Color(0.6, 0.2, 0.05, 0.6))
-	# Máu hiện tại: 4 dải sáng → tối tạo khối.
-	var top: Color = Color(1.0, 0.55, 0.45)
-	var mid: Color = Color(0.9, 0.16, 0.12)
-	var deep: Color = Color(0.62, 0.05, 0.06)
-	var bottom: Color = Color(0.38, 0.02, 0.04)
+	var shake := Vector2(randf_range(-_bar_shake[i], _bar_shake[i]), randf_range(-_bar_shake[i], _bar_shake[i]) * 0.5).round()
+	_art_xf(i, BAR_POS, shake)
+	var frame_mod := Color.WHITE
 	if low:
-		top = top.lerp(Color(1.0, 0.85, 0.4), pulse * 0.6)
-		mid = mid.lerp(Color(1.0, 0.45, 0.1), pulse * 0.6)
-	_bar_quad(rect, right, 0.0, ratio, 0.0, 0.18, top)
-	_bar_quad(rect, right, 0.0, ratio, 0.18, 0.55, mid)
-	_bar_quad(rect, right, 0.0, ratio, 0.55, 0.82, deep)
-	_bar_quad(rect, right, 0.0, ratio, 0.82, 1.0, bottom)
-	_bar_quad(rect, right, 0.0, ratio, 0.05, 0.12, Color(1, 1, 1, 0.35))
-	# Vệt sáng chạy qua thanh.
-	var glint: float = fmod(_time * 0.35 + 0.5 * float(i), 1.0) * 1.4 - 0.2
-	_bar_quad(rect, right, maxf(glint, 0.0), minf(glint + 0.05, ratio), 0.0, 1.0, Color(1, 1, 1, 0.22))
-	# Vạch chia 10%.
-	for k in range(1, 10):
-		var u: float = float(k) / 10.0
-		_bar_quad(rect, right, u - 0.002, u + 0.002, 0.0, 1.0, Color(0, 0, 0, 0.35))
-	# Mép cắt sáng ở đầu thanh máu.
+		frame_mod = Color(1.0, 0.62 + 0.38 * (1.0 - pulse), 0.55 + 0.45 * (1.0 - pulse))
+	var frame: Texture2D = _art("hp_frame.png")
+	if frame != null:
+		_canvas.draw_texture(frame, Vector2.ZERO, frame_mod)
+	var fill: int = roundi(ratio * float(HP_LEN))
 	if ratio > 0.0:
-		_bar_quad(rect, right, ratio - 0.006, ratio, 0.0, 1.0, Color(1.0, 0.95, 0.8, 0.9))
-	if low:
-		_bar_quad(rect.grow(9), right, 0.0, 1.0, 0.0, 1.0, Color(1.0, 0.2, 0.1, 0.12 * pulse))
+		fill = maxi(fill, 1)
+	var trail: int = roundi(clampf(_trail[i], 0.0, 1.0) * float(HP_LEN))
+	var flashing: bool = _bar_flash[i] > 0.0
+	var rows: int = HP_ROW1 - HP_ROW0
+	var glint: int = int(fmod(_time * 70.0 + float(i) * 120.0, float(HP_LEN) + 220.0)) - 40
+	for y in range(HP_ROW0, HP_ROW1):
+		var r: int = y - HP_ROW0
+		var tt: float = float(r) / float(rows - 1)
+		var x0: float = float(_slant(y) + HP_INSET)
+		if trail > fill:
+			var chip: Color = Color.WHITE if flashing else Color(1.0, 0.8, 0.68).lerp(Color(0.72, 0.24, 0.22), tt)
+			_canvas.draw_rect(Rect2(x0 + float(fill), y, float(trail - fill), 1), chip)
+		if fill <= 0:
+			continue
+		var c: Color = HP_ROW_COLORS[r]
+		if low:
+			c = c.lerp(Color(1.0, 0.84, 0.3) if r < 5 else Color(1.0, 0.42, 0.08), pulse * 0.6 * (1.0 - tt * 0.5))
+		_canvas.draw_rect(Rect2(x0, y, float(fill), 1), c)
+		# vệt sáng chạy chéo theo độ nghiêng khung
+		var g0: int = clampi(glint, 0, fill)
+		var g1: int = clampi(glint + 6, 0, fill)
+		if g1 > g0:
+			_canvas.draw_rect(Rect2(x0 + float(g0), y, float(g1 - g0), 1), Color(1, 1, 1, 0.26 if r > 0 else 0.5))
+		# mép cắt sáng ở đầu thanh máu
+		_canvas.draw_rect(Rect2(x0 + float(fill - 1), y, 1, 1), Color(1.0, 0.95, 0.82, 0.9 if r < rows - 2 else 0.5))
+	# vạch chia 10% (chấm tối ở chân thanh)
+	for k in range(1, 10):
+		var u: int = roundi(float(HP_LEN) * float(k) / 10.0)
+		if u < fill - 1:
+			for y in [HP_ROW1 - 2, HP_ROW1 - 1]:
+				_canvas.draw_rect(Rect2(_slant(y) + HP_INSET + u, y, 1, 1), Color(0, 0, 0, 0.32))
+	# Block Gauge
+	var guard_ratio: float = clampf(f.guard / BattleDirector.GUARD_MAX, 0.0, 1.0)
+	var guard_fill: int = roundi(guard_ratio * float(GUARD_LEN))
+	for y in range(GUARD_ROW0, GUARD_ROW1):
+		var c: Color = GUARD_ROW_COLORS[y - GUARD_ROW0]
+		if f.break_pending:
+			c = Color(0.62, 0.62, 0.66).darkened(0.2 * float(y - GUARD_ROW0))
+		elif guard_ratio < 0.3:
+			c = c.lerp(Color.WHITE, 0.5 + 0.5 * sin(_time * 14.0))
+		_canvas.draw_rect(Rect2(_slant(y) + HP_INSET, y, guard_fill, 1), c)
+	_reset_xf()
+	# số máu ở đầu thanh cạnh chân dung
+	var top: float = (BAR_POS.y + float(HP_ROW0)) * PX
+	var baseline: float = UISkin.baseline_in(top, float(HP_ROW1 - HP_ROW0) * PX, UISkin.FS_BODY, true) + shake.y
+	var near: Vector2 = _art_point(i, BAR_POS + Vector2(_slant(12) + HP_INSET + 5, 0))
+	if i == 0:
+		_text(Vector2(near.x + shake.x, baseline), str(f.hp()), UISkin.FS_BODY, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 5)
+	else:
+		_text(Vector2(near.x - 200.0 + shake.x, baseline), str(f.hp()), UISkin.FS_BODY, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT,
+			200.0, true, 5)
+
+
+## Khung chân dung (nền màu phe: P1 đỏ ấm, P2 xanh) + bảng tên + dòng chủ gà · giống · cấp.
+func _draw_identity(f: BattleDirector.Fighter, i: int) -> void:
+	var warm: bool = i == 0
+	var top_c: Color = Color(0.98, 0.62, 0.3) if warm else Color(0.45, 0.72, 0.98)
+	var bot_c: Color = Color(0.42, 0.08, 0.06) if warm else Color(0.08, 0.14, 0.38)
+	var hurt: bool = f.hp_ratio() <= 0.3 and f.alive()
+	_art_xf(i, PORTRAIT_POS + Vector2(3, 3))
+	for y in range(40):
+		var c: Color = top_c.lerp(bot_c, float(y) / 39.0)
+		if hurt:
+			c = c.lerp(Color(0.9, 0.1, 0.05), 0.35 * (0.5 + 0.5 * sin(_time * 9.0)))
+		_canvas.draw_rect(Rect2(0, y, 40, 1), c)
+	# tia sáng chéo nền chân dung
+	for k in range(3):
+		var x0: int = 10 + k * 13
+		_canvas.draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 + 4, 0), Vector2(x0 - 8, 40),
+			Vector2(x0 - 12, 40)]), Color(1, 1, 1, 0.1))
+	_reset_xf()
+	_art_xf(i, PORTRAIT_POS)
+	var pf: Texture2D = _art("portrait_frame.png")
+	if pf != null:
+		_canvas.draw_texture(pf, Vector2.ZERO)
+	# bảng tên: dải tối nghiêng có viền vàng, vạch màu phe ở đầu
+	_art_xf(i, PLATE_POS)
+	var pw: int = int(PLATE_SIZE.x)
+	var ph: int = int(PLATE_SIZE.y)
+	for y in range(ph):
+		var x1: int = pw - y
+		var c := Color(0.09, 0.05, 0.04, 0.9).lerp(Color(0.2, 0.1, 0.07, 0.9), float(y) / float(ph))
+		if y == 0:
+			c = Color(1.0, 0.86, 0.46)
+		elif y == ph - 1:
+			c = Color(0.55, 0.32, 0.1)
+		elif y == 1 or y == ph - 2:
+			c = Color(0.16, 0.07, 0.04)
+		_canvas.draw_rect(Rect2(0, y, x1, 1), c)
+		if y > 1 and y < ph - 2:
+			_canvas.draw_rect(Rect2(0, y, 3, 1), Color(0.86, 0.2, 0.14) if warm else Color(0.25, 0.5, 0.95))
+	_reset_xf()
+	var plate_l: Vector2 = _art_point(i, PLATE_POS + Vector2(7, 0))
+	var name_base: float = UISkin.baseline_in(PLATE_POS.y * PX, PLATE_SIZE.y * PX, UISkin.FS_BODY, true)
+	var owner_line: String = "%s · %s Lv%d" % [String(f.side.get("owner", "")), GameState.BREED_NAMES[int(f.side["breed"])],
+		int(f.side["lv"])]
+	var span: float = (PLATE_SIZE.x - 20.0) * PX
+	if i == 0:
+		_text(Vector2(plate_l.x, name_base), String(f.side["name"]).to_upper(), UISkin.FS_BODY, Color.WHITE,
+			HORIZONTAL_ALIGNMENT_LEFT, span, true, 5)
+		_text(Vector2(plate_l.x, name_base + 30.0), owner_line, UISkin.FS_BODY, Color(0.96, 0.9, 0.76),
+			HORIZONTAL_ALIGNMENT_LEFT, span + 60.0, false, 4)
+	else:
+		_text(Vector2(plate_l.x - span, name_base), String(f.side["name"]).to_upper(), UISkin.FS_BODY, Color.WHITE,
+			HORIZONTAL_ALIGNMENT_RIGHT, span, true, 5)
+		_text(Vector2(plate_l.x - span - 60.0, name_base + 30.0), owner_line, UISkin.FS_BODY, Color(0.96, 0.9, 0.76),
+			HORIZONTAL_ALIGNMENT_RIGHT, span + 60.0, false, 4)
+	var portrait: TextureRect = _portraits[i]
+	var inner: Vector2 = _art_point(i, PORTRAIT_POS + Vector2(3, 3))
+	portrait.position = inner if i == 0 else inner - Vector2(portrait.size.x, 0)
+	portrait.modulate = Color.WHITE if f.alive() else Color(0.45, 0.42, 0.42)
+
+
+## Thanh nộ (Special) 5 vạch: khung vàng, mỗi ô tô cam theo hàng pixel; vạch đầy nhấp nháy sáng.
+func _draw_special(f: BattleDirector.Fighter, right: bool, w: float, h: float) -> void:
+	var bars: int = f.special.get_available_bars()
+	var partial: float = f.special.get_partial_bar_ratio()
+	var seg: int = 19
+	var total: int = seg * SpecialGaugeComponent.MAX_BARS - 1
+	var sx: float = w - 40.0 - float(total) * PX - 40.0 if right else 40.0
+	var sy: float = h - 40.0
+	_text(Vector2(sx + (float(total) * PX + 10.0 if right else -30.0), sy + 14), str(bars), UISkin.FS_BIG,
+		SPECIAL_COLOR if bars > 0 else Color(0.6, 0.6, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	_canvas.draw_set_transform(Vector2(sx, sy), 0.0, Vector2(PX, PX))
+	_canvas.draw_rect(Rect2(-3, -3, total + 6, 13), Color(0.16, 0.08, 0.04))
+	_canvas.draw_rect(Rect2(-2, -2, total + 4, 11), Color(0.88, 0.62, 0.22))
+	_canvas.draw_rect(Rect2(-2, -2, total + 4, 1), Color(1.0, 0.92, 0.6))
+	_canvas.draw_rect(Rect2(-2, 8, total + 4, 1), Color(0.5, 0.28, 0.08))
+	_canvas.draw_rect(Rect2(-1, -1, total + 2, 9), Color(0.16, 0.08, 0.04))
+	var rows: Array[Color] = [Color(1.0, 0.95, 0.7), Color(1.0, 0.78, 0.3), Color(0.99, 0.62, 0.14), Color(0.92, 0.48, 0.08),
+		Color(0.78, 0.34, 0.06), Color(0.58, 0.22, 0.05), Color(0.42, 0.15, 0.04)]
+	for b in range(SpecialGaugeComponent.MAX_BARS):
+		var x0: int = b * seg
+		_canvas.draw_rect(Rect2(x0, 0, seg - 1, 7), Color(0.1, 0.05, 0.04))
+		var fill: float = 1.0 if b < bars else (partial if b == bars else 0.0)
+		var fw: int = roundi(float(seg - 1) * fill)
+		if fw <= 0:
+			continue
+		for y in range(7):
+			var c: Color = rows[y]
+			if b >= bars:
+				c = c.darkened(0.45)
+			else:
+				c = c.lerp(Color(1, 1, 0.8), 0.2 + 0.2 * sin(_time * 6.0 + float(b)))
+			_canvas.draw_rect(Rect2(x0, y, fw, 1), c)
+	_reset_xf()
+	_text(Vector2(sx, sy - 10), "SPECIAL", UISkin.FS_SMALL, SPECIAL_COLOR, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
 
 
 func _spawn_debris(i: int, ratio: float, lost: float) -> void:
-	var rect: Rect2 = _hp_rects[i]
-	if not rect.has_area():
+	if _canvas == null or _canvas.size.x <= 0.0:
 		return
-	var right: bool = i == 1
 	var count: int = clampi(int(lost * 120.0), 3, 16)
 	var colors: Array[Color] = [Color(0.95, 0.2, 0.15), Color(1.0, 0.6, 0.3), Color(1, 1, 1)]
 	for k in range(count):
 		var u: float = ratio + randf() * lost
-		_debris.append({"pos": _bar_point(rect, right, u, randf()),
+		_debris.append({"pos": _hp_point(i, u, randf()),
 			"vel": Vector2(randf_range(-140, 140), randf_range(-260, -60)),
 			"rot": randf() * TAU, "spin": randf_range(-12, 12), "size": randf_range(3.0, 7.0), "t": 0.0,
 			"color": colors[randi() % colors.size()]})
@@ -346,60 +580,18 @@ func _draw_hud() -> void:
 	var size: Vector2 = _canvas.size
 	var w: float = size.x
 	var h: float = size.y
-	var bar_w: float = w * 0.36
 	_draw_backdrop(w, h)
 
 	for i in range(2):
 		var f: BattleDirector.Fighter = director.fighters[i]
+		_draw_hp_bar(f, i)
+		_draw_identity(f, i)
+		_draw_round_pips(i)
+	_draw_clock(w)
+	for i in range(2):
+		var f: BattleDirector.Fighter = director.fighters[i]
 		var right: bool = i == 1
-		var x: float = w - 96.0 - bar_w if right else 96.0
-		var portrait: TextureRect = _portraits[i]
-		portrait.position = Vector2(w - 84.0 if right else 20.0, 14.0)
-		_canvas.draw_rect(Rect2(portrait.position - Vector2(3, 3), portrait.size + Vector2(6, 6)), PANEL)
-		_canvas.draw_rect(Rect2(portrait.position - Vector2(3, 3), portrait.size + Vector2(6, 6)), FRAME, false, 2.0)
-
-		# HP – thanh nhiều lớp có chiều sâu.
-		var shake := Vector2(randf_range(-_bar_shake[i], _bar_shake[i]), randf_range(-_bar_shake[i], _bar_shake[i]) * 0.5)
-		var hp_rect := Rect2(Vector2(x, 20) + shake, Vector2(bar_w, 30))
-		_hp_rects[i] = hp_rect
-		_draw_hp_bar(f, hp_rect, right, i)
-		var name_align: int = HORIZONTAL_ALIGNMENT_RIGHT if right else HORIZONTAL_ALIGNMENT_LEFT
-		_text(Vector2(x, 98), "%s" % String(f.side["name"]).to_upper(), UISkin.FS_BODY, Color.WHITE, name_align, bar_w, true, 5)
-		_text(Vector2(x, 128), "%s · %s Lv%d" % [String(f.side.get("owner", "")), GameState.BREED_NAMES[int(f.side["breed"])],
-			int(f.side["lv"])], UISkin.FS_BODY, Color(0.88, 0.86, 0.8), name_align, bar_w, false, 4)
-		_text(Vector2(x + 14.0 if not right else x, 43) + shake, str(f.hp()), UISkin.FS_BODY, Color.WHITE,
-			HORIZONTAL_ALIGNMENT_LEFT if not right else HORIZONTAL_ALIGNMENT_RIGHT, bar_w - 14.0, true, 5)
-		_draw_round_pips(i, x, bar_w, right)
-
-		# Block Gauge
-		var guard_w: float = bar_w * 0.55
-		var gx: float = x + bar_w - guard_w if right else x
-		var guard_rect := Rect2(gx, 53, guard_w, 8)
-		_canvas.draw_rect(guard_rect.grow(2), PANEL)
-		var guard_ratio: float = f.guard / BattleDirector.GUARD_MAX
-		var guard_color: Color = GUARD_COLOR if not f.break_pending else Color(0.6, 0.6, 0.6)
-		if guard_ratio < 0.3 and not f.break_pending:
-			guard_color = GUARD_COLOR.lerp(Color.WHITE, 0.5 + 0.5 * sin(_time * 14.0))
-		var fill_w: float = guard_w * clampf(guard_ratio, 0.0, 1.0)
-		_canvas.draw_rect(Rect2(gx + (guard_w - fill_w if right else 0.0), 53, fill_w, 8), guard_color)
-
-		# Special Gauge 5 vạch
-		var bars: int = f.special.get_available_bars()
-		var partial: float = f.special.get_partial_bar_ratio()
-		var seg_w: float = 38.0
-		var sx: float = w - 40.0 - seg_w * 5.0 - 40.0 if right else 40.0
-		var sy: float = h - 40.0
-		_text(Vector2(sx + (seg_w * 5.0 + 8.0 if right else -30.0), sy + 14), str(bars), UISkin.FS_BIG,
-			SPECIAL_COLOR if bars > 0 else Color(0.6, 0.6, 0.6), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-		for b in range(SpecialGaugeComponent.MAX_BARS):
-			var seg := Rect2(sx + float(b) * seg_w, sy, seg_w - 4.0, 14)
-			_canvas.draw_rect(seg.grow(2), PANEL)
-			var fill: float = 1.0 if b < bars else (partial if b == bars else 0.0)
-			var color: Color = SPECIAL_COLOR if b < bars else SPECIAL_COLOR.darkened(0.35)
-			if b < bars:
-				color = color.lerp(Color(1, 1, 0.7), 0.25 + 0.25 * sin(_time * 6.0 + float(b)))
-			_canvas.draw_rect(Rect2(seg.position, Vector2(seg.size.x * fill, seg.size.y)), color)
-		_text(Vector2(sx, sy - 6), "SPECIAL", UISkin.FS_SMALL, SPECIAL_COLOR, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
+		_draw_special(f, right, w, h)
 
 		# Combo
 		if not _combos[i].is_empty():
@@ -414,7 +606,6 @@ func _draw_hud() -> void:
 			_text(Vector2(cx + 4, cy + 62.0), "%d sát thương" % int(c["damage"]), UISkin.FS_BODY, Color(1.0, 0.75, 0.6, alpha),
 				HORIZONTAL_ALIGNMENT_LEFT, -1, false, 4)
 
-	_draw_clock(w)
 	_draw_police(w, h)
 	_draw_cards(director.fighters[0], w, h)
 	_draw_objectives()
@@ -459,16 +650,6 @@ func _draw_hud() -> void:
 		_draw_cut_in(w, h)
 	if _raid >= 0.0:
 		_draw_raid(w, h)
-	if not _announce.is_empty():
-		var t: float = float(_announce["t"])
-		var life: float = float(_announce["life"])
-		var scale: float = float(_announce["size"]) * (1.0 + maxf(0.0, 0.18 - t) * 3.0)
-		var color: Color = _announce["color"]
-		color.a = clampf((life - t) * 4.0, 0.0, 1.0)
-		_canvas.draw_rect(Rect2(0, h * 0.42 - 52.0 * scale, w, 76.0 * scale), Color(0, 0, 0, 0.35 * color.a))
-		_text(Vector2(0, h * 0.42), String(_announce["text"]), int(55 * scale), color,
-			HORIZONTAL_ALIGNMENT_CENTER, w, true, 10)
-
 	_text(Vector2(0, h - 8), "A/D đi · W nhảy · S cúi · J nhẹ · K vừa · L mạnh · H đặc biệt · U/I/O thẻ · giữ lùi = đỡ · Esc: bảng chiêu",
 		UISkin.FS_SMALL, Color(0.95, 0.93, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, w, true, 4)
 
@@ -531,26 +712,6 @@ func _draw_backdrop(w: float, h: float) -> void:
 			_canvas.draw_rect(Rect2(0, h - e - 9.0, w, 9), c)
 			_canvas.draw_rect(Rect2(e, 0, 9, h), c)
 			_canvas.draw_rect(Rect2(w - e - 9.0, 0, 9, h), c)
-
-
-## Ô hiệp thắng dưới thanh máu + "ĐIỂM QUYẾT ĐỊNH" khi chỉ còn một hiệp nữa là thắng trận.
-func _draw_round_pips(i: int, x: float, bar_w: float, right: bool) -> void:
-	var need: int = director.rounds_to_win
-	if need <= 1:
-		return
-	var wins: int = director.round_wins[i]
-	for k in range(need):
-		var cx: float = (x + bar_w - 12.0 - float(k) * 26.0) if not right else (x + 12.0 + float(k) * 26.0)
-		var c := Vector2(cx, 70)
-		_canvas.draw_circle(c, 9.0, Color(0, 0, 0, 0.7))
-		_canvas.draw_circle(c, 7.0, FRAME.darkened(0.5))
-		if k < wins:
-			var glow: float = 0.5 + 0.5 * sin(_time * 5.0)
-			_canvas.draw_circle(c, 6.0, Color(1.0, 0.82, 0.25).lerp(Color.WHITE, 0.25 * glow))
-	if wins == need - 1 and director.phase in [BattleDirector.Phase.FIGHT, BattleDirector.Phase.ROUND_INTRO]:
-		var pulse: float = 0.6 + 0.4 * sin(_time * 6.0)
-		var label_x: float = (x + bar_w - 26.0 * float(need) - 150.0) if not right else (x + 26.0 * float(need) + 10.0)
-		_text(Vector2(label_x, 76), "ĐIỂM QUYẾT ĐỊNH", UISkin.FS_SMALL, Color(1.0, 0.45, 0.25, pulse), HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
 
 
 ## Dải đen điện ảnh, màn VS, bảng tên khi ra sân, lời bình (HOÀN HẢO / LỘI NGƯỢC DÒNG), chớp màn hình.
@@ -617,27 +778,77 @@ func _draw_vs(w: float, h: float) -> void:
 	_text(Vector2(0, h * 0.5 + 24), "VS", int(88 * vs_scale), Color(1.0, 0.92, 0.5, a), HORIZONTAL_ALIGNMENT_CENTER, w, true, 12)
 
 
+## Huy chương hiệp thắng dưới đầu trong thanh máu + "ĐIỂM QUYẾT ĐỊNH" khi chỉ còn một hiệp nữa là thắng trận.
+func _draw_round_pips(i: int) -> void:
+	var need: int = director.rounds_to_win
+	if need <= 1:
+		return
+	var wins: int = director.round_wins[i]
+	var empty: Texture2D = _art("pip_empty.png")
+	var won: Texture2D = _art("pip_win.png")
+	for k in range(need):
+		var p := Vector2(236.0 - float(k) * 15.0, 40.0)
+		_art_xf(i, p)
+		if k < wins:
+			var glow: float = 0.5 + 0.5 * sin(_time * 5.0 + float(k))
+			_canvas.draw_rect(Rect2(-1, -1, 14, 14), Color(1.0, 0.8, 0.3, 0.18 + 0.2 * glow))
+			if won != null:
+				_canvas.draw_texture(won, Vector2.ZERO, Color.WHITE.lerp(Color(1.0, 1.0, 0.85), glow * 0.4))
+		elif empty != null:
+			_canvas.draw_texture(empty, Vector2.ZERO)
+	_reset_xf()
+	if wins == need - 1 and director.phase in [BattleDirector.Phase.FIGHT, BattleDirector.Phase.ROUND_INTRO]:
+		var pulse: float = 0.6 + 0.4 * sin(_time * 6.0)
+		var edge: Vector2 = _art_point(i, Vector2(248.0, 0.0))
+		var y: float = (40.0 + 12.0) * PX + 16.0
+		if i == 0:
+			_text(Vector2(edge.x - 300.0, y), "ĐIỂM QUYẾT ĐỊNH", UISkin.FS_SMALL, Color(1.0, 0.45, 0.25, pulse),
+				HORIZONTAL_ALIGNMENT_RIGHT, 300.0, true, 4)
+		else:
+			_text(Vector2(edge.x, y), "ĐIỂM QUYẾT ĐỊNH", UISkin.FS_SMALL, Color(1.0, 0.45, 0.25, pulse),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, true, 4)
+
+
+## Huy hiệu giữa (mào gà + bát giác vàng) chứa đồng hồ; thẻ "HIỆP n" bên dưới khi trận nhiều hiệp.
 func _draw_clock(w: float) -> void:
-	var box := Rect2(w * 0.5 - 46.0, 10, 92, 62)
-	_canvas.draw_rect(box, PANEL)
-	_canvas.draw_rect(box, FRAME, false, 3.0)
+	var gx: float = roundf(w * 0.5 - LAYOUT_W)
+	var origin := Vector2(gx + EMBLEM_POS.x * PX, EMBLEM_POS.y * PX)
+	var urgent: bool = director.overtime or (director.clock_ticks < 600 and director.mode != &"tutorial")
+	var pulse: float = 0.5 + 0.5 * sin(_time * 10.0)
+	var tint := Color.WHITE
+	if urgent and director.phase == BattleDirector.Phase.FIGHT:
+		tint = Color(1.0, 0.7 + 0.3 * pulse, 0.65 + 0.35 * pulse)
+	var emblem: Texture2D = _art("emblem.png")
+	if emblem != null:
+		_canvas.draw_set_transform(origin, 0.0, Vector2(PX, PX))
+		_canvas.draw_texture(emblem, Vector2.ZERO, tint)
+		_reset_xf()
 	var label: String = "--" # font pixel không có "∞"
 	if director.mode != &"tutorial":
 		label = "%02d" % int(ceil(float(maxi(director.clock_ticks, 0)) / 60.0))
+	var color: Color = Color(1.0, 0.95, 0.72)
+	if urgent:
+		color = Color(1.0, 0.42, 0.28).lerp(Color(1.0, 0.85, 0.6), pulse * 0.5)
+	var panel := Rect2(origin + EMBLEM_PANEL.position * PX, EMBLEM_PANEL.size * PX)
+	_text(Vector2(panel.position.x, UISkin.baseline_in(panel.position.y, panel.size.y, UISkin.FS_HUGE, true) + 2.0), label,
+		UISkin.FS_HUGE, color, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true, 6)
 	if director.rounds_to_win > 1:
-		_text(Vector2(box.position.x - 40.0, box.end.y + 28), "HIỆP %d" % director.round_index, UISkin.FS_BODY, FRAME,
-			HORIZONTAL_ALIGNMENT_CENTER, box.size.x + 80.0, true, 5)
-	var color: Color = Color(1.0, 0.95, 0.7)
-	if director.overtime or (director.clock_ticks < 600 and director.mode != &"tutorial"):
-		color = Color(1.0, 0.45, 0.3)
-	_text(Vector2(box.position.x, box.position.y + 50), label, UISkin.FS_HUGE, color, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, true, 6)
+		var tab: Texture2D = _art("round_tab.png")
+		var tp := Vector2(gx + TAB_POS.x * PX, TAB_POS.y * PX)
+		if tab != null:
+			_canvas.draw_set_transform(tp, 0.0, Vector2(PX, PX))
+			_canvas.draw_texture(tab, Vector2.ZERO)
+			_reset_xf()
+		var tab_text: String = "HIỆP PHỤ" if director.overtime else "HIỆP %d" % director.round_index
+		_text(Vector2(tp.x, UISkin.baseline_in(tp.y + 2.0 * PX, 10.0 * PX, UISkin.FS_BODY, true)), tab_text, UISkin.FS_BODY,
+			Color(1.0, 0.93, 0.7), HORIZONTAL_ALIGNMENT_CENTER, 56.0 * PX, true, 4)
 
 
 ## Báo công an: dòng đếm ngược dưới đồng hồ + đèn đỏ/xanh hai mép màn hình mạnh dần ở 10 giây cuối.
 ## Hell Mode: nhãn đỏ dưới đồng hồ.
 func _draw_police(w: float, h: float) -> void:
 	if director.hell_mode and director.mode != &"police":
-		_text(Vector2(0, 124), "HELL MODE", UISkin.FS_SMALL, Color(1.0, 0.35, 0.2, 0.75 + 0.25 * sin(_time * 5.0)),
+		_text(Vector2(0, 160), "HELL MODE", UISkin.FS_SMALL, Color(1.0, 0.35, 0.2, 0.75 + 0.25 * sin(_time * 5.0)),
 			HORIZONTAL_ALIGNMENT_CENTER, w, true, 4)
 	if director.mode != &"police" or director.raid:
 		return
@@ -765,3 +976,290 @@ func _draw_cut_in(w: float, h: float) -> void:
 		var slide: float = (1.0 - k) * 300.0 * (1.0 if right else -1.0)
 		_text(Vector2(slide, y + 18), String(_cut_in["text"]), 55, Color(1.0, 0.9, 0.35, out),
 			HORIZONTAL_ALIGNMENT_CENTER, w, true, 10)
+
+
+# ------------------------------------------------------------------ băng chữ lớn (HIỆP n / ĐÁ! / K.O. / HẾT GIỜ / THẮNG)
+
+## Viền ngoài dày 2 điểm ảnh font: lưới 5×5 bỏ tâm và bốn góc.
+const RING2: Array[Vector2] = [Vector2(-1, -2), Vector2(0, -2), Vector2(1, -2), Vector2(-2, -1), Vector2(-1, -1), Vector2(0, -1),
+	Vector2(1, -1), Vector2(2, -1), Vector2(-2, 0), Vector2(-1, 0), Vector2(1, 0), Vector2(2, 0), Vector2(-2, 1), Vector2(-1, 1),
+	Vector2(0, 1), Vector2(1, 1), Vector2(2, 1), Vector2(-1, 2), Vector2(0, 2), Vector2(1, 2)]
+
+
+static func _ease_out(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 - (1.0 - x) * (1.0 - x) * (1.0 - x)
+
+
+static func _ease_out_back(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	var c1: float = 2.2
+	return 1.0 + (c1 + 1.0) * pow(x - 1.0, 3.0) + c1 * pow(x - 1.0, 2.0)
+
+
+## Phóng "đóng sầm": từ to rơi xuống nhỏ hơn cỡ thật (va chạm ở 0.1 s) rồi nảy lại tắt dần, sau đó phình rất chậm.
+static func _slam(t: float, from: float) -> float:
+	var impact: float = 0.1
+	if t < impact:
+		var e: float = t / impact
+		return lerpf(from, 0.86, e * e)
+	var u: float = t - impact
+	return 1.0 - 0.14 * cos(u * 26.0) * exp(-u * 9.0) + minf(u, 3.0) * 0.02
+
+
+func _banner_style() -> Dictionary:
+	var kind: StringName = _announce.get("kind", &"generic")
+	if BANNER_STYLES.has(kind):
+		var st: Dictionary = BANNER_STYLES[kind]
+		var rows: Array[Color] = []
+		for hex in st["rows"]:
+			rows.append(Color(String(hex)))
+		return {"rows": rows, "inner": Color(String(st["inner"])),
+			"outer": Color(String(st["outer"])) if String(st["outer"]) != "" else Color(0, 0, 0, 0), "shine": float(st["shine"])}
+	var c: Color = _announce.get("color", Color.WHITE)
+	var generic: Array[Color] = [c.lerp(Color.WHITE, 0.85), c.lerp(Color.WHITE, 0.6), c.lerp(Color.WHITE, 0.35),
+		c.lerp(Color.WHITE, 0.15), c.darkened(0.5), c.darkened(0.32), c.darkened(0.15), c, c.lerp(Color.WHITE, 0.3)]
+	return {"rows": generic, "inner": c.darkened(0.88), "outer": Color(0, 0, 0, 0), "shine": 0.45}
+
+
+## Đường chân chữ để tâm chữ hoa (cao 9 điểm ảnh font) nằm ở y = 0.
+func _banner_base(k: int) -> Vector2:
+	return Vector2(-roundf(float(_announce["tw"]) * 0.5), float(roundi(4.5 * float(k))))
+
+
+func _update_banner(paused: bool) -> void:
+	if _ban_root == null:
+		return
+	var show: bool = not _announce.is_empty() and not paused
+	_ban_root.visible = show
+	if not show:
+		return
+	var t: float = float(_announce["t"])
+	var life: float = float(_announce["life"])
+	var kind: StringName = _announce["kind"]
+	var w: float = _canvas.size.x
+	var h: float = _canvas.size.y
+	var pos := Vector2(roundf(w * 0.5), roundf(h * 0.42))
+	var sc := Vector2.ONE
+	var rot: float = 0.0
+	var out_k: float = clampf((life - t) / 0.16, 0.0, 1.0) # 1 → 0 khi rút đi
+	var alpha: float = 1.0
+	match kind:
+		&"ready":
+			pos.x += -(1.0 - _ease_out(t / 0.16)) * w * 0.8 + (1.0 - out_k) * w * 0.8
+		&"win", &"win_silver":
+			pos.y -= h * 0.55 * (1.0 - _ease_out_back(t / 0.34))
+			alpha = out_k
+		_:
+			var from: float = {&"go": 3.6, &"ko": 3.4}.get(kind, 3.0)
+			sc = Vector2.ONE * _slam(t, from)
+			sc.x *= 1.0 + (1.0 - out_k) * 0.6
+			sc.y *= lerpf(0.15, 1.0, out_k)
+			alpha = out_k * clampf(0.35 + t * 14.0, 0.0, 1.0)
+			rot = {&"go": -0.07, &"ko": 0.05, &"round": -0.05, &"time": -0.04}.get(kind, -0.04)
+	var shake: float = 0.0
+	if kind == &"go" or kind == &"ko":
+		shake = maxf(0.0, 0.32 - t) * 34.0
+	elif kind == &"round" or kind == &"time":
+		shake = maxf(0.0, 0.22 - t) * 20.0
+	pos += Vector2(sin(t * 97.0), cos(t * 83.0) * 0.6) * shake
+	_ban_root.position = pos
+	_ban_root.rotation = rot
+	_ban_root.scale = sc
+	_ban_root.modulate = Color(1, 1, 1, alpha)
+	_ban_text.skew = 0.24 if kind == &"ready" else 0.16
+	for node in [_ban_back, _ban_outline, _ban_mask, _ban_grad, _ban_front]:
+		(node as CanvasItem).queue_redraw()
+
+
+func _draw_banner_back() -> void:
+	if _announce.is_empty():
+		return
+	var ci: Node2D = _ban_back
+	var t: float = float(_announce["t"])
+	var kind: StringName = _announce["kind"]
+	var k: int = int(_announce["k"])
+	var tw: float = float(_announce["tw"])
+	var w: float = _canvas.size.x
+	match kind:
+		&"go":
+			_banner_rings(ci, t, Color(1.0, 0.9, 0.55))
+			_banner_star(ci, "burst_star_gold.png", t, tw, k, true)
+			_banner_speed_lines(ci, t, 0.4, Color(1.0, 0.96, 0.8))
+		&"ko":
+			ci.draw_rect(Rect2(-w, -16.0 * k, w * 2.0, 32.0 * k), Color(0.05, 0.0, 0.0, 0.5))
+			_banner_rings(ci, t, Color(1.0, 0.35, 0.2))
+			_banner_star(ci, "burst_star_red.png", t, tw, k, false)
+			_banner_speed_lines(ci, t, 0.45, Color(1.0, 0.8, 0.7))
+		&"win", &"win_silver":
+			var tex: Texture2D = _art("ribbon_gold.png" if kind == &"win" else "ribbon_silver.png")
+			if tex != null:
+				var sx: float = maxf(PX, (tw + 16.0 * float(k)) / 240.0)
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, PX * 1.5))
+				ci.draw_texture(tex, -tex.get_size() * 0.5 + Vector2(0, 1))
+				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+		&"ready":
+			var band: float = 16.0 * float(k)
+			ci.draw_rect(Rect2(-w, -band * 0.5, w * 2.0, band), Color(0.03, 0.03, 0.06, 0.62))
+			ci.draw_rect(Rect2(-w, -band * 0.5, w * 2.0, 4), Color(0.85, 0.87, 0.95, 0.9))
+			ci.draw_rect(Rect2(-w, band * 0.5 - 4.0, w * 2.0, 4), Color(0.55, 0.58, 0.7, 0.9))
+			for j in range(9):
+				var x: float = fposmod(float(j) * 211.0 + t * 1500.0, w * 2.0) - w
+				var y: float = -band * 0.38 + fposmod(float(j) * 37.0, band * 0.76)
+				ci.draw_rect(Rect2(x, roundf(y), 70.0 + float(j % 3) * 30.0, 4), Color(1, 1, 1, 0.22))
+		_:
+			var file: String = "burst_flame_red.png"
+			var mod: Color = Color.WHITE
+			if kind == &"time":
+				file = "burst_flame_blue.png"
+			elif kind == &"generic":
+				file = "burst_flame_white.png"
+				mod = (_announce["color"] as Color).lerp(Color.WHITE, 0.15)
+			var tex: Texture2D = _art(file)
+			if tex == null:
+				return
+			var sx: float = maxf(PX, (tw + 10.0 * float(k)) / 220.0)
+			var ignite: float = _ease_out(t / 0.12)
+			var flicker: float = 1.0 + 0.035 * sin(t * 41.0) + 0.02 * sin(t * 67.0)
+			var sy: float = PX * lerpf(0.12, 1.0, ignite) * flicker
+			ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx * lerpf(1.5, 1.0, ignite), sy))
+			ci.draw_texture(tex, -tex.get_size() * 0.5, mod)
+			var white: Texture2D = _art("burst_flame_white.png")
+			if t < 0.18 and white != null and kind != &"generic":
+				ci.draw_texture(white, -white.get_size() * 0.5, Color(1, 1, 1, 1.0 - t / 0.18))
+			ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+			_banner_speed_lines(ci, t, 0.3, Color(1.0, 0.92, 0.7))
+
+
+## Nổ hình sao sau chữ: bật ra (đàn hồi) rồi "thở" nhẹ; ĐÁ! xoay chậm.
+func _banner_star(ci: Node2D, file: String, t: float, tw: float, k: int, spin: bool) -> void:
+	var tex: Texture2D = _art(file)
+	if tex == null:
+		return
+	var s: float = clampf((tw + 4.0 * float(k)) / 176.0, PX, 3.0)
+	s *= _ease_out_back(t / 0.16) * (1.0 + 0.03 * sin(t * 12.0))
+	ci.draw_set_transform(Vector2.ZERO, t * 0.35 if spin else 0.0, Vector2(s, s))
+	ci.draw_texture(tex, -tex.get_size() * 0.5)
+	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Hai vòng sóng xung kích toả ra lúc chữ đập xuống.
+func _banner_rings(ci: Node2D, t: float, color: Color) -> void:
+	for r in range(2):
+		var tr: float = t - 0.1 - float(r) * 0.08
+		if tr <= 0.0 or tr >= 0.45:
+			continue
+		var e: float = _ease_out(tr / 0.45)
+		var c := Color(color, 0.85 * (1.0 - tr / 0.45))
+		ci.draw_arc(Vector2.ZERO, lerpf(60.0, 560.0, e), 0.0, TAU, 64, c, lerpf(14.0, 2.0, e))
+
+
+## Tia tốc độ toả tròn (mảnh, nhọn) ngay sau va chạm.
+func _banner_speed_lines(ci: Node2D, t: float, span: float, color: Color) -> void:
+	var tr: float = t - 0.08
+	if tr <= 0.0 or tr >= span:
+		return
+	var a: float = 1.0 - tr / span
+	for j in range(20):
+		var ang: float = float(j) / 20.0 * TAU + fposmod(float(j) * 0.37, 0.2)
+		var dir := Vector2(cos(ang) * 1.7, sin(ang))
+		var r0: float = 120.0 + 260.0 * _ease_out(tr / span) + fposmod(float(j) * 53.0, 50.0)
+		var r1: float = r0 + 90.0 + fposmod(float(j) * 29.0, 80.0)
+		var side := Vector2(-dir.y, dir.x).normalized() * 3.0
+		ci.draw_colored_polygon(PackedVector2Array([dir * r0, dir * r1 + side, dir * r1 - side]), Color(color, 0.5 * a))
+
+
+func _draw_banner_outline() -> void:
+	if _announce.is_empty():
+		return
+	var ci: Node2D = _ban_outline
+	var st: Dictionary = _banner_style()
+	var k: int = int(_announce["k"])
+	var size: int = 11 * k
+	var text: String = String(_announce["text"])
+	var base: Vector2 = _banner_base(k)
+	# bề dày viền theo nửa điểm ảnh font (chữ ×8 → 4 px): đủ dày để nổi, không lấp lòng chữ / khe giữa chữ
+	var u := float(maxi(2, roundi(float(k) * 0.5)))
+	# bóng đổ, viền ngoài màu, viền trong tối (mỗi lớp là chính glyph đóng dấu lệch – nét pixel liền)
+	for d in RING2:
+		ci.draw_string(_font_bold, base + d * u + Vector2(u, 2.0 * u), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0, 0, 0, 0.6))
+	var outer: Color = st["outer"]
+	var inner: Color = st["inner"]
+	for d in RING2:
+		ci.draw_string(_font_bold, base + d * u, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outer if outer.a > 0.0 else inner)
+	if outer.a > 0.0:
+		for d in UISkin.STAMP_DIRS:
+			ci.draw_string(_font_bold, base + d * u, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, inner)
+
+
+func _draw_banner_mask() -> void:
+	if _announce.is_empty():
+		return
+	var k: int = int(_announce["k"])
+	_ban_mask.draw_string(_font_bold, _banner_base(k), String(_announce["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 11 * k, Color.WHITE)
+
+
+## Dải màu kim loại theo từng hàng điểm ảnh font + vệt loá chéo quét qua (chỉ hiện trong nét chữ nhờ clip_children).
+func _draw_banner_grad() -> void:
+	if _announce.is_empty():
+		return
+	var ci: Node2D = _ban_grad
+	var st: Dictionary = _banner_style()
+	var rows: Array[Color] = st["rows"]
+	var k: int = int(_announce["k"])
+	var kf := float(k)
+	var tw: float = float(_announce["tw"])
+	var base: Vector2 = _banner_base(k)
+	var x0: float = base.x - 3.0 * kf
+	var width: float = tw + 6.0 * kf
+	var cap_top: float = base.y - 9.0 * kf
+	ci.draw_rect(Rect2(x0, cap_top - 6.0 * kf, width, 6.0 * kf), rows[0])
+	for r in range(9):
+		ci.draw_rect(Rect2(x0, cap_top + float(r) * kf, width, kf), rows[r])
+	ci.draw_rect(Rect2(x0, base.y, width, 5.0 * kf), rows[8])
+	var t: float = float(_announce["t"])
+	var p: float = fposmod((t - 0.12) * 0.85, 1.7)
+	if t > 0.12 and p < 1.0:
+		var sx: float = x0 + p * width
+		var top: float = cap_top - 5.0 * kf
+		var bottom: float = base.y + 4.0 * kf
+		var lean: float = (bottom - top) * 0.35
+		ci.draw_colored_polygon(PackedVector2Array([Vector2(sx + lean, top), Vector2(sx + lean + 2.0 * kf, top),
+			Vector2(sx + 2.0 * kf, bottom), Vector2(sx, bottom)]), Color(1, 1, 1, float(st["shine"])))
+
+
+## Lớp trước: than hồng bay lên (HIỆP / ĐÁ! / K.O.) hoặc sao lấp lánh quanh dải lụa chiến thắng.
+func _draw_banner_front() -> void:
+	if _announce.is_empty():
+		return
+	var ci: Node2D = _ban_front
+	var t: float = float(_announce["t"])
+	var kind: StringName = _announce["kind"]
+	var k: int = int(_announce["k"])
+	var tw: float = float(_announce["tw"])
+	var half: float = tw * 0.5 + 6.0 * float(k)
+	if kind == &"win" or kind == &"win_silver":
+		var gold: bool = kind == &"win"
+		for j in range(12):
+			var x: float = (fposmod(float(j) * 0.618, 1.0) * 2.0 - 1.0) * half
+			var y: float = (-1.0 if j % 2 == 0 else 1.0) * (44.0 + fposmod(float(j) * 13.0, 26.0))
+			var tw_k: float = maxf(0.0, sin(t * 5.0 + float(j) * 1.9))
+			if tw_k <= 0.05:
+				continue
+			var c := Color(1.0, 0.95, 0.6, tw_k) if gold else Color(0.9, 0.95, 1.0, tw_k)
+			var s: float = roundf(2.0 + 3.0 * tw_k) * 2.0
+			ci.draw_rect(Rect2(x - 2.0, y - s, 4, s * 2.0), c)
+			ci.draw_rect(Rect2(x - s, y - 2.0, s * 2.0, 4), c)
+			ci.draw_rect(Rect2(x - 2.0, y - 2.0, 4, 4), Color.WHITE)
+		return
+	if kind == &"ready" or kind == &"generic":
+		return
+	var ember: Color = {&"time": Color(0.7, 0.9, 1.0), &"ko": Color(1.0, 0.55, 0.25)}.get(kind, Color(1.0, 0.78, 0.3))
+	for j in range(18):
+		var life: float = 0.9 + fposmod(float(j) * 0.29, 0.6)
+		var lt: float = fposmod(t + float(j) * 0.173, life)
+		var x: float = (fposmod(float(j) * 0.618, 1.0) * 2.0 - 1.0) * half + sin(lt * 6.0 + float(j)) * 8.0
+		var y: float = 30.0 - lt * 150.0
+		var a: float = (1.0 - lt / life) * clampf(t * 4.0, 0.0, 1.0)
+		var s: float = 4.0 if j % 3 == 0 else 2.0
+		ci.draw_rect(Rect2(roundf(x), roundf(y), s, s), Color(ember, a))

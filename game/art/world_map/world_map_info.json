@@ -3,47 +3,47 @@
   "cat_shop": {
    "pos": [
     2968,
-    1044
+    1764
    ]
   },
   "arena_lien_tinh": {
    "pos": [
     4508,
-    1080
+    1800
    ]
   },
   "arena_olympic": {
    "pos": [
-    4938,
-    1413
+    4130,
+    2552
    ]
   },
   "thpt": {
    "pos": [
     4540,
-    313
+    1033
    ]
   }
  },
  "doors": {
   "cat_shop": [
    2968,
-   1044
+   1764
   ],
   "arena_lien_tinh": [
    4508,
-   1080
+   1800
   ],
   "arena_olympic": [
-   4938,
-   1413
+   4130,
+   2552
   ]
  },
  "signposts": {
   "sign_village": {
    "pos": [
-    1296,
-    194
+    1300,
+    914
    ],
    "targets": [
     "home",
@@ -54,7 +54,7 @@
   "sign_south_road": {
    "pos": [
     1300,
-    560
+    1280
    ],
    "targets": [
     "market",
@@ -65,7 +65,7 @@
   "sign_market_nw": {
    "pos": [
     1986,
-    802
+    1522
    ],
    "targets": [
     "market",
@@ -75,8 +75,8 @@
   },
   "sign_market_se": {
    "pos": [
-    3186,
-    1254
+    3173,
+    1972
    ],
    "targets": [
     "arena_lien_tinh",
@@ -87,7 +87,7 @@
   "sign_bridge": {
    "pos": [
     3648,
-    548
+    1268
    ],
    "targets": [
     "thpt",
@@ -98,7 +98,7 @@
   "sign_east": {
    "pos": [
     4272,
-    1072
+    1792
    ],
    "targets": [
     "arena_lien_tinh",
@@ -109,142 +109,172 @@
   "sign_thpt": {
    "pos": [
     3975,
-    353
+    1073
    ],
    "targets": [
     "thpt",
     "market",
     "home"
    ]
+  },
+  "sign_kho_lua": {
+   "pos": [
+    1366,
+    1647
+   ],
+   "targets": [
+    "home",
+    "market",
+    "school"
+   ]
+  },
+  "sign_north": {
+   "pos": [
+    1300,
+    568
+   ],
+   "targets": [
+    "ao_tom",
+    "ruong_muoi",
+    "chua_khmer"
+   ]
   }
  },
  "check_points": {
   "cat_shop_door": [
    2968,
-   1044
+   1764
   ],
   "arena_lien_tinh_door": [
    4508,
-   1080
+   1800
   ],
   "arena_olympic_door": [
-   4938,
-   1413
+   4130,
+   2552
   ],
   "market_chicken": [
-   3124,
-   985
+   3166,
+   1628
   ],
   "market_eggs": [
-   3134,
-   1050
+   3120,
+   1720
   ],
   "market_food": [
-   2812,
-   1002
+   3186,
+   1766
   ],
   "market_gear": [
-   2840,
-   1170
+   2980,
+   1610
   ],
   "sign_village": [
-   1296,
-   194
+   1300,
+   914
   ],
   "sign_south_road": [
    1300,
-   560
+   1280
   ],
   "sign_market_nw": [
    1986,
-   802
+   1522
   ],
   "sign_market_se": [
-   3186,
-   1254
+   3173,
+   1972
   ],
   "sign_bridge": [
    3648,
-   548
+   1268
   ],
   "sign_east": [
    4272,
-   1072
+   1792
   ],
   "sign_thpt": [
    3975,
-   353
+   1073
+  ],
+  "sign_kho_lua": [
+   1366,
+   1647
+  ],
+  "sign_north": [
+   1300,
+   568
   ],
   "thpt_gate": [
    4540,
-   313
+   1033
   ],
   "npc_ba_lan": [
-   3737,
-   759
+   3721,
+   1478
   ],
   "npc_chu_bay": [
    1672,
-   351
+   1072
   ],
   "npc_ong_tam": [
-   2180,
-   1688
+   2179,
+   2408
   ],
   "npc_ong_sau": [
-   4076,
-   1658
+   4934,
+   1914
   ],
   "npc_chu_muoi": [
-   4426,
-   1804
+   5000,
+   2110
   ]
  },
  "stalls": {
   "market_chicken": {
    "pos": [
-    3124,
-    985
+    3166,
+    1628
    ],
    "rect": [
-    3096,
-    923,
+    3138,
+    1566,
     56,
     50
    ]
   },
   "market_eggs": {
    "pos": [
-    3134,
-    1050
+    3120,
+    1720
    ],
    "rect": [
-    3106,
-    988,
+    3092,
+    1658,
     56,
     50
    ]
   },
   "market_food": {
    "pos": [
-    2812,
-    1002
+    3186,
+    1766
    ],
    "rect": [
-    2784,
-    940,
+    3158,
+    1704,
     56,
     50
    ]
   },
   "market_gear": {
    "pos": [
-    2840,
-    1170
+    2980,
+    1610
    ],
    "rect": [
-    2812,
-    1108,
+    2952,
+    1548,
     56,
     50
    ]
@@ -254,36 +284,36 @@
   "npc_ba_lan": {
    "node": "N_npc_ba_Lan_ban_com",
    "pos": [
-    3737,
-    759
+    3721,
+    1478
    ]
   },
   "npc_chu_bay": {
    "node": "N_npc_chu_quan_vong",
    "pos": [
     1672,
-    351
+    1072
    ]
   },
   "npc_ong_tam": {
    "node": "N_npc_danh_co_tuong",
    "pos": [
-    2180,
-    1688
+    2179,
+    2408
    ]
   },
   "npc_ong_sau": {
    "node": "N_npc_ong_cau_ca_ao_sen",
    "pos": [
-    4076,
-    1658
+    4934,
+    1914
    ]
   },
   "npc_chu_muoi": {
    "node": "N_npc_chu_vuon_kieng",
    "pos": [
-    4426,
-    1804
+    5000,
+    2110
    ]
   }
  },
@@ -291,25 +321,25 @@
   "node": "N_lao_ga_kho_xe_kho_ga_la_chanh",
   "box": [
    2912,
-   922,
+   1642,
    3070,
-   1026
+   1746
   ],
   "frames": 8,
   "frame_ms": 80,
   "block": [
    2916,
-   1008,
+   1728,
    150,
    18
   ],
   "door": [
    2968,
-   1044
+   1764
   ],
   "head": [
    2990,
-   922
+   1642
   ]
  },
  "arenas": {
@@ -317,50 +347,50 @@
    "sign": "N_san_lien_tinh_cong_bang_ten",
    "gate": [
     4440,
-    1024,
+    1744,
     4550,
-    1038
+    1758
    ],
    "threshold_block": [
     4440,
-    1038,
+    1758,
     110,
     24
    ],
    "interior_block": [
     4316,
-    850,
+    1570,
     356,
     216
    ],
    "stand": [
     4508,
-    1080
+    1800
    ]
   },
   "arena_olympic": {
-   "sign": "N_san_olympia_cong_bang_ten",
+   "sign": "N_olympia_cong_chinh",
    "gate": [
-    4880,
-    1327,
-    4998,
-    1341
+    4041,
+    2400,
+    4219,
+    2528
    ],
    "threshold_block": [
-    4880,
-    1341,
-    118,
-    30
+    4041,
+    2528,
+    178,
+    0
    ],
    "interior_block": [
-    4771,
-    1150,
-    337,
-    220
+    3760,
+    2170,
+    740,
+    300
    ],
    "stand": [
-    4938,
-    1413
+    4130,
+    2552
    ]
   }
  },
@@ -369,7 +399,7 @@
    24,
    46
   ],
-  "count": 30,
+  "count": 28,
   "frames": 4,
   "foot": [
    12,

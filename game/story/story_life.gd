@@ -1,6 +1,7 @@
 extends RefCounted
 
-## TẦNG ĐỜI SỐNG (GDD 3.2–3.4, 6, 7.5, 9.5): trường THPT (2 tiết sáng T2–T6 + thư viện), Mẹ xét chuyên cần, giờ mở cửa
+## TẦNG ĐỜI SỐNG (GDD 3.2–3.4, 6, 7.5, 9.5): trường THPT (2 tiết sáng T2–T6 + thư viện – TỰ NGUYỆN từ v6: Mẹ không
+## la, không cắt tiền tiêu vặt, mục tiêu không ép đi học; đi học vẫn có Technology như cũ), Mẹ cho tiền tiêu vặt đầu tuần, giờ mở cửa
 ## theo buổi, hàng xóm (trò chuyện 15 phút, thân thiết mỗi ngày một lần, mốc thân thiết mở nghề/giảm giá/quà/quest/
 ## mẹo đối thủ), quest (mũi tên chỉ đường), báo cáo buổi sáng + "kế hoạch hôm nay", mẹo hướng dẫn một lần, và hàm ưu
 ## tiên chọn MỤC TIÊU (dòng ➤ + mũi tên mép màn hình) sau Act 1.
@@ -14,12 +15,15 @@ const Tournaments := preload("res://game/data/tournaments.gd")
 const Items := preload("res://game/data/items.gd")
 const Activities := preload("res://game/world/activities.gd")
 const Leagues := preload("res://game/story/story_leagues.gd")
+const FarmState := preload("res://game/sim/farm_state.gd")
 
 ## Giờ mở cửa (buổi đầu, buổi cuối – GameState.Period) khi đồng hồ ngày chạy (Act 2+). PLACEHOLDER.
 const HOURS: Dictionary = {
 	&"co_ba": [0, 3], &"market_gear": [0, 2], &"market_eggs": [0, 2], &"market_food": [0, 2], &"market_chicken": [0, 2],
 	&"cat_shop": [1, 4], &"site": [0, 2], &"farm": [0, 2], &"fish_house": [0, 3], &"school": [1, 2],
 	&"lottery": [0, 3], &"temple": [0, 3],
+	# mở rộng v6 (game/world/interactables_v6.gd)
+	&"ruong_muoi": [0, 2], &"ruong_rau": [0, 2], &"ao_tom": [0, 3], &"cho_hang_hoa": [0, 2], &"chua_khmer": [0, 3],
 }
 const LIBRARY_PER_DAY: int = 2
 const CHAT_MINUTES: int = 15
@@ -27,7 +31,7 @@ const ALLOWANCE_FULL: int = 100000
 const ALLOWANCE_PART: int = 50000
 
 const TUTORIALS: Dictionary = {
-	"clock": "Đồng hồ góc trên bên phải: Thứ · giờ · buổi. Mỗi việc đều tốn giờ – đi học 3 giờ, một ca làm 2 giờ, một trận 1 giờ, trò chuyện 15 phút. Quá 23:00 là Mẹ kêu về ngủ, mai dậy trễ (08:00). T2–T6 buổi sáng có lớp ở THPT; giải đấu đá tối Thứ 7 và Chủ nhật.",
+	"clock": "Đồng hồ góc trên bên phải: Thứ · giờ · buổi. Mỗi việc đều tốn giờ – đi học 3 giờ, một ca làm 2 giờ, một trận 1 giờ, trò chuyện 15 phút. Quá 23:00 là Mẹ kêu về ngủ, mai dậy trễ (08:00). T2–T6 buổi sáng có lớp ở THPT (muốn đi thì đi); giải Liên tỉnh đá mỗi tối. Muốn qua giờ lẹ thì ra hiên nằm võng.",
 	"map": "Bấm M mở bản đồ lớn (có đường đi tới mục tiêu), N bật/tắt bản đồ nhỏ. Mũi tên vàng ở mép màn hình luôn chỉ việc nên làm kế tiếp – kèm khoảng cách.",
 	"home": "Trong nhà: ra sân sau là chuồng gà – cho ăn Lúa mỗi ngày (bỏ đói −20% Thể trạng), gắn đồ, luyện gà, ấp trứng. Bàn học đổi Technology → Biotech. Giường: ngủ = lưu game.",
 	"shop": "Đồ mua về nằm trong kho. Về nhà ra chuồng gà để gắn cho gà – hoặc thay ngay ở màn chuẩn bị trước trận. Mua sắm chỉ tốn vài phút.",
@@ -35,8 +39,10 @@ const TUTORIALS: Dictionary = {
 	"kho_ga": "Khô Gà: con gà nào già yếu có thể cho «về hưu» ở chuồng gà, đổi thành Khô Gà tính theo ký (gà nặng ký thì nhiều). Lão Gà Khô (xe khô gà lá chanh ở Chợ Bình Kê) mua 50.000đ/kg và bán đồ độc quyền tính bằng Khô Gà. Việc này hổng làm lại được – suy nghĩ kỹ nghen!",
 	"police": "«Gọi tay trong»: trận chênh lệch quá thì ở màn chuẩn bị bấm G để báo công an. Cầm cự 30 giây tới khi công an ập vô, rồi ôm gà chạy về nhà. Bị hạ hay bị bắt = thua. Vòng giải bị hoãn, mỗi tuần chỉ gọi được một lần.",
 	"jobs": "Nghề làm thêm: bốc gạch (thợ hồ, công trường), bán cơm (bà Lan), chở ghe (chú Bảy) – mở ra khi thân với hàng xóm. Mỗi nghề một ca mỗi ngày, 2 giờ; tiền công nhân hệ số tay nghề 0,5–1,3.",
-	"school": "Lớp THPT: T2–T6 buổi sáng (07:00–10:00), 2 tiết = +10 Technology, trả lời đúng mỗi câu thêm +2. Thư viện trưa–chiều: 1 giờ = +4 Technology. Mẹ theo dõi chuyên cần đó nghen!",
-	"league": "Giải đấu đá buổi tối: vòng 1–3 tối Thứ 7, vòng 4–5 (bán kết, chung kết) tối Chủ nhật, mỗi lần ghé đá một vòng (18:00–22:00). Thua một vòng là bị loại, tuần sau đăng ký lại. Lỡ hẹn thì vòng đó dời qua tuần sau.",
+	"school": "Lớp THPT: T2–T6 buổi sáng (07:00–10:00), 2 tiết = +10 Technology, trả lời đúng mỗi câu thêm +2. Thư viện trưa–chiều: 1 giờ = +4 Technology. Đi học là tự nguyện – bữa nào bận làm vườn, đi buôn thì nghỉ, Mẹ hổng la đâu.",
+	"league": "Giải Liên tỉnh đá MỖI TỐI (18:00–22:00), mỗi lần ghé đá một vòng, một tối tối đa 3 vòng – tối nào rảnh thì ghé. Olympic thì đá cuối tuần: vòng 1–3 tối Thứ 7, bán kết với chung kết tối Chủ nhật. Thua một vòng là bị loại, tuần sau đăng ký lại.",
+	"farm": "Vườn nhà (căn nhà bên cạnh cũng là của mình): đứng trước ô đất bấm E – cuốc đất → gieo hạt (K đổi loại hạt) → tưới mỗi ngày (bình tưới cạn thì múc ở giếng hay lu nước) → rau lớn theo ngày → chín thì E hái. Hạt giống mua ở sạp hàng hoá ngoài chợ; rau hái về bán ở đó, hoặc bỏ sọt bán cho thương lái (rẻ hơn chút). Mệt thì ra hiên nằm võng. Đêm mưa thì khỏi tưới.",
+	"trade": "Hàng hoá: giá chợ lên xuống theo ngày (▲ lên, ▼ xuống). Mua muối ở ruộng muối, tôm cá ở ao tôm, rau ở ruộng rau – giá gốc rẻ – rồi canh bữa chợ giá cao mà bán thì có lời. Thắp hương ở chùa thì bữa đó bán được giá hơn chút.",
 }
 
 var main: Node
@@ -414,42 +420,26 @@ func library() -> void:
 
 # =================================================================== buổi sáng, Mẹ, kế hoạch
 
-## Dòng thêm cho báo cáo buổi sáng (sau end_day): rửa chén phạt, Mẹ xét chuyên cần đầu tuần, nhắc trốn học,
-## tin đồn bố ráp, kế hoạch hôm nay. Trả về [[người nói, câu]].
+## Dòng thêm cho báo cáo buổi sáng (sau end_day): Mẹ cho tiền tiêu vặt đầu tuần, tin đồn bố ráp, kế hoạch hôm nay.
+## Đi học là TỰ NGUYỆN (owner, v6): không nhắc trốn học, không cắt tiền, không phạt rửa chén (khóa chores_day /
+## allowance_blocked_week vẫn đọc từ save cũ nhưng không còn dùng). Trả về [[người nói, câu]].
 func morning_lines() -> Array:
 	var out: Array = []
 	if not LifeState.finale_act1:
 		return out
 	var day: int = GameState.day
-	# Hôm qua là ngày học mà không đi.
-	var yesterday: int = day - 1
-	if yesterday >= LifeState.finale_day and Calendar.is_school_day(yesterday) and not LifeState.attended.has(yesterday):
-		out.append(["Mẹ", "Thầy Khoa chủ nhiệm nhắn mẹ là hôm qua con hổng có đi học. Mẹ cũng là giáo viên đó nghen con, đừng để mẹ mắc cỡ!"])
 	if GameState.weekday() == 0 and LifeState.mom_week < GameState.week():
 		LifeState.mom_week = GameState.week()
 		var first: int = (GameState.week() - 2) * 7 + 1
-		var expected: int = 0
 		var went: int = 0
 		for d in range(first, first + 5):
-			if d >= 1 and d >= LifeState.finale_day:
-				expected += 1
-				if LifeState.attended.has(d):
-					went += 1
-		if expected > 0:
-			if went >= expected:
-				GameState.money += ALLOWANCE_FULL
-				out.append(["Mẹ", "Tuần rồi con đi học đủ %d/%d buổi. Giỏi lắm! Nè, tiền tiêu vặt %s, mua lúa cho gà." % [went, expected, GameState.money_text(ALLOWANCE_FULL)]])
-			elif expected - went >= 3:
-				LifeState.allowance_blocked_week = GameState.week()
-				LifeState.chores_day = day
-				out.append(["Mẹ", "Tuần rồi con trốn học tới %d buổi! Tuần này cắt tiền tiêu vặt, sáng nay ở nhà rửa chén một tiếng cho mẹ!" % (expected - went)])
-			else:
-				GameState.money += ALLOWANCE_PART
-				out.append(["Mẹ", "Tuần rồi đi học %d/%d buổi, tạm được. Mẹ cho %s thôi, tuần này ráng đi đủ nghen." % [went, expected, GameState.money_text(ALLOWANCE_PART)]])
-	if LifeState.chores_day == day and LifeState.today("chores") == 0:
-		LifeState.add_today("chores")
-		GameState.spend_time(60)
-		out.append(["", "Bạn rửa một thau chén, lau nhà, quét sân… Mất một tiếng (bây giờ %s)." % GameState.time_text()])
+			if d >= 1 and LifeState.attended.has(d):
+				went += 1
+		GameState.money += ALLOWANCE_FULL
+		var line: String = "Đầu tuần rồi, tiền tiêu vặt %s nè con, mua lúa cho gà." % GameState.money_text(ALLOWANCE_FULL)
+		if went >= 3:
+			line = "Tuần rồi con lên lớp %d buổi, mẹ mừng. Nè, tiền tiêu vặt %s, mua lúa cho gà." % [went, GameState.money_text(ALLOWANCE_FULL)]
+		out.append(["Mẹ", line])
 	if LifeState.raid_day > 0 and day - LifeState.raid_day == 1:
 		out.append(["Ba", "Đọc báo nè: «Bố ráp sới gà, một thanh niên ôm gà bơi qua rạch trốn mất». Ủa con, tối qua con đi đâu mà về ướt nhẹp vậy? Hì hì."])
 	out.append(["", plan_line()])
@@ -461,11 +451,11 @@ func morning_lines() -> Array:
 func plan_line() -> String:
 	var parts: PackedStringArray = []
 	if GameState.is_school_day():
-		parts.append("sáng lên lớp THPT (07:00–10:00)")
+		parts.append("sáng có lớp THPT (07:00–10:00) nếu muốn đi")
 	else:
-		parts.append("nghỉ học – chợ phiên cuối tuần đông, đồ rẻ")
-	parts.append("chiều làm thêm, luyện gà")
-	parts.append("tối cho gà ăn")
+		parts.append("chợ phiên cuối tuần đông, đồ rẻ")
+	parts.append("tưới vườn rau, làm thêm, đi buôn, luyện gà")
+	parts.append("tối cho gà ăn, đá Liên tỉnh")
 	var line: String = "Kế hoạch %s: %s." % [GameState.weekday_name(), ", ".join(parts)]
 	var league: String = league_line()
 	if league != "":
@@ -479,12 +469,14 @@ func league_line() -> String:
 		var r: int = GameState.league_round(tid)
 		if r < 0:
 			continue
-		var wd: int = Leagues.round_weekday(tid, r)
 		var days: int = Leagues.days_until_round(tid)
 		var name: String = String(Tournaments.info(tid)["name"])
 		if days == 0:
 			return "Tối nay: %s vòng %d (18:00–22:00)!" % [name, r + 1]
-		return "%s vòng %d: tối %s (còn %d ngày)." % [name, r + 1, Calendar.WEEKDAY_NAMES[wd], days]
+		if Leagues.every_evening(tid):
+			return "%s vòng %d: tối mai (giải đá mỗi tối, 18:00–22:00)." % [name, r + 1] if days == 1 \
+				else "%s vòng %d: còn %d ngày nữa mới đá tiếp." % [name, r + 1, maxi(days, 1)]
+		return "%s vòng %d: tối %s (còn %d ngày)." % [name, r + 1, Leagues.round_day_name(tid, r), days]
 	return ""
 
 
@@ -496,12 +488,12 @@ func talk_mom() -> void:
 			went += 1
 	var school_days: int = mini(GameState.weekday() + 1, 5)
 	var lines: Array = []
-	if GameState.period() == GameState.Period.SANG and GameState.is_school_day() and not Activities.is_done(&"thpt"):
-		lines.append(["Mẹ", "Giờ này còn ở nhà? Đi học lẹ lên, trễ rồi kìa!"])
-	elif went >= school_days:
-		lines.append(["Mẹ", "Tuần này con đi học đều (%d buổi). Mẹ mừng. Nuôi gà thì nuôi, mà học là trên hết nghen." % went])
+	if went >= school_days and went > 0:
+		lines.append(["Mẹ", "Tuần này con lên lớp đều (%d buổi). Mẹ mừng. Nuôi gà, làm vườn gì cũng được, miễn con khỏe là mẹ vui." % went])
+	elif went > 0:
+		lines.append(["Mẹ", "Tuần này con lên lớp %d buổi. Bận vườn tược, buôn bán thì cứ lo, rảnh thì ghé trường nghe thầy giảng nghen." % went])
 	else:
-		lines.append(["Mẹ", "Tuần này con mới đi học %d/%d buổi. Cuối tuần mẹ xét tiền tiêu vặt đó nghen." % [went, school_days]])
+		lines.append(["Mẹ", "Mấy bữa nay con lo vườn rau với gà, mẹ thấy siêng lắm. Mệt thì ra hiên nằm võng nghỉ chút nghen."])
 	if GameState.is_champion(&"lien_tinh"):
 		lines.append(["Mẹ", "Con trai mẹ vô địch Liên tỉnh mà vẫn phải rửa chén nghen. Hì."])
 	lines.append(["Ba", ["Con gà nhà mình hôm nay gáy hay ghê. Giống ba hồi trẻ.", "Ba nói nhỏ nghen: mẹ con khen con hoài mà hổng cho con biết đó.",
@@ -580,8 +572,6 @@ func objective() -> Array:
 		var r: int = GameState.league_round(tid)
 		if r >= 0 and Leagues.days_until_round(tid) == 0 and p >= GameState.Period.CHIEU:
 			return [head + "tối nay %s vòng %d (18:00–22:00)" % [String(Tournaments.info(tid)["name"]), r + 1], Leagues.VENUE[tid]]
-	if GameState.is_school_day() and p == GameState.Period.SANG and not Activities.is_done(&"thpt") and m <= 9 * 60 + 30:
-		return [head + "lên lớp ở trường THPT", &"thpt"]
 	var quests: Array[String] = LifeState.active_quests()
 	if not quests.is_empty():
 		var step: Dictionary = quest_step(quests[0])
@@ -602,20 +592,30 @@ func objective() -> Array:
 		var r2: int = GameState.league_round(tid)
 		if r2 >= 0:
 			var days: int = Leagues.days_until_round(tid)
+			if Leagues.every_evening(tid):
+				return [head + "%s vòng %d tối %s – trong lúc chờ: làm thêm, làm vườn, luyện gà" % [name, r2 + 1,
+					"nay" if days == 0 else "mai"], job_target() if p <= GameState.Period.CHIEU else venue]
 			return [head + "%s vòng %d tối %s (còn %d ngày) – trong lúc chờ: làm thêm, luyện gà" % [name, r2 + 1,
-				Calendar.WEEKDAY_NAMES[Leagues.round_weekday(tid, r2)], days], job_target() if p <= GameState.Period.CHIEU else &"home"]
+				Leagues.round_day_name(tid, r2), days], job_target() if p <= GameState.Period.CHIEU else &"home"]
 		var check: Dictionary = GameState.can_enter(tid)
 		if bool(check["ok"]):
 			var first: Dictionary = GameState.opponent_side(String(Tournaments.rounds(tid)[0]))
 			if int(first.get("lv", 1)) - GameState.level >= 3 and p <= GameState.Period.CHIEU:
 				return [head + "gà còn yếu (Lv%d, đối thủ Lv%d+) – đi làm kiếm tiền sắm đồ, luyện gà" % [GameState.level, int(first["lv"])], job_target()]
-			return [head + "đăng ký %s (đá tối T7, CN)" % name, venue]
+			return [head + "đăng ký %s (%s)" % [name, "đá mỗi tối" if Leagues.every_evening(tid) else "đá tối T7, CN"], venue]
 		var reasons: String = " ".join(check["reasons"])
 		if reasons.contains("Bị loại"):
 			return [head + "bị loại tuần này – đi làm, luyện gà, tuần sau đăng ký lại", job_target()]
 		if reasons.contains("lệ phí"):
 			return [head + "cần %s lệ phí %s – đi làm thêm" % [GameState.money_text(int(Tournaments.info(tid)["entry"]["fee"])), name], job_target()]
 		break
+	# Vườn nhà bên cạnh (v6): rau chín thì hái đem bán, luống khát thì tưới.
+	if p <= GameState.Period.CHIEU:
+		var farm: Dictionary = FarmState.counts()
+		if int(farm["ripe"]) > 0:
+			return [head + "vườn nhà có %d luống rau chín – hái đem ra sạp hàng hoá bán" % int(farm["ripe"]), &"farm_house"]
+		if int(farm["thirsty"]) > 0:
+			return [head + "tưới %d luống rau ở vườn nhà bên cạnh" % int(farm["thirsty"]), &"farm_house"]
 	match p:
 		GameState.Period.SANG, GameState.Period.TRUA:
 			return [head + "đi chợ, trò chuyện hàng xóm, nhận việc giúp", &"market"]

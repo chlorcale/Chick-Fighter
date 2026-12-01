@@ -15,6 +15,11 @@ var _sprite: Sprite2D
 var _shadow: Sprite2D
 var _wake: Sprite2D
 var _foam: Sprite2D
+## Đèn ban đêm: bóng đèn pha (cộng sáng, trên xe) + chùm sáng trên mặt đường (lớp mặt đất). Thuyền: đèn treo mũi.
+var _lamp: Sprite2D
+var _beam: Sprite2D
+
+const NightLights := preload("res://game/world/night_lights.gd")
 
 
 ## look: một phần tử "vehicles" của traffic.json (hoặc game/art/vehicles/vehicles.json). atlas: ảnh của kiểu xe đó
@@ -36,6 +41,21 @@ func setup(p_look: Dictionary, atlas: Texture2D) -> void:
 	if look.get("foam") != null:
 		_foam = _make(atlas)
 		ground.add_child(_foam)
+	_lamp = Sprite2D.new()
+	_lamp.texture = NightLights.glow_texture()
+	_lamp.material = NightLights.add_material()
+	_lamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_lamp.visible = false
+	add_child(_lamp)
+	if look.get("wake") == null:
+		_beam = Sprite2D.new()
+		_beam.texture = NightLights.headlight_texture()
+		_beam.material = NightLights.add_material()
+		_beam.centered = false
+		_beam.offset = Vector2(0, -24)
+		_beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_beam.visible = false
+		ground.add_child(_beam)
 
 
 ## Đổi kiểu xe (xe máy NPC xuất hiện lại với dáng khác). Chỉ dùng cho xe máy: bóng đổ có, không vệt sóng/bọt.
@@ -83,6 +103,34 @@ func show_at(point: Vector2, direction: String, t_ms: float, speed01: float) -> 
 		_shadow.position = Vector2(off[0], off[1])
 	_place_fx(_wake, "wake", direction, t_ms, speed01)
 	_place_fx(_foam, "foam", direction, t_ms, speed01)
+	_place_lights(direction, Vector2(region[2], region[3]), index)
+
+
+## Đèn xe về đêm (NightLights.level): xe máy bật pha – bóng đèn ở đầu xe + chùm sáng hình nón trên mặt đường;
+## vỏ lãi treo đèn bão ở mũi.
+func _place_lights(direction: String, size: Vector2, index: int) -> void:
+	var lv: float = NightLights.level
+	var on: bool = lv > 0.05
+	_lamp.visible = on
+	if _beam != null:
+		_beam.visible = on
+	if not on:
+		return
+	var sgn: float = 1.0 if direction == "east" else -1.0
+	var anchor: Vector2 = anchor_for(direction, index)
+	# mép trước của khung (theo hướng chạy), tính từ điểm bánh chạm đất
+	var front: float = (size.x - anchor.x - 3.0) if sgn > 0.0 else (-anchor.x + 3.0)
+	if _beam == null:
+		_lamp.position = Vector2(front * 0.85, -size.y * 0.45).round()
+		_lamp.scale = Vector2(0.45, 0.45)
+		_lamp.self_modulate = NightLights._scaled(0.85 * lv) * Color(1.0, 0.75, 0.4, 1.0)
+		return
+	_lamp.position = Vector2(front, -size.y * 0.55).round()
+	_lamp.scale = Vector2(0.28, 0.28)
+	_lamp.self_modulate = NightLights._scaled(1.1 * lv)
+	_beam.position = Vector2(front, 0.0)
+	_beam.scale = Vector2(sgn * 1.15, 0.55)
+	_beam.self_modulate = NightLights._scaled(0.55 * lv)
 
 
 func _place_fx(sprite: Sprite2D, key: String, direction: String, t_ms: float, speed01: float) -> void:

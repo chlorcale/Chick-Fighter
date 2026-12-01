@@ -1,9 +1,8 @@
 extends CanvasLayer
 
 ## HUD màn tẩu thoát (toạ độ màn hình, chữ nét cao như race_hud.gd): thanh tiến trình hai chặng (chạy → bơi → nhà)
-## với dấu người chơi / công an / căn nhà, thước "KHOẢNG CÁCH CÔNG AN", thanh SỨC, đồng hồ đếm ngược, chuỗi té
-## liên tiếp, đồng hồ thăng bằng khi qua cầu khỉ, viền đèn xanh-đỏ nhấp nháy khi công an áp sát, bảng hướng dẫn,
-## đếm ngược 3-2-1, thông báo nhanh, băng rôn, bong bóng thoại bám theo nhân vật, bảng kết quả.
+## với dấu người chơi / công an / căn nhà, 3 trái tim (mạng) + chấm hồi tim, viền đèn xanh-đỏ nhấp nháy khi công an
+## áp sát, bảng hướng dẫn, đếm ngược 3-2-1, thông báo nhanh, băng rôn, bong bóng thoại bám theo nhân vật, bảng kết quả.
 ## escape_game.gd gán các biến + gọi show_*/toast; HUD không tự đọc trạng thái trò chơi.
 
 const GOLD := Color(1.0, 0.85, 0.4)
@@ -17,23 +16,17 @@ var show_play: bool = false
 var stage: int = 1
 var progress: float = 0.0             # 0..1 trong chặng hiện tại
 var police_progress: float = 0.0
-var gap_ratio: float = 1.0            # 0 = bị tóm, 1 = xa nhất
-var stamina: float = 1.0
-var sprinting: bool = false
-var time_left: float = 120.0
-var streak: int = 0
-var balance_on: bool = false
-var balance: float = 0.0
+var hearts: int = 3
+var max_hearts: int = 3
+var heart_pop: float = 0.0            # > 0: tim vừa đổi → nảy lên
+var clean: int = 0                    # số chướng ngại vượt liền (hồi tim)
+var regen_streak: int = 4
 var flash: float = 0.0
 var hero_letter: String = "T"
 
 var _root: Control
 var _font: Font
 var _font_bold: Font
-var _time: Label
-var _gap_label: Label
-var _stamina_label: Label
-var _streak_label: Label
 var _help: Control
 var _help_text: String = ""
 var _count: Label
@@ -63,19 +56,6 @@ func _ready() -> void:
 	_root.draw.connect(_draw_hud)
 	UISkin.pixel(_root)
 	add_child(_root)
-	_time = _label(UISkin.FS_BIG, Color(0.95, 0.93, 0.88), true)
-	_time.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_time.offset_left = -220.0
-	_time.offset_right = -24.0
-	_time.offset_top = 16.0
-	_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_gap_label = _label(UISkin.FS_SMALL, Color(0.95, 0.93, 0.88), true)
-	_gap_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gap_label.text = "KHOẢNG CÁCH CÔNG AN"
-	_stamina_label = _label(UISkin.FS_BODY, Color(0.75, 1.0, 0.65), true)
-	_stamina_label.position = Vector2(28, 4)
-	_streak_label = _label(UISkin.FS_BODY, Color(1.0, 0.7, 0.55), true)
-	_streak_label.position = Vector2(28, 68)
 	# Dải nhắc phím góc dưới phải (khung gỗ sẫm, chữ ×1 đậm) – nội dung do escape_game đặt qua set_help().
 	_help = Control.new()
 	_help.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -188,8 +168,7 @@ func _build_result() -> void:
 
 func set_play_visible(on: bool) -> void:
 	show_play = on
-	for node in [_time, _gap_label, _stamina_label, _streak_label, _help]:
-		(node as Control).visible = on
+	_help.visible = on
 
 
 # ------------------------------------------------------------------ API cho escape_game
@@ -293,19 +272,6 @@ func _process(delta: float) -> void:
 	if _bubble_time > 0.0:
 		_bubble_time -= delta
 		_bubble.visible = _bubble_time > 0.0
-	if show_play:
-		var t: float = maxf(time_left, 0.0)
-		_time.text = "⏱ %d:%02d" % [int(t / 60.0), int(t) % 60]
-		_time.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35) if t < 15.0 and int(_clock * 3.0) % 2 == 0 else Color(0.95, 0.93, 0.88))
-		_stamina_label.text = ("CHẠY HẾT SỨC!" if sprinting else "SỨC") if stage == 1 else "SỨC BƠI"
-		var dots: String = ""
-		for k in range(3):
-			dots += "● " if k < streak else "○ "
-		_streak_label.text = "Té liên tiếp: " + dots.strip_edges()
-		_streak_label.visible = show_play and streak > 0
-		var vw: float = _root.size.x
-		_gap_label.position = Vector2(roundf(vw * 0.5 - 160.0), 79.0)
-		_gap_label.size = Vector2(320, 17)
 	_root.queue_redraw()
 
 
@@ -337,30 +303,48 @@ func _draw_hud() -> void:
 		return lerpf(x0, xs, q) if stage == 1 else lerpf(xs, x1, q)
 	_police_marker(Vector2(roundf(float(to_bar.call(police_progress))), y + 1.0))
 	_marker(Vector2(roundf(float(to_bar.call(progress))), y - 1.0), HERO_COLOR, hero_letter)
-	# Thước khoảng cách công an.
-	var gw: float = 320.0
-	var gb := Rect2(roundf(screen.x * 0.5 - gw * 0.5), 102.0, gw, 14.0)
-	_root.draw_rect(gb.grow(3.0), PANEL)
-	_root.draw_rect(gb, Color(0.22, 0.16, 0.12))
-	var r: float = clampf(gap_ratio, 0.0, 1.0)
-	var c: Color = Color(0.45, 0.85, 0.4).lerp(Color(1.0, 0.85, 0.25), clampf((0.6 - r) / 0.3, 0.0, 1.0))
-	if r < 0.3:
-		c = Color(1.0, 0.3, 0.2) if int(_clock * 6.0) % 2 == 0 else Color(0.95, 0.55, 0.2)
-	_root.draw_rect(Rect2(gb.position, Vector2(roundf(gb.size.x * r), gb.size.y)), c)
-	for k in range(1, 4):
-		_root.draw_rect(Rect2(roundf(gb.position.x + gb.size.x * float(k) / 4.0), gb.position.y, 1.0, gb.size.y), Color(0, 0, 0, 0.35))
-	_root.draw_rect(gb, Color(0.95, 0.75, 0.3, 0.8), false, 1.0)
-	# Thanh sức (chạy nước rút / sải tay bơi).
-	var sb := Rect2(28.0, 44.0, 200.0, 14.0)
-	_root.draw_rect(sb.grow(3.0), PANEL)
-	_root.draw_rect(sb, Color(0.2, 0.16, 0.12))
-	var sc: Color = Color(0.55, 0.9, 0.45) if stamina > 0.3 else Color(0.95, 0.6, 0.3)
-	if sprinting:
-		sc = sc.lightened(0.25)
-	_root.draw_rect(Rect2(sb.position, Vector2(roundf(sb.size.x * clampf(stamina, 0.0, 1.0)), sb.size.y)), sc)
-	_root.draw_rect(sb, Color(0.95, 0.75, 0.3, 0.8), false, 1.0)
-	if balance_on:
-		_draw_balance(screen)
+	_draw_hearts()
+
+
+## Ba trái tim pixel góc trên trái; tim mất = viền rỗng; dưới tim: chấm đếm chuỗi hồi tim.
+const HEART_PX: Array[String] = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
+
+
+func _draw_hearts() -> void:
+	var sc: float = 5.0
+	var origin := Vector2(28.0, 22.0)
+	var panel := Rect2(origin - Vector2(12, 10), Vector2(float(max_hearts) * 8.0 * sc + 16.0, 6.0 * sc + (36.0 if hearts < max_hearts else 20.0)))
+	_root.draw_rect(panel, PANEL)
+	_root.draw_rect(panel, BORDER, false, 2.0)
+	for k in range(max_hearts):
+		var full: bool = k < hearts
+		var pos: Vector2 = origin + Vector2(float(k) * 8.0 * sc, 0.0)
+		if heart_pop > 0.0:
+			pos += Vector2(roundf(sin(_clock * 50.0 + float(k)) * 2.0), -roundf(sin(heart_pop / 0.6 * PI) * 4.0))
+		var fill: Color = Color(0.93, 0.22, 0.3) if full else Color(0.25, 0.16, 0.18)
+		if full and hearts == 1 and int(_clock * 4.0) % 2 == 0:
+			fill = Color(1.0, 0.45, 0.4)
+		for j in range(HEART_PX.size()):
+			for i in range(HEART_PX[j].length()):
+				if HEART_PX[j][i] != "X":
+					continue
+				var r := Rect2(pos + Vector2(float(i), float(j)) * sc, Vector2(sc, sc))
+				_root.draw_rect(r.grow(2.0), Color(0.12, 0.06, 0.08))
+		for j in range(HEART_PX.size()):
+			for i in range(HEART_PX[j].length()):
+				if HEART_PX[j][i] != "X":
+					continue
+				var c: Color = fill
+				if full and j <= 1 and i <= 2 and (i + j) % 2 == 1:
+					c = Color(1.0, 0.72, 0.75)    # bóng sáng góc trên trái
+				_root.draw_rect(Rect2(pos + Vector2(float(i), float(j)) * sc, Vector2(sc, sc)), c)
+	if hearts < max_hearts:
+		var y: float = origin.y + 6.0 * sc + 10.0
+		for k in range(regen_streak):
+			var c: Color = Color(0.6, 1.0, 0.55) if k < clean else Color(0.35, 0.3, 0.28)
+			_root.draw_rect(Rect2(origin.x + float(k) * 14.0, y, 9.0, 9.0), c)
+		UISkin.draw_text(_root, Vector2(origin.x + float(regen_streak) * 14.0 + 4.0, y + 10.0), "hồi tim", UISkin.FS_SMALL,
+			Color(0.85, 0.95, 0.8), false, HORIZONTAL_ALIGNMENT_LEFT, -1, 3)
 
 
 func _marker(pos: Vector2, color: Color, letter: String) -> void:
@@ -385,24 +369,6 @@ func _house_icon(pos: Vector2) -> void:
 	_root.draw_rect(Rect2(pos + Vector2(-10, -4), Vector2(20, 13)), Color(0.85, 0.75, 0.55))
 	_root.draw_rect(Rect2(pos + Vector2(-3, 1), Vector2(6, 8)), Color(0.35, 0.22, 0.14))
 	_root.draw_polyline(PackedVector2Array([pos + Vector2(-14, -4), pos + Vector2(0, -16), pos + Vector2(14, -4)]), Color.BLACK, 2.0)
-
-
-## Đồng hồ thăng bằng trên cầu khỉ: thanh ngang, vùng an toàn giữa, kim lệch theo balance (−1..1).
-func _draw_balance(screen: Vector2) -> void:
-	var w: float = 360.0
-	var box := Rect2(roundf(screen.x * 0.5 - w * 0.5), roundf(screen.y * 0.86), w, 18.0)
-	_root.draw_rect(box.grow(4.0), PANEL)
-	_root.draw_rect(box, Color(0.75, 0.25, 0.2))
-	var safe := Rect2(box.position.x + w * 0.3, box.position.y, w * 0.4, box.size.y)
-	_root.draw_rect(Rect2(box.position.x + w * 0.15, box.position.y, w * 0.7, box.size.y), Color(0.9, 0.7, 0.25))
-	_root.draw_rect(safe, Color(0.45, 0.8, 0.4))
-	var nx: float = roundf(box.position.x + w * 0.5 + clampf(balance, -1.0, 1.0) * w * 0.5)
-	_root.draw_rect(Rect2(nx - 2.0, box.position.y - 6.0, 4.0, box.size.y + 12.0), Color.WHITE)
-	_root.draw_rect(Rect2(nx - 2.0, box.position.y - 6.0, 4.0, box.size.y + 12.0), Color.BLACK, false, 1.0)
-	var label: String = "THĂNG BẰNG – gõ [A] / [D] để giữ kim ở giữa"
-	var tw: float = UISkin.text_size(label, UISkin.FS_BODY).x
-	UISkin.draw_text(_root, Vector2(roundf(box.get_center().x - tw * 0.5), box.position.y - 14.0), label, UISkin.FS_BODY,
-		Color(1.0, 0.95, 0.8), false, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 
 
 ## Viền đèn xanh – đỏ nhấp nháy phía sau (bên trái màn hình) khi công an áp sát.

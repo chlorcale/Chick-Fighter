@@ -21,6 +21,11 @@ const Tournaments := preload("res://game/data/tournaments.gd")
 const Calendar := preload("res://game/data/calendar.gd")
 const Opponents := preload("res://game/data/opponents.gd")
 const ACTIVITIES_SCRIPT: String = "res://game/world/activities.gd"
+## Mở rộng đời sống v6: vườn nhà, kho hàng hoá/buôn bán, phước lộc trong ngày – lưu chung file save (mục [farm],
+## [trade], [blessing]; save cũ không có → mặc định).
+const FarmState := preload("res://game/sim/farm_state.gd")
+const TradeState := preload("res://game/sim/trade_state.gd")
+const Blessings := preload("res://game/sim/blessings.gd")
 
 enum Stage {
 	PROLOGUE,       # hồi ức ông nội
@@ -252,6 +257,9 @@ static func reset() -> void:
 	last_error = ""
 	rng.randomize()
 	chickens.append(_new_chicken(Breeds.GA_NOI, "Ô Mun"))
+	FarmState.reset()
+	TradeState.reset()
+	Blessings.reset()
 	_notify_time()
 
 
@@ -645,8 +653,16 @@ static func chicken_side(index: int) -> Dictionary:
 	}
 
 
+## Gà đang chọn ra trận. Được Ông Trường Con phù hộ (Blessings.shrine_buff) thì ATK +5% trận này
+## (main.run_match tiêu cờ sau trận).
 static func player_side() -> Dictionary:
-	return chicken_side(active)
+	var side: Dictionary = chicken_side(active)
+	if Blessings.shrine_buff and side.has("stats"):
+		var stats: Dictionary = (side["stats"] as Dictionary).duplicate()
+		stats["atk"] = float(stats["atk"]) * (1.0 + Blessings.SHRINE_ATK)
+		side["stats"] = stats
+		side["blessed"] = true
+	return side
 
 
 ## Dữ liệu thô của đối thủ trong OPPONENTS ({} nếu không có).
@@ -1313,6 +1329,7 @@ static func end_day(forced: bool = false) -> Dictionary:
 		egg["days_left"] = maxi(int(egg["days_left"]) - 1, 0)
 	day += 1
 	minutes = FORCED_WAKE if forced else DAY_START
+	summary["farm"] = FarmState.new_day(day)
 	summary["day"] = day
 	summary["weekday"] = weekday()
 	summary["weekday_name"] = weekday_name()
@@ -1354,6 +1371,9 @@ static func morning_lines(summary: Dictionary) -> PackedStringArray:
 	for i in summary.get("hatch_ready", []):
 		if int(i) < incubator.size():
 			lines.append("%s trong lò ấp đã tới ngày nở!" % Items.display_name(incubator[int(i)]["egg"]))
+	var farm_line: String = FarmState.morning_line(summary.get("farm", {}))
+	if farm_line != "":
+		lines.append(farm_line)
 	return lines
 
 
@@ -1588,6 +1608,9 @@ static func save() -> void:
 	cfg.set_value("calendar", "day", day)
 	cfg.set_value("calendar", "minutes", minutes)
 	cfg.set_value("tournaments", "progress", tournament_progress.duplicate(true))
+	cfg.set_value("farm", "data", FarmState.to_dict())
+	cfg.set_value("trade", "data", TradeState.to_dict())
+	cfg.set_value("blessing", "data", Blessings.to_dict())
 	cfg.save(save_path)
 
 
@@ -1650,8 +1673,19 @@ static func load_save() -> bool:
 	day = maxi(1, int(cfg.get_value("calendar", "day", 1)))
 	minutes = clampi(int(cfg.get_value("calendar", "minutes", DAY_START)), 0, 24 * 60)
 	tournament_progress = (cfg.get_value("tournaments", "progress", {}) as Dictionary).duplicate(true)
+	_load_v6(cfg)
 	_notify_time()
 	return true
+
+
+## Mục mở rộng v6 (vườn, hàng hoá, phước lộc): save cũ không có → giữ mặc định của reset().
+static func _load_v6(cfg: ConfigFile) -> void:
+	var farm: Variant = cfg.get_value("farm", "data", {})
+	FarmState.from_dict(farm if farm is Dictionary else {})
+	var trade: Variant = cfg.get_value("trade", "data", {})
+	TradeState.from_dict(trade if trade is Dictionary else {})
+	var bless: Variant = cfg.get_value("blessing", "data", {})
+	Blessings.from_dict(bless if bless is Dictionary else {})
 
 
 ## Save v1: một con gà (chicken_name/breed/level/exp/wins) + cờ owns_*/equip_*. Ngày nằm ở file thế giới

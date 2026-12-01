@@ -2563,7 +2563,10 @@ func _update_view(f: Fighter) -> void:
 		match f.body.get_locomotion_state():
 			LocomotionStateMachine.State.CROUCH:
 				_set_anim(f, &"crouch")
-				v.set_frame(21, false, 0.0, Vector2.ZERO, 0.9)
+				# Gà nòi: frame 21 (đầu tag jump – thu mình). Sheet Đông Tảo không có tư thế này: frame 21 của nó là
+				# một khung Phản Đòn (gà "giật" sang thế đánh khi ngồi) → dùng khung idle đầu + nén dọc. Chỉ hình.
+				var crouch_frame: int = 21 if f.kit == Moves.KIT_ROOSTER else Moves.tag_frames(String(anims["idle"]), f.kit)[0]
+				v.set_frame(crouch_frame, false, 0.0, Vector2.ZERO, 0.9)
 			LocomotionStateMachine.State.FORWARD_WALK:
 				v.play_tag(String(anims["walk_f"]), _set_anim(f, &"walk_f"))
 			LocomotionStateMachine.State.BACKWALK:

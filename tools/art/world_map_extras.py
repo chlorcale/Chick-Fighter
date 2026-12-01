@@ -25,8 +25,13 @@ from scipy import ndimage
 
 import world_map_pixel as px
 
-SPAWN = (131, 206)
-BIKE_START = (186, 214)
+## Bản đồ v6 (5120×2880): 720 px đất mới thêm ở phía bắc; xóm cũ (Màn A–F) dời xuống +720; nhà nhân vật chính
+## dời ra ngã ba kho lúa. STAGE 0 = chỉ dựng tranh (để chọn chỗ), 1 = đủ nội dung thêm.
+STAGE = int(os.environ.get("WM_STAGE", "1"))
+DY = 720
+## Nhà chính ở ngã ba kho lúa (A_nha_chinh_* dời về x≈1427, y≈1460; cửa = NEW_GUIDE_TUONG_TAC_NHA_NV_CHINH).
+SPAWN = (1524, 1600)
+BIKE_START = (1566, 1610)
 OUT_REL = os.path.join("game", "art", "world_map")
 
 # ------------------------------------------------------------------ vị trí (đã chọn trên ảnh bản đồ)
@@ -34,37 +39,41 @@ OUT_REL = os.path.join("game", "art", "world_map")
 ## Xe khô gà của chủ dự án (layer trong 03_Object/NEW_MARKET) – node bản đồ có tên này (world.gd: LAO_NODE).
 LAO_LAYER = "N_lao_ga_kho_xe_kho_ga_la_chanh"
 ## Chỗ đứng mua khô gà: phía trước-trái xe (ngay trước xe là mái sạp N_cho_sap__17 che mất người).
-LAO_STAND = (2968, 1044)
+LAO_STAND = (2968, 1764)
 ## Hai sân của chủ dự án: layer biển tên trên cổng → khoảng cổng; chặn ngưỡng cổng (không vào sới), chỗ đứng ở cổng.
 ## "interior": khối chặn đặc bên trong tường rào (x, y, w, h) – vách hai bên khán đài chỉ dày 1–2 px, có khe lọt.
 ARENAS = {
-    "arena_lien_tinh": {"sign": "N_san_lien_tinh_cong_bang_ten", "block_h": 24, "stand": (4508, 1080),
-                        "interior": (4316, 850, 356, 216)},
-    "arena_olympic": {"sign": "N_san_olympia_cong_bang_ten", "block_h": 30, "stand": (4938, 1413),
-                      "interior": (4771, 1150, 337, 220)},
+    "arena_lien_tinh": {"sign": "N_san_lien_tinh_cong_bang_ten", "block_h": 24, "stand": (4508, 1800),
+                        "interior": (4316, 1570, 356, 216)},
+    # v6: sân vận động Olympia mới (cổng chính N_olympia_cong_chinh ở giữa mép nam, khách đứng chờ trước cổng)
+    "arena_olympic": {"sign": "N_olympia_cong_chinh", "block_h": 0, "stand": (4130, 2552),
+                      "interior": (3760, 2170, 740, 300)},
 }
 ## Sạp riêng (góc trên-trái ảnh 56×50 → đáy +50): chỗ trống đông bắc cũ giờ là xe khô gà của chủ dự án → chia ra
 ## các khoảng trống còn lại của sân chợ phía đông (vị trí ưu tiên; build dò chỗ trống gần nhất, không đè vật của tranh).
 SPECIAL_STALLS = {
-    "market_chicken": (3098, 921),
-    "market_eggs": (3098, 996),
-    "market_food": (2784, 940),
-    "market_gear": (2800, 1120),
+    # v6: chợ vẽ kín sạp → sạp riêng xếp dọc dải trống mép đông sân chợ
+    "market_chicken": (3104, 1590),
+    "market_eggs": (3104, 1670),
+    "market_food": (3104, 1750),
+    "market_gear": (3104, 1830),
 }
 ## Sạp chép thêm: (x, y) góc trên-trái của sạp (48×44, như N_cho_sap) + layer nguồn.
 ## (Các chỗ (2904, 1052), (2784, 948), (2816, 1146) nhường cho sạp riêng; (2904, 1052) giờ là lối trước xe khô gà.)
-EXTRA_STALLS = [
-    (2178, 949, "N_cho_sap__03"), (2178, 1037, "N_cho_sap__06"), (2178, 1123, "N_cho_sap__10"),
-]
+EXTRA_STALLS = []  # v6: chợ đã đủ sạp
+## Chỗ thử thêm khi dải mép đông hết chỗ (lối giữa hai sân chợ, mép bắc, mép nam).
+STALL_FALLBACK = [(3030, 1890), (2460, 1880), (2470, 1530), (2930, 1530), (2050, 1890), (3104, 1520)]
 ## Bảng chỉ đường: (id, x, y gốc cột) – đặt trên cỏ sát mép đường ở các ngã ba chính.
 SIGNPOSTS = [
-    ("sign_village", 1296, 186),     # đầu đường làng phía bắc, nơi bản đồ cũ nối sang khu mới
-    ("sign_south_road", 1300, 552),  # đường dừa bờ nam nối sang khu mới
-    ("sign_market_nw", 1986, 794),   # góc tây bắc chợ Bình Kê
-    ("sign_market_se", 3186, 1246),  # góc đông nam chợ
-    ("sign_bridge", 3648, 540),      # đầu cầu bê tông qua sông chính (bờ nam)
-    ("sign_east", 4272, 1064),       # ngã tư phía đông (bãi cỏ góc tây nam Sân gà Liên tỉnh) – hướng hai sân gà
-    ("sign_thpt", 3975, 345),        # đường trường THPT
+    ("sign_village", 1300, 906),     # đầu đường làng phía bắc, nơi xóm cũ nối sang khu mới
+    ("sign_south_road", 1300, 1272), # đường dừa bờ nam nối sang khu mới
+    ("sign_market_nw", 1986, 1514),  # góc tây bắc chợ Bình Kê
+    ("sign_market_se", 3186, 1966),  # góc đông nam chợ
+    ("sign_bridge", 3648, 1260),     # đầu cầu bê tông qua sông chính (bờ nam)
+    ("sign_east", 4272, 1784),       # ngã tư phía đông – hướng hai sân gà
+    ("sign_thpt", 3975, 1065),       # đường trường THPT
+    ("sign_kho_lua", 1352, 1640),    # ngã ba kho lúa (nhà mình)
+    ("sign_north", 1300, 560),       # đường bắc: ao tôm, ruộng muối, chùa Khmer
 ]
 
 
@@ -218,14 +227,12 @@ def build(ctx):
     rng = random.Random(20261117)
     _roads(ctx, ex)
     _owner_cart(ctx, ex)
-    _owner_arenas(ctx, ex)
-    _market(ctx, ex, rng)
-    _quay(ctx, ex, rng)
-    _signposts(ctx, ex)
+    if STAGE >= 1:
+        _owner_arenas(ctx, ex)
+        _market(ctx, ex, rng)
+        _signposts(ctx, ex)
     _shoppers(ctx, ex, rng)
     _thpt_and_npcs(ctx, ex)
-    # Sửa tranh: khạp nước (thành phần của N_cay_vat_X2_Y1) nằm lơ lửng giữa sông cạnh nhà sàn x≈1590 → bỏ.
-    ex.clear_zones.append((1578, 539, 1603, 565))
     # vùng dọn: bỏ va chạm cũ (nhà/cây/NPC đã ẩn) nhưng giữ nước
     water = ctx.raw & _water_mask(ctx)
     for z in ex.clear_zones:
@@ -260,7 +267,7 @@ def _roads(ctx, ex):
         if name in ctx.by_name:
             ex.road_mask |= ctx.L.mask(ctx.by_name[name])
     # khúc đường làng bản đồ cũ (nằm trong co_nen nên không có layer riêng): y≈200–243, x 0–640
-    ex.road_mask[200:244, 0:640] = True
+    ex.road_mask[200 + DY:244 + DY, 0:640] = True
 
 
 # ================================================================== xe khô gà + hai sân gà của chủ dự án
@@ -371,7 +378,7 @@ def _owner_arenas(ctx, ex):
                                                  "stand": list(stand)}
 
 
-def _stall_spot(ctx, ex, pref, occ, radius=40):
+def _stall_spot(ctx, ex, pref, occ, radius=72):
     """Góc trên-trái sạp riêng (56×50 + chỗ đứng mua 16 px phía trước) gần pref nhất, không đè vật/va chạm."""
     px0, py0 = pref
     for r in range(0, radius + 1, 2):
@@ -523,13 +530,21 @@ def _market(ctx, ex, rng):
         block_rect(ex, sx, sy + 18, 48, 26)
         ex.clear_zones.append((sx - 2, sy - 6, sx + 50, sy + 46))
     # NPC đứng chỗ sạp thêm → ẩn
-    for name in ("N_npc_di_cho_02", "N_npc_di_cho_12"):
+    for name in (("N_npc_di_cho_02", "N_npc_di_cho_12") if EXTRA_STALLS else ()):
         ex.hide.add(name)
     ctx.hidden = set(getattr(ctx, "hidden", set())) | ex.hide
     # sạp riêng có tương tác: dò chỗ trống gần vị trí ưu tiên (không đè vật/người của tranh)
-    occ = occupancy(ctx, (1990, 640, 3200, 1260))
+    occ = occupancy(ctx, (1990, 640 + DY, 3200, 1260 + DY))
     for kind, pref in SPECIAL_STALLS.items():
-        sx, sy = _stall_spot(ctx, ex, pref, occ)
+        sx = sy = None
+        for p in [pref] + STALL_FALLBACK:
+            try:
+                sx, sy = _stall_spot(ctx, ex, p, occ)
+                break
+            except SystemExit:
+                continue
+        if sx is None:
+            raise SystemExit("không còn chỗ trống cho sạp %s" % kind)
         frames, seq = _special_stall(ctx, kind, rng)
         add_node(ctx, ex, "X_" + kind, frames, shifted(seq, len(kind) * 7), (sx, sy))
         block_rect(ex, sx + 2, sy + 22, 52, 28)
@@ -544,6 +559,8 @@ def _market(ctx, ex, rng):
         (2590, 892), (2716, 896), (2468, 960), (2105, 930),
         (2450, 1214), (2690, 1214), (3110, 1196),
     ]
+    if DY:
+        buyers = []  # v6: tranh đã có người đi chợ
     for k, (bx, by) in enumerate(buyers):
         name = NPC_POOL[(k * 7) % len(NPC_POOL)]
         imgs, seq = npc_images(ctx, name)
@@ -558,6 +575,8 @@ def _market(ctx, ex, rng):
     # thúng, sọt, bao hàng sát hông sạp
     goods = [(2075, 984), (2153, 1072), (2231, 984), (2309, 1160), (2385, 1072), (2605, 1088), (2693, 1182),
              (2869, 1088), (2957, 1182), (3045, 1088), (2470, 1110), (3140, 1110), (2060, 1225), (3150, 1000)]
+    if DY:
+        goods = []
     for k, (gx, gy) in enumerate(goods):
         img = _goods_pile(k)
         if _overlaps_blocked(ex, ctx, gx, gy - 6, img.shape[1], 6):
@@ -651,11 +670,15 @@ SIGN_TARGETS = {
     "sign_bridge": ["thpt", "market", "arena_lien_tinh"],
     "sign_east": ["arena_lien_tinh", "arena_olympic", "thpt"],
     "sign_thpt": ["thpt", "market", "home"],
+    "sign_kho_lua": ["home", "market", "school"],
+    "sign_north": ["ao_tom", "ruong_muoi", "chua_khmer"],
 }
 ## Toạ độ sơ bộ của các điểm đến (chỉ để quyết định mũi tên trái/phải trên tấm bảng vẽ).
 APPROX_TARGETS = {
-    "home": (131, 196), "market": (2600, 1000), "arena_lien_tinh": (4508, 1080), "arena_olympic": (4938, 1413),
-    "school": (899, 740), "cat_shop": (2968, 1044), "thpt": (4540, 312),
+    "home": (1524, 1590), "market": (2600, 1720), "arena_lien_tinh": (4508, 1800), "arena_olympic": (4130, 2552),
+    "school": (899, 1460), "cat_shop": (2968, 1764), "thpt": (4540, 1032), "chua_khmer": (4540, 360),
+    "ruong_muoi": (3660, 360), "ao_tom": (1780, 380), "chua": (3240, 2500), "mieu_truong_con": (1300, 2350),
+    "ruong_rau": (130, 880),
 }
 
 
@@ -726,7 +749,7 @@ SHOPPER_SRC = ["N_npc_di_cho", "N_npc_di_cho_03", "N_npc_di_cho_05", "N_npc_di_c
                "N_npc_pho_bac_05", "N_npc_dan_cu_moi_05"]
 SHOP_CELL = (24, 46)
 ## Khối chợ: hai sân chợ + đường giữa + đường trước chợ + kè chợ nổi (lối chỉ đặt ở chỗ trống).
-MARKET_AREAS = [(2010, 668, 3176, 1238)]
+MARKET_AREAS = [(2010, 668 + DY, 3176, 1238 + DY)]
 
 
 def _walk_frames(arr):
@@ -844,7 +867,7 @@ NEIGHBOURS = {
 
 def _thpt_and_npcs(ctx, ex):
     # cổng THPT: điểm đánh dấu NEW_GUIDE_TUONG_TAC_E_THPT của tác giả (06_Guide, ẩn) tại (4502, 304) 77×11
-    gx, gy, gw, gh = _guide_rect(ctx, "NEW_GUIDE_TUONG_TAC_E_THPT") or (4502, 304, 77, 11)
+    gx, gy, gw, gh = _guide_rect(ctx, "NEW_GUIDE_TUONG_TAC_E_THPT") or (4502, 304 + DY, 77, 11)
     ex.info["places"]["thpt"] = {"pos": [gx + gw // 2, gy + gh // 2 + 4]}
     ex.info["check_points"]["thpt_gate"] = [gx + gw // 2, gy + gh // 2 + 4]
     for pid, layer in NEIGHBOURS.items():

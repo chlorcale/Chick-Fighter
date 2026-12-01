@@ -42,13 +42,15 @@ const WALK_SETS: Dictionary = {
 }
 ## Điểm hẹn theo vai (toạ độ bản đồ, dồn về ô đi được gần nhất lúc dựng).
 const ROLE_SPOTS: Dictionary = {
-	"shopper": [Vector2(2480, 960), Vector2(3124, 1000), Vector2(3134, 1062), Vector2(2812, 1014), Vector2(2840, 1182),
-		Vector2(2005, 1010), Vector2(2486, 800), Vector2(3175, 1010), Vector2(2486, 1236), Vector2(2700, 730)],
-	"student": [Vector2(4540, 313), Vector2(4420, 300), Vector2(4700, 300), Vector2(3975, 353), Vector2(4120, 262)],
-	"resident": [Vector2(900, 1046), Vector2(818, 200), Vector2(2480, 960), Vector2(1672, 352), Vector2(3746, 762),
-		Vector2(2180, 1688), Vector2(4076, 1659), Vector2(4426, 1804), Vector2(4508, 1100)],
-	"passerby": [Vector2(1296, 194), Vector2(1986, 802), Vector2(3648, 548), Vector2(4324, 1087), Vector2(3186, 1254),
-		Vector2(1300, 560), Vector2(3975, 353), Vector2(2480, 230)],
+	"shopper": [Vector2(2480, 1680), Vector2(3166, 1640), Vector2(3120, 1732), Vector2(3186, 1778), Vector2(2980, 1622),
+		Vector2(2005, 1730), Vector2(2486, 1520), Vector2(3175, 1730), Vector2(2486, 1956), Vector2(2700, 1450)],
+	"student": [Vector2(4540, 1033), Vector2(4420, 1020), Vector2(4700, 1020), Vector2(3975, 1073), Vector2(4120, 982)],
+	"resident": [Vector2(900, 1766), Vector2(818, 920), Vector2(2480, 1680), Vector2(1672, 1072), Vector2(3721, 1478),
+		Vector2(2179, 2408), Vector2(4934, 1914), Vector2(5000, 2110), Vector2(4508, 1820), Vector2(1306, 2334),
+		Vector2(3238, 2482), Vector2(1230, 1946), Vector2(4542, 362), Vector2(1782, 402)],
+	"passerby": [Vector2(1300, 914), Vector2(1986, 1522), Vector2(3648, 1268), Vector2(4272, 1792), Vector2(3173, 1972),
+		Vector2(1300, 1280), Vector2(3975, 1073), Vector2(2480, 950), Vector2(1366, 1647), Vector2(1310, 570),
+		Vector2(3662, 358)],
 }
 
 enum St { IDLE, WALK, CURB, CHAT, INSIDE, PENDING }
