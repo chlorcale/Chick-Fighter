@@ -48,7 +48,8 @@ const SAVE_PATH: String = "user://chick_fighter_save.cfg"
 const SAVE_VERSION: int = 3
 
 # ------------------------------------------------------------------ giống & chỉ số
-const BREED_NAMES: Array[String] = ["Gà nòi", "Gà tre", "Gà Đông Tảo"]
+const BREED_NAMES: Array[String] = ["Gà nòi", "Gà tre vàng", "Gà Đông Tảo", "Gà chọi", "Gà trụi lông", "Gà tre trắng",
+	"Gà ác cao bồi"]
 ## Chỉ số giống mà CODE TRẬN đang dùng (BattleDirector gọi scaled_stats()). Gà nòi / gà tre = GDD 5.1.
 ## Gà Đông Tảo (breed 2): HP 130 · SPD 140 (preset MovementConfig.GA_DONG_TAO) · WEIGHT 12 (bị đẩy lùi 50%) theo
 ## Owner (dongtao_fight_movelist.md, vòng 4); ATK 10 / DEF 2 / CRIT 3% là PLACEHOLDER cũ.
@@ -58,6 +59,11 @@ const BREED_STATS: Array[Dictionary] = [
 	{"hp": 100, "atk": 10.0, "def": 2.0, "spd": 200, "weight": 3.0, "crit": 0.05},
 	{"hp": 80, "atk": 9.0, "def": 0.0, "spd": 260, "weight": 1.6, "crit": 0.10},
 	{"hp": 130, "atk": 10.0, "def": 2.0, "spd": 140, "weight": 12.0, "crit": 0.03},
+	# Owner 2026-12-04 – 4 giống mới (PLACEHOLDER cân bằng): chọi, trụi lông, tre trắng, gà ác.
+	{"hp": 105, "atk": 11.0, "def": 2.0, "spd": 220, "weight": 3.2, "crit": 0.06},
+	{"hp": 95, "atk": 10.0, "def": 1.0, "spd": 190, "weight": 2.6, "crit": 0.05},
+	{"hp": 85, "atk": 9.0, "def": 1.0, "spd": 250, "weight": 1.8, "crit": 0.08},
+	{"hp": 90, "atk": 10.0, "def": 1.0, "spd": 210, "weight": 2.4, "crit": 0.12},
 ]
 ## Bảng 5.1 nguyên văn GDD (tham khảo cho agent trận đấu / Owner quyết).
 const BREED_STATS_GDD: Array[Dictionary] = [
@@ -295,6 +301,15 @@ static func _new_chicken(p_breed: int, p_name: String, p_level: int = 1, p_hue_s
 	}
 
 
+## Màn chọn gà đầu (StarterSelect, lúc Chú Tư giao gà): đổi giống (và tên nếu có) của con gà khởi đầu do reset()
+## tạo – giữ nguyên id/chỉ số khác. Chỉ gọi ở ván mới, trước khi có con thứ hai.
+static func choose_starter(p_breed: int, p_name: String = "") -> void:
+	var c: Dictionary = chickens[0] if not chickens.is_empty() else active_chicken()
+	c["breed"] = clampi(p_breed, 0, BREED_STATS.size() - 1)
+	if p_name.strip_edges() != "":
+		c["name"] = p_name.strip_edges()
+
+
 static func _valid_index(index: int) -> bool:
 	return index >= 0 and index < chickens.size()
 
@@ -522,7 +537,7 @@ static func chicken_stats(index: int) -> Dictionary:
 
 ## Như chicken_stats nhưng nhận thẳng Dictionary con gà.
 static func stats_of(c: Dictionary) -> Dictionary:
-	return _compute_stats(int(c.get("breed", 0)), int(c.get("level", 1)), _chicken_items(c), c.get("mutations", []),
+	return _compute_stats(int(c.get("breed", 0)), int(c.get("level", 1)), _usable_items(c), c.get("mutations", []),
 		float(c.get("condition", CONDITION_MAX)))
 
 
@@ -574,6 +589,24 @@ static func _chicken_items(c: Dictionary) -> Array[StringName]:
 		if id != &"":
 			out.append(id)
 	return out
+
+
+## Như _chicken_items nhưng bỏ món ở ô giống gà này không gắn được (save cũ lỡ gắn Mào cho gà ác đội mũ) –
+## dùng cho chỉ số / bên đấu; món đó vẫn nằm trên gà để tháo về kho.
+static func _usable_items(c: Dictionary) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var b: int = int(c.get("breed", 0))
+	for id in _chicken_items(c):
+		if Breeds.can_equip_slot(b, Items.slot_of(id)):
+			out.append(id)
+	return out
+
+
+## Câu báo khi giống gà không gắn được ô slot.
+static func slot_blocked_text(p_breed: int, slot: StringName) -> String:
+	if slot == &"comb" and p_breed == Breeds.GA_AC:
+		return "Gà ác đội mũ cao bồi, không gắn mào được."
+	return "%s không gắn được đồ ô %s." % [Breeds.display_name(p_breed), String(Items.SLOT_NAMES.get(slot, "?"))]
 
 
 ## Gộp cờ hành vi: số có hậu tố _mult nhân dồn, số khác cộng dồn, bool OR, kiểu khác ghi đè.
@@ -635,7 +668,10 @@ static func chicken_side(index: int) -> Dictionary:
 		return {}
 	var c: Dictionary = chickens[index]
 	var gear: Dictionary = (c["gear"] as Dictionary).duplicate()
-	var ids: Array[StringName] = _chicken_items(c)
+	for slot in gear.keys():
+		if not Breeds.can_equip_slot(int(c["breed"]), StringName(slot)):
+			gear[slot] = &""            # save cũ: Mào trên gà ác đội mũ → bỏ qua trong trận
+	var ids: Array[StringName] = _usable_items(c)
 	var muts: Array[StringName] = []
 	for m in c["mutations"]:
 		muts.append(StringName(m))
@@ -700,9 +736,10 @@ static func _raw_items(raw: Dictionary) -> Array[StringName]:
 	if weapon != &"":
 		ids.append(weapon)
 	var gear: Dictionary = raw.get("gear", {})
+	var b: int = int(raw.get("breed", 0))
 	for slot in Items.GEAR_SLOTS:
 		var id: StringName = StringName(gear.get(slot, &""))
-		if id != &"":
+		if id != &"" and Breeds.can_equip_slot(b, slot):     # gà ác đội mũ: bỏ Mào
 			ids.append(id)
 	if bool(raw.get("mao_sat", false)) and not ids.has(&"mao_sat"):
 		ids.append(&"mao_sat")
@@ -1033,6 +1070,8 @@ static func equip(index: int, slot: StringName, item: StringName) -> bool:
 			_give(current)
 			_set_slot(c, slot, &"")
 		return _ok()
+	if not Breeds.can_equip_slot(int(c.get("breed", 0)), slot):
+		return _fail(slot_blocked_text(int(c.get("breed", 0)), slot))
 	if not Items.has(item):
 		return _fail("Không có món này.")
 	if Items.slot_of(item) != slot:
@@ -1149,7 +1188,7 @@ static func hatch_ready() -> Array:
 	return out
 
 
-## Nở trứng i thành gà Lv1. Giống: theo trứng (Trứng lạ: Đông Tảo với xác suất rare_breed_chance, còn lại nòi/tre);
+## Nở trứng i thành gà Lv1. Giống: theo trứng (Trứng lạ: giống hiếm – Đông Tảo / gà ác – với xác suất rare_breed_chance, còn lại giống thường);
 ## 1 đột biến ngẫu nhiên với xác suất hatch_mutation_chance (Biotech bỏ thêm càng nhiều càng dễ). Bốc thăm bằng
 ## GameState.rng (seed được trong test). Trả về chỉ số gà mới, −1 nếu chưa đủ ngày / chuồng đầy.
 static func hatch(i: int, p_name: String = "") -> int:
@@ -1168,9 +1207,9 @@ static func hatch(i: int, p_name: String = "") -> int:
 	var egg_breed: int = int(info.get("breed", 0))
 	if egg_breed < 0:
 		if rng.randf() < Mutations.rare_breed_chance(extra):
-			egg_breed = Breeds.GA_DONG_TAO
+			egg_breed = Breeds.random_breed(rng, 1.0)
 		else:
-			egg_breed = Breeds.GA_NOI if rng.randf() < 0.5 else Breeds.GA_TRE
+			egg_breed = Breeds.random_breed(rng, 0.0)
 	var rare: bool = StringName(info.get("rarity", &"common")) == &"rare"
 	var mutation: StringName = &""
 	if rng.randf() < Mutations.hatch_mutation_chance(extra, rare):

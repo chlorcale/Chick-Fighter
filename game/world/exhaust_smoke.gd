@@ -1,5 +1,6 @@
 class_name ExhaustSmoke
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Khói ống xả: các cụm khói pixel ở toạ độ thế giới (node top_level nên không đi theo xe).
 

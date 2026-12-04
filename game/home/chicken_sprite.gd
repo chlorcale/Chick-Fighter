@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Con gà nhỏ có hoạt ảnh cho nhà/chuồng/bảng chăm gà. Gốc toạ độ = điểm chạm đất (chân).
 ## Hình: ưu tiên FighterView.make_portrait(side, tag) (kiểm bằng danh sách hàm của script rồi gọi phòng thủ). Hợp đồng
@@ -15,7 +16,21 @@ const KITS: Dictionary = {
 		"foot": Vector2(56, 105), "eat": "L_MoNhanh", "happy": "TAUNT_GayThiUy", "sad": "HIT_Nhe", "walk": "idle"},
 	&"dongtao": {"sheet": "res://game/art/dongtao_sheet.png", "meta": "res://game/art/dongtao.json",
 		"foot": Vector2(57, 105), "eat": "L_HucDau", "happy": "TAUNT_DamNguc", "sad": "HIT_Nhe", "walk": "walk"},
+	# Bộ giống 2026-12 (game/art/fighters/<kit>_*; ô sheet khác nhau – đọc "cell"/"cols" trong json).
+	&"noi": {"sheet": "res://game/art/fighters/noi_sheet.png", "meta": "res://game/art/fighters/noi.json",
+		"foot": Vector2(65, 87), "eat": "L_MoNhanh", "happy": "TAUNT_GayThiUy", "sad": "HIT_Nhe", "walk": "walk"},
+	&"tre_vang": {"sheet": "res://game/art/fighters/tre_vang_sheet.png", "meta": "res://game/art/fighters/tre_vang.json",
+		"foot": Vector2(125, 92), "eat": "L_MoNhanh", "happy": "TAUNT_GayKhoe", "sad": "HIT_Nhe", "walk": "walk"},
+	&"choi": {"sheet": "res://game/art/fighters/choi_sheet.png", "meta": "res://game/art/fighters/choi.json",
+		"foot": Vector2(104, 111), "eat": "L_MoChop", "happy": "TAUNT_ChaoVo", "sad": "HIT_Nhe", "walk": "walk"},
+	&"trui": {"sheet": "res://game/art/fighters/trui_sheet.png", "meta": "res://game/art/fighters/trui.json",
+		"foot": Vector2(51, 126), "eat": "L_TatCanh", "happy": "TAUNT_KhoeCoBap", "sad": "HIT_Nhe", "walk": "walk"},
+	&"tre_trang": {"sheet": "res://game/art/fighters/tre_trang_sheet.png", "meta": "res://game/art/fighters/tre_trang.json",
+		"foot": Vector2(67, 92), "eat": "L_ChuongGio", "happy": "TAUNT_XoeDuoi", "sad": "HIT_Nhe", "walk": "walk"},
+	&"ac": {"sheet": "res://game/art/fighters/ac_sheet.png", "meta": "res://game/art/fighters/ac.json",
+		"foot": Vector2(71, 94), "eat": "L_RutSungNhanh", "happy": "TAUNT_NghiengMu", "sad": "HIT_Nhe", "walk": "walk"},
 }
+## Ô sheet mặc định (rooster/dongtao cũ); bộ giống mới đọc "cell"/"cols" trong json của kit.
 const CELL: Vector2i = Vector2i(128, 112)
 const COLS: int = 12
 ## Chỗ vẽ lớp đồ (toạ độ ô sheet so với chân, gà nhìn sang phải) theo kit.
@@ -24,6 +39,19 @@ const GEAR_ANCHORS: Dictionary = {
 		&"wing": Vector2(-6, -38), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
 	&"dongtao": {&"head": Vector2(21, -64), &"comb": Vector2(20, -71), &"armor": Vector2(6, -38),
 		&"wing": Vector2(-4, -42), &"spur": Vector2(-3, -12), &"weapon": Vector2(8, -6)},
+	# Bộ giống mới: ước từ khung bao idle (đầu = mép phải −9, đỉnh; thân/cánh/cựa theo tỉ lệ chiều cao như rooster).
+	&"noi": {&"head": Vector2(19, -61), &"comb": Vector2(14, -67), &"armor": Vector2(2, -34),
+		&"wing": Vector2(-6, -37), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
+	&"tre_vang": {&"head": Vector2(16, -62), &"comb": Vector2(11, -68), &"armor": Vector2(2, -34),
+		&"wing": Vector2(-6, -38), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
+	&"choi": {&"head": Vector2(10, -60), &"comb": Vector2(5, -66), &"armor": Vector2(2, -33),
+		&"wing": Vector2(-6, -37), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
+	&"trui": {&"head": Vector2(24, -99), &"comb": Vector2(19, -105), &"armor": Vector2(2, -54),
+		&"wing": Vector2(-6, -60), &"spur": Vector2(-1, -15), &"weapon": Vector2(10, -8)},
+	&"tre_trang": {&"head": Vector2(9, -63), &"comb": Vector2(4, -69), &"armor": Vector2(2, -35),
+		&"wing": Vector2(-6, -38), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
+	&"ac": {&"head": Vector2(13, -58), &"comb": Vector2(8, -64), &"armor": Vector2(2, -32),
+		&"wing": Vector2(-6, -35), &"spur": Vector2(-1, -9), &"weapon": Vector2(10, -6)},
 }
 
 static var _meta_cache: Dictionary = {}
@@ -63,8 +91,8 @@ func setup(p_side: Dictionary, p_scale: float = 0.3) -> void:
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_kit = &"dongtao" if int(side.get("breed", 0)) == 2 else &"rooster"
-	_breed_scale = 0.86 if int(side.get("breed", 0)) == 1 else 1.0   # gà tre nhỏ con hơn
+	_kit = kit_for(side)
+	_breed_scale = 0.86 if _kit == &"rooster" and int(side.get("breed", 0)) == 1 else 1.0   # gà tre (hình cũ) nhỏ con hơn
 	_home_x = position.x
 	_wander_target = _home_x
 	_t = randf() * 3.0
@@ -84,6 +112,18 @@ func _ready() -> void:
 				_sprite.material = mat
 		add_child(_sprite)
 	_apply_frame()
+
+
+## Kit hình của một bên đấu: đúng kit trận (Moves.kit_for_side – cùng kit với FighterView.Portrait) nếu có trong KITS,
+## không thì rooster (dự phòng cũ).
+static func kit_for(p_side: Dictionary) -> StringName:
+	var k: StringName = Moves.kit_for_side(p_side)
+	return k if KITS.has(k) else &"rooster"
+
+
+func _cell() -> Vector2i:
+	var c: Array = _meta(_kit).get("cell", [CELL.x, CELL.y])
+	return Vector2i(int(c[0]), int(c[1]))
 
 
 static func _check_api() -> void:
@@ -127,7 +167,7 @@ func _try_portrait() -> void:
 		sprite.texture = tex
 		sprite.centered = false
 		var size: Vector2 = tex.get_size()
-		sprite.offset = -KITS[_kit]["foot"] if Vector2i(size) == CELL else Vector2(-size.x * 0.5, -size.y)
+		sprite.offset = -KITS[_kit]["foot"] if Vector2i(size) == _cell() else Vector2(-size.x * 0.5, -size.y)
 		sprite.scale = Vector2.ONE * px_scale
 		add_child(sprite)
 		used_portrait_api = true
@@ -231,7 +271,9 @@ func _apply_frame() -> void:
 	if _sprite != null:
 		var frame: int = _frame_at(_tag, _t, _once == "")
 		var index: int = frame - 1
-		_sprite.region_rect = Rect2((index % COLS) * CELL.x, (index / COLS) * CELL.y, CELL.x, CELL.y)
+		var cell: Vector2i = _cell()
+		var cols: int = int(_meta(_kit).get("cols", COLS))
+		_sprite.region_rect = Rect2((index % cols) * cell.x, (index / cols) * cell.y, cell.x, cell.y)
 		_sprite.scale = Vector2(s * float(facing), s)
 	elif _portrait != null:
 		if _tag != _portrait_tag and _portrait.has_method("set_tag"):

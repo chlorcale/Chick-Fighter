@@ -1,4 +1,5 @@
 extends "res://game/home/home_panel.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Bàn học: coi cả đàn gà một lượt (bảng tổng – chọn một con để mở bảng chăm gà), đổi Technology → Biotech,
 ## sổ tay ghi thói quen đối thủ (từ dữ liệu OPPONENTS: aggr / jumpy / block + câu chào).
@@ -119,8 +120,8 @@ static func habit_text(o: Dictionary) -> String:
 	parts.append("Hung hăng, xông vào liên tục" if aggr >= 0.6 else ("Vừa công vừa thủ" if aggr >= 0.35 else "Thủ thế, chờ sơ hở"))
 	if jumpy >= 0.3:
 		parts.append("hay nhảy đá từ trên xuống – đứng thẳng giữ lùi mà đỡ")
-	elif int(o.get("breed", 0)) == 2:
-		parts.append("Đông Tảo hổng nhảy được, lì đòn – đánh dồn cho vỡ thủ")
+	elif GameState.Opponents.breed_tip(int(o.get("breed", 0))) != "":
+		parts.append(GameState.Opponents.breed_tip(int(o.get("breed", 0))))
 	if block >= 0.35:
 		parts.append("đỡ đòn giỏi – đánh liên tục, đổi tầng cao thấp")
 	var weapon: StringName = StringName(o.get("weapon", &""))

@@ -1,5 +1,6 @@
 class_name BattleHud
 extends CanvasLayer
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## HUD trận đấu. Chỉ quan sát BattleDirector, không giữ dữ liệu gameplay.
 ## Màu (GDD 10.3 / baseline): HP đỏ, Block Gauge xanh dương, Special cam (5 vạch), Card vàng.
@@ -381,8 +382,8 @@ func _art_point(i: int, p: Vector2) -> Vector2:
 
 
 ## Đặt phép biến đổi vẽ theo pixel thiết kế tại p (P2 lật ngang). Nhớ _reset_xf() sau khi vẽ.
-func _art_xf(i: int, p: Vector2, offset: Vector2 = Vector2.ZERO) -> void:
-	_canvas.draw_set_transform(_art_point(i, p) + offset, 0.0, Vector2(-PX if i == 1 else PX, PX))
+func _art_xf(i: int, p: Vector2, ofs: Vector2 = Vector2.ZERO) -> void:
+	_canvas.draw_set_transform(_art_point(i, p) + ofs, 0.0, Vector2(-PX if i == 1 else PX, PX))
 
 
 func _reset_xf() -> void:
@@ -1030,9 +1031,9 @@ func _banner_base(k: int) -> Vector2:
 func _update_banner(paused: bool) -> void:
 	if _ban_root == null:
 		return
-	var show: bool = not _announce.is_empty() and not paused
-	_ban_root.visible = show
-	if not show:
+	var shown: bool = not _announce.is_empty() and not paused
+	_ban_root.visible = shown
+	if not shown:
 		return
 	var t: float = float(_announce["t"])
 	var life: float = float(_announce["life"])
@@ -1146,24 +1147,24 @@ func _banner_star(ci: Node2D, file: String, t: float, tw: float, k: int, spin: b
 ## Hai vòng sóng xung kích toả ra lúc chữ đập xuống.
 func _banner_rings(ci: Node2D, t: float, color: Color) -> void:
 	for r in range(2):
-		var tr: float = t - 0.1 - float(r) * 0.08
-		if tr <= 0.0 or tr >= 0.45:
+		var t_ring: float = t - 0.1 - float(r) * 0.08
+		if t_ring <= 0.0 or t_ring >= 0.45:
 			continue
-		var e: float = _ease_out(tr / 0.45)
-		var c := Color(color, 0.85 * (1.0 - tr / 0.45))
+		var e: float = _ease_out(t_ring / 0.45)
+		var c := Color(color, 0.85 * (1.0 - t_ring / 0.45))
 		ci.draw_arc(Vector2.ZERO, lerpf(60.0, 560.0, e), 0.0, TAU, 64, c, lerpf(14.0, 2.0, e))
 
 
 ## Tia tốc độ toả tròn (mảnh, nhọn) ngay sau va chạm.
 func _banner_speed_lines(ci: Node2D, t: float, span: float, color: Color) -> void:
-	var tr: float = t - 0.08
-	if tr <= 0.0 or tr >= span:
+	var t_ring: float = t - 0.08
+	if t_ring <= 0.0 or t_ring >= span:
 		return
-	var a: float = 1.0 - tr / span
+	var a: float = 1.0 - t_ring / span
 	for j in range(20):
 		var ang: float = float(j) / 20.0 * TAU + fposmod(float(j) * 0.37, 0.2)
 		var dir := Vector2(cos(ang) * 1.7, sin(ang))
-		var r0: float = 120.0 + 260.0 * _ease_out(tr / span) + fposmod(float(j) * 53.0, 50.0)
+		var r0: float = 120.0 + 260.0 * _ease_out(t_ring / span) + fposmod(float(j) * 53.0, 50.0)
 		var r1: float = r0 + 90.0 + fposmod(float(j) * 29.0, 80.0)
 		var side := Vector2(-dir.y, dir.x).normalized() * 3.0
 		ci.draw_colored_polygon(PackedVector2Array([dir * r0, dir * r1 + side, dir * r1 - side]), Color(color, 0.5 * a))

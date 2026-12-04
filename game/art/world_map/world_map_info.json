@@ -18,6 +18,36 @@
     2552
    ]
   },
+  "market_produce": {
+   "pos": [
+    2454,
+    1464
+   ]
+  },
+  "market_seeds": {
+   "pos": [
+    2485,
+    1622
+   ]
+  },
+  "market_gear": {
+   "pos": [
+    2868,
+    1782
+   ]
+  },
+  "market_chicken": {
+   "pos": [
+    3035,
+    1567
+   ]
+  },
+  "market_eggs": {
+   "pos": [
+    3112,
+    1725
+   ]
+  },
   "thpt": {
    "pos": [
     4540,
@@ -153,21 +183,29 @@
    4130,
    2552
   ],
+  "market_produce": [
+   2454,
+   1464
+  ],
+  "market_seeds": [
+   2485,
+   1622
+  ],
+  "market_gear": [
+   2868,
+   1782
+  ],
   "market_chicken": [
-   3166,
-   1628
+   3035,
+   1567
   ],
   "market_eggs": [
-   3120,
-   1720
+   3112,
+   1725
   ],
   "market_food": [
    3186,
    1766
-  ],
-  "market_gear": [
-   2980,
-   1610
   ],
   "sign_village": [
    1300,
@@ -231,28 +269,64 @@
   ]
  },
  "stalls": {
-  "market_chicken": {
+  "market_produce": {
    "pos": [
-    3166,
-    1628
+    2454,
+    1464
    ],
    "rect": [
-    3138,
-    1566,
-    56,
-    50
+    2371,
+    1349,
+    171,
+    105
+   ]
+  },
+  "market_seeds": {
+   "pos": [
+    2485,
+    1622
+   ],
+   "rect": [
+    2452,
+    1508,
+    70,
+    104
+   ]
+  },
+  "market_gear": {
+   "pos": [
+    2868,
+    1782
+   ],
+   "rect": [
+    2824,
+    1666,
+    81,
+    106
+   ]
+  },
+  "market_chicken": {
+   "pos": [
+    3035,
+    1567
+   ],
+   "rect": [
+    2960,
+    1446,
+    171,
+    111
    ]
   },
   "market_eggs": {
    "pos": [
-    3120,
-    1720
+    3112,
+    1725
    ],
    "rect": [
-    3092,
-    1658,
-    56,
-    50
+    3044,
+    1609,
+    124,
+    106
    ]
   },
   "market_food": {
@@ -263,18 +337,6 @@
    "rect": [
     3158,
     1704,
-    56,
-    50
-   ]
-  },
-  "market_gear": {
-   "pos": [
-    2980,
-    1610
-   ],
-   "rect": [
-    2952,
-    1548,
     56,
     50
    ]
@@ -391,6 +453,109 @@
    "stand": [
     4130,
     2552
+   ]
+  }
+ },
+ "meme_carts": {
+  "market_produce": {
+   "node": "X_xe_meme_market_produce",
+   "variant": "full",
+   "box": [
+    2371,
+    1349,
+    2542,
+    1454
+   ],
+   "door": [
+    2454,
+    1464
+   ],
+   "head": [
+    2454,
+    1352
+   ],
+   "hidden_npcs": []
+  },
+  "market_seeds": {
+   "node": "X_xe_meme_market_seeds",
+   "variant": "core",
+   "box": [
+    2452,
+    1508,
+    2522,
+    1612
+   ],
+   "door": [
+    2485,
+    1622
+   ],
+   "head": [
+    2485,
+    1510
+   ],
+   "hidden_npcs": []
+  },
+  "market_gear": {
+   "node": "X_xe_meme_market_gear",
+   "variant": "core",
+   "box": [
+    2824,
+    1666,
+    2905,
+    1772
+   ],
+   "door": [
+    2868,
+    1782
+   ],
+   "head": [
+    2868,
+    1670
+   ],
+   "hidden_npcs": [
+    "N_npc_khach_mua_kho_ga"
+   ]
+  },
+  "market_chicken": {
+   "node": "X_xe_meme_market_chicken",
+   "variant": "full",
+   "box": [
+    2960,
+    1446,
+    3131,
+    1557
+   ],
+   "door": [
+    3035,
+    1567
+   ],
+   "head": [
+    3035,
+    1453
+   ],
+   "hidden_npcs": [
+    "N_npc_ban_banh_mi"
+   ]
+  },
+  "market_eggs": {
+   "node": "X_xe_meme_market_eggs",
+   "variant": "core",
+   "box": [
+    3044,
+    1609,
+    3168,
+    1715
+   ],
+   "door": [
+    3112,
+    1725
+   ],
+   "head": [
+    3112,
+    1613
+   ],
+   "hidden_npcs": [
+    "N_npc_di_cho_17"
    ]
   }
  },

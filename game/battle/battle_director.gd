@@ -1,5 +1,6 @@
 class_name BattleDirector
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Một trận đấu chiến kê 1-vs-1 trên đấu trường Ao Làng.
 ##
@@ -37,6 +38,7 @@ const GUARD_AFTER_BREAK: float = 50.0
 const CHIP_DAMAGE: int = 1
 const CRIT_MULTIPLIER: float = 1.5
 const TAUNT_GAIN_RATIO: float = 0.25
+const TAUNT_PAIR_TICKS: int = 4
 const JUGGLE_LIMIT: int = 4
 const WAKE_TICKS: int = 41          # DUNG_Day 690 ms
 const WAKE_INVULN_TICKS: int = 35   # bất tử f1–f7
@@ -62,6 +64,8 @@ const AIR_JUMP_SPEED: float = 540.0
 const AIR_DASH_PX: float = 110.0
 const AIR_DASH_TICKS: int = 14
 const DOUBLE_TAP_TICKS: int = 12
+## Nản chí (sát thương tinh thần): ATK ×0,85, nạp nộ ×0,5 trong thời gian hiệu lực.
+const SHAKEN_ATK_MULT: float = 0.85
 const SKIP_MASK: int = (1 << InputBits.LIGHT) | (1 << InputBits.HEAVY) | (1 << InputBits.SPECIAL) | (1 << InputBits.ACTION_H)
 
 const MOVE_MASK: int = (1 << InputBits.MOVE_LEFT) | (1 << InputBits.MOVE_RIGHT) \
@@ -72,6 +76,7 @@ const BTN_L: int = InputBits.LIGHT     # J
 const BTN_M: int = InputBits.HEAVY     # K
 const BTN_H: int = InputBits.SPECIAL   # L
 const BTN_S: int = InputBits.ACTION_H  # H
+const BUTTON_MASK: int = (1 << BTN_L) | (1 << BTN_M) | (1 << BTN_H) | (1 << BTN_S)
 
 const PLAYER_ACTIONS: Dictionary = {
 	InputBits.MOVE_LEFT: [&"p1_left", KEY_A],
@@ -125,8 +130,10 @@ class Fighter:
 	var pending_pressed: int = 0
 	var tick_pressed: int = 0
 	var held: int = 0
+	var press_t: Dictionary = {} # nút → _sim_tick lần bấm gần nhất (khiêu khích phải bấm hai nút gần như cùng lúc)
 	var dir_hist: Array = []
 	var last_dir: int = 5
+	var press_dir: int = -1 # hướng giữ lúc bấm nút (kể cả trong hitstop) – lệnh đọc hướng này, không phải hướng lúc hết hitstop
 	var serial: int = 0
 	var mash: int = 0
 	# Thân
@@ -172,6 +179,12 @@ class Fighter:
 	var tap_tick: Array[int] = [-100, -100] # tick bấm trái / phải gần nhất (lướt trên không)
 	var gust_out: bool = false    # Quạt lông: đã có luồng gió trên sân
 	var air_ticks: int = 0        # số tick liên tục trên không (nhảy lần hai chỉ sau khi đã rời đất ≥ 6 tick)
+	# Trạng thái kéo dài (bộ gà 2026-12): bỏng (Gà chọi, Phun Lửa), nản chí (sát thương tinh thần – Gà trụi lông),
+	# đứng hình (Ngưng Đọng Thời Gian – Gà ác: react "stop").
+	var burn_t: int = 0
+	var burn_every: int = 60
+	var burn_dmg: int = 1
+	var shaken_t: int = 0
 
 	func flag(key: String, default: Variant = 1.0) -> Variant:
 		return fl.get(key, default)
@@ -234,9 +247,18 @@ class Projectile:
 	var cooldown: int = 0
 	var t: int = 0
 	var node: Node2D
-	var kind: StringName = &"feather" # &"feather" (Phun Lông) | &"gust" (luồng gió Quạt lông)
+	var kind: StringName = &"feather" # &"feather" (Phun Lông) | &"gust" (luồng gió Quạt lông) | kind của spec
+	## Đạn kiểu dữ liệu (khóa "proj" của đòn trong bảng chiêu kit) – rỗng = đạn cũ (lông / gió).
+	var spec: Dictionary = {}
+	var vel: Vector2 = Vector2.ZERO
+	var kit: StringName = &""
+	var life: int = 0
+	var src_cat: String = "" # nhóm (L/M/H/SP/SUPER) của đòn bắn ra viên đạn – để đếm "trúng bằng K" khi K là bắn súng
 
 	func box() -> Rect2:
+		if not spec.is_empty():
+			var h: Vector2 = spec.get("half", Vector2(24, 18))
+			return Rect2(pos - h, h * 2.0)
 		if kind == &"gust":
 			var half: Vector2 = Moves.GUST["half"]
 			return Rect2(pos - half, half * 2.0)
@@ -258,9 +280,92 @@ class GustView:
 				Color(0.85, 0.97, 1.0, (0.85 - 0.22 * float(k)) * fade), 3.0 - 0.6 * float(k))
 		for k in range(4):
 			var y: float = -30.0 + 20.0 * float(k)
-			var len: float = 34.0 + 10.0 * float((k + t / 3) % 3)
-			draw_line(Vector2(-float(dir) * 10.0, y), Vector2(-float(dir) * (10.0 + len), y),
+			var seg_len: float = 34.0 + 10.0 * float((k + t / 3) % 3)
+			draw_line(Vector2(-float(dir) * 10.0, y), Vector2(-float(dir) * (10.0 + seg_len), y),
 				Color(1, 1, 1, 0.55 * fade), 2.0)
+
+
+## Hình đạn vẽ bằng code (đạn kiểu dữ liệu không có tag hoạt ảnh trong sheet): súng, trứng bom, lửa, nước, gió,
+## sỏi, nốt nhạc, lông, gà con, thòng lọng, thuốc nổ. Chỉ trình diễn.
+class ProjView:
+	extends Node2D
+	var draw_kind: StringName = &"bullet"
+	var dir: int = 1
+	var t: int = 0
+	var vel: Vector2 = Vector2.ZERO
+	var tint: Color = Color(1, 0.9, 0.5)
+
+	func _draw() -> void:
+		var d: float = float(dir)
+		match draw_kind:
+			&"bullet":
+				draw_line(Vector2(-46.0 * d, 0), Vector2(0, 0), Color(1.0, 0.85, 0.4, 0.35), 6.0)
+				draw_line(Vector2(-30.0 * d, 0), Vector2(0, 0), Color(1.0, 0.95, 0.7, 0.9), 3.0)
+				draw_circle(Vector2(4.0 * d, 0), 4.0, Color(1.0, 0.95, 0.75))
+				draw_circle(Vector2(4.0 * d, 0), 7.0, Color(1.0, 0.7, 0.25, 0.35))
+			&"egg":
+				var a: float = float(t) * 0.3 * d
+				var pts := PackedVector2Array()
+				for i in range(16):
+					var ang: float = TAU * float(i) / 16.0
+					var r := Vector2(cos(ang) * 11.0, sin(ang) * (14.0 if sin(ang) < 0.0 else 12.0))
+					pts.append(r.rotated(a))
+				draw_colored_polygon(pts, Color(0.98, 0.95, 0.86))
+				draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.35, 0.3, 0.25), 2.0)
+				draw_line(Vector2(0, -13).rotated(a), Vector2(4, -22).rotated(a), Color(0.3, 0.25, 0.2), 2.0)
+				if t % 6 < 3:
+					draw_circle(Vector2(4, -23).rotated(a), 3.5, Color(1.0, 0.8, 0.2))
+			&"fire":
+				for i in range(5):
+					var k: float = float(i) / 4.0
+					var c := Color(1.0, 0.9 - 0.6 * k, 0.3 - 0.3 * k, 0.85 - 0.5 * k)
+					draw_circle(Vector2(-d * 12.0 * float(i), sin(float(t + i * 3) * 0.7) * 4.0), 15.0 - 2.5 * float(i), c)
+			&"water":
+				draw_circle(Vector2.ZERO, 16.0, Color(0.35, 0.7, 1.0, 0.55))
+				draw_circle(Vector2(-4.0 * d, -5), 9.0, Color(0.75, 0.92, 1.0, 0.8))
+				draw_arc(Vector2.ZERO, 18.0, float(t) * 0.3, float(t) * 0.3 + 3.5, 12, Color(0.9, 0.98, 1.0, 0.8), 2.0)
+				for i in range(3):
+					draw_circle(Vector2(-d * (20.0 + 9.0 * float(i)), sin(float(t + i * 5)) * 6.0), 3.0, Color(0.6, 0.85, 1.0, 0.7))
+			&"wind":
+				for k in range(3):
+					var r: float = 12.0 + 8.0 * float(k)
+					var spin: float = float(t) * 0.35 * d + float(k) * 1.7
+					draw_arc(Vector2(-d * 6.0 * float(k), 0), r, spin, spin + 3.6, 14, Color(0.85, 0.97, 1.0, 0.85 - 0.22 * float(k)), 3.0)
+			&"note":
+				for k in range(3):
+					var r: float = 10.0 + 9.0 * float(k) + float(t % 8)
+					draw_arc(Vector2(-d * 8.0, 0), r, -0.9 if d > 0 else PI - 0.9, 0.9 if d > 0 else PI + 0.9, 10,
+						Color(1.0, 0.95, 0.55, 0.9 - 0.25 * float(k)), 3.0)
+				draw_circle(Vector2(2, 6), 4.0, Color(0.2, 0.15, 0.1))
+				draw_line(Vector2(6, 6), Vector2(6, -12), Color(0.2, 0.15, 0.1), 2.0)
+			&"pebble":
+				draw_circle(Vector2.ZERO, 7.0, Color(0.45, 0.4, 0.35))
+				draw_circle(Vector2(-2, -2), 3.0, Color(0.7, 0.66, 0.58))
+				draw_line(Vector2(-d * 20.0, 0), Vector2(-d * 8.0, 0), Color(1, 1, 1, 0.4), 2.0)
+			&"feather":
+				for i in range(3):
+					var o := Vector2(-d * 14.0 * float(i), (float(i) - 1.0) * 9.0)
+					draw_line(o + Vector2(-d * 12.0, 0), o + Vector2(d * 10.0, 0), Color(0.95, 0.93, 0.85), 4.0)
+					draw_line(o + Vector2(-d * 14.0, 0), o + Vector2(d * 12.0, 0), Color(0.4, 0.3, 0.2), 1.0)
+			&"chick":
+				for i in range(3):
+					var hop: float = absf(sin(float(t) * 0.45 + float(i) * 1.3)) * 10.0
+					var c := Vector2(-d * 22.0 * float(i), -hop + 6.0 * float(i % 2))
+					draw_circle(c, 9.0, Color(1.0, 0.88, 0.3))
+					draw_circle(c + Vector2(d * 6.0, -6.0), 6.0, Color(1.0, 0.9, 0.35))
+					draw_circle(c + Vector2(d * 8.0, -7.0), 1.6, Color(0.1, 0.1, 0.1))
+					draw_colored_polygon(PackedVector2Array([c + Vector2(d * 11.0, -6.0), c + Vector2(d * 16.0, -4.5),
+						c + Vector2(d * 11.0, -3.0)]), Color(1.0, 0.55, 0.1))
+			&"lasso":
+				draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 20, Color(0.75, 0.55, 0.3), 3.0)
+				draw_line(Vector2(-d * 20.0, 0), Vector2(-d * 160.0, 10), Color(0.7, 0.5, 0.28), 2.5)
+			&"dynamite":
+				draw_rect(Rect2(-10, -4, 20, 8), Color(0.85, 0.15, 0.12))
+				draw_line(Vector2(10.0 * d, 0), Vector2(16.0 * d, -6), Color(0.3, 0.25, 0.2), 1.5)
+				if t % 4 < 2:
+					draw_circle(Vector2(17.0 * d, -7), 3.5, Color(1.0, 0.85, 0.3))
+			_:
+				draw_circle(Vector2.ZERO, 10.0, tint)
 
 
 var phase: int = Phase.INTRO
@@ -325,6 +430,8 @@ var _instance_counter: int = 0
 var _cam_zoom: float = 1.4
 var _cam_pos: Vector2 = Vector2(500, -150)
 var _stage: Node2D
+## Lớp vẽ tia laze/luồng sáng của các đòn có khóa "beam" (trên thân gà).
+var _beam_layer: Node2D
 
 
 ## config: {player: side, opponent: side, mode: "tutorial"|"friendly"|"normal", title: String, seed: int}
@@ -371,7 +478,16 @@ static func build_flags(side: Dictionary) -> Dictionary:
 			MovementConfig.Breed.GA_TRE:
 				out["dash_recovery_mult"] = float(out.get("dash_recovery_mult", 1.0)) * LANH_LE_DASH_MULT # Lanh Lẹ
 			MovementConfig.Breed.GA_DONG_TAO:
-				out["light_kb_immune"] = true # Gồng: không bị Light đẩy lùi
+				out["light_kb_immune"] = true # Lì Đòn: không bị Light đẩy lùi, choáng ngắn, giảm sát thương
+				out["hitstun_taken_mult"] = float(out.get("hitstun_taken_mult", 1.0)) * 0.75
+				out["dmg_taken_mult"] = float(out.get("dmg_taken_mult", 1.0)) * 0.9
+			MovementConfig.Breed.GA_CHOI:
+				out["burn_heavy"] = true # Hỏa Cước: đòn Mạnh/Đặc biệt đốt cháy
+			MovementConfig.Breed.GA_TRUI_LONG:
+				out["mat_day"] = true # Mặt Dày: sát thương tinh thần ×1,5
+			MovementConfig.Breed.GA_TRE_TRANG:
+				out["block_drain_mult"] = float(out.get("block_drain_mult", 1.0)) * 0.7 # Khiên Nước
+				out["dash_recovery_mult"] = float(out.get("dash_recovery_mult", 1.0)) * LANH_LE_DASH_MULT
 		return out
 	if bool(side.get("dao_chan", false)):
 		out["light_combo_extra"] = 1
@@ -393,6 +509,11 @@ func _ready() -> void:
 	_stage = Node2D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
+	_beam_layer = Node2D.new()
+	_beam_layer.name = "Beams"
+	_beam_layer.z_index = 4
+	_beam_layer.draw.connect(_draw_beams)
+	_stage.add_child(_beam_layer)
 	fx = BattleFx.new()
 	add_child(fx)
 	sfx = Sfx.new()
@@ -424,7 +545,7 @@ func _ready() -> void:
 		view.colors = side.get("colors", {})
 		view.hue = float(side.get("hue", 0.0))
 		view.saturation = float(side.get("sat", 1.0))
-		view.body_scale = 0.9 if int(side["breed"]) == MovementConfig.Breed.GA_TRE else 1.0
+		view.body_scale = float(kdef.get("body_scale", 1.0))
 		view.gear = FighterView.gear_items(side)
 		view.fx_parent = _stage
 		view.facing = 1 if i == 0 else -1
@@ -518,11 +639,13 @@ func _setup_mode() -> void:
 	match mode:
 		&"tutorial":
 			fighters[1].ai.script_mode = EnemyAI.Mode.PASSIVE
+			var jn: String = _tut_move_name(fighters[0], BTN_L, "Mổ Nhanh")
+			var kn: String = _tut_move_name(fighters[0], BTN_M, "Tát Cánh")
 			objectives = [
-				{"text": "Đánh trúng 3 lần bằng J (Mổ Nhanh)", "goal": 3, "value": 0},
-				{"text": "Đánh trúng 1 lần bằng K (Tát Cánh)", "goal": 1, "value": 0},
+				{"text": "Đánh trúng 3 lần bằng J (%s)" % jn, "goal": 3, "value": 0},
+				{"text": "Đánh trúng 1 lần bằng K (%s)" % kn, "goal": 1, "value": 0},
 			]
-			hud.hint = "Áp sát rồi nhấn J để mổ nhanh, K để tát cánh."
+			hud.hint = "Áp sát rồi nhấn J: %s, K: %s." % [jn.to_lower(), kn.to_lower()]
 		&"friendly":
 			objectives = [{"text": "Dùng ít nhất 1 thẻ (U/I chọn, O tung)", "goal": 1, "value": 0}]
 		&"police":
@@ -544,6 +667,11 @@ func _physics_process(_delta: float) -> void:
 		var frame: InputFrame = f.source.sample(physics_frame)
 		if frame != null:
 			f.held = frame.held
+			if phase == Phase.FIGHT and not runs_sim:
+				# Hitstop/dừng hình: vẫn ghi hướng để lệnh vẽ tay (↓↘→) làm trong lúc khựng không bị mất.
+				_record_direction(f)
+			if (frame.pressed & BUTTON_MASK) != 0 and (f.pending_pressed & BUTTON_MASK) == 0:
+				f.press_dir = _direction_number(f)
 			f.pending_pressed |= frame.pressed
 
 	match phase:
@@ -573,6 +701,7 @@ func _physics_process(_delta: float) -> void:
 		f.view.shake_ticks = _hitstop if f.react in [&"nhe", &"nang", &"guard"] else 0
 		_update_view(f)
 	_update_projectile_views()
+	_beam_layer.queue_redraw()
 	_update_camera()
 	queue_redraw()
 
@@ -690,6 +819,8 @@ func _sim_step() -> void:
 	for f in fighters:
 		f.tick_pressed = f.pending_pressed
 		f.pending_pressed = 0
+		if (f.tick_pressed & BUTTON_MASK) == 0:
+			f.press_dir = -1
 		f.move_started_now = false
 		f.was_airborne = f.airborne
 		_record_direction(f)
@@ -753,12 +884,15 @@ func _motion(f: Fighter, steps: Array, window: int) -> bool:
 
 
 func _command(f: Fighter, button: int) -> StringName:
-	var number: int = _direction_number(f)
+	var number: int = f.press_dir if f.press_dir >= 0 else _direction_number(f)
 	var down: bool = number <= 3
 	var forward: bool = number == 6 or number == 3 or number == 9
 	var back: bool = number == 4 or number == 1 or number == 7
 	if f.kit == Moves.KIT_DONGTAO:
 		return _command_dongtao(f, button, down, forward, back)
+	var table: Dictionary = Moves.commands(f.kit)
+	if not table.is_empty():
+		return _command_generic(f, table, button, number)
 	match button:
 		BTN_S:
 			if f.airborne:
@@ -813,6 +947,42 @@ func _command_dongtao(f: Fighter, button: int, down: bool, forward: bool, back: 
 	return &""
 
 
+## Lệnh theo dữ liệu (COMMANDS của kit file): {"S"|"H"|"M"|"L": [luật…]}, luật đầu tiên khớp thắng. Khóa của luật:
+##  move (id đòn) · air (true = chỉ khi đang nhảy; mặc định chỉ dưới đất) · motion (các bước hướng như _motion) + window ·
+##  dir: "down" | "back" | "fwd" | "neutral" | "down_back" | "down_fwd" · bars (cần đủ N vạch mới chọn luật này).
+## Luật không điều kiện = mặc định của nút.
+const BTN_NAMES: Dictionary = {BTN_S: "S", BTN_H: "H", BTN_M: "M", BTN_L: "L"}
+
+
+func _command_generic(f: Fighter, table: Dictionary, button: int, number: int) -> StringName:
+	for rule in table.get(BTN_NAMES.get(button, ""), []):
+		if bool(rule.get("air", false)) != f.airborne:
+			continue
+		if rule.has("motion") and not _motion(f, rule["motion"], int(rule.get("window", 20))):
+			continue
+		if rule.has("dir"):
+			var ok: bool = false
+			match String(rule["dir"]):
+				"down":
+					ok = number <= 3
+				"back":
+					ok = number in [4, 1, 7]
+				"fwd":
+					ok = number in [6, 3, 9]
+				"neutral":
+					ok = number == 5 or number == 8
+				"down_back":
+					ok = number == 1
+				"down_fwd":
+					ok = number == 3
+			if not ok:
+				continue
+		if rule.has("bars") and not f.special.can_spend_bars(int(rule["bars"])):
+			continue
+		return StringName(rule["move"])
+	return &""
+
+
 func _read_buttons(f: Fighter) -> void:
 	var pressed: int = f.tick_pressed
 	if f.is_player or f.ai != null:
@@ -822,11 +992,23 @@ func _read_buttons(f: Fighter) -> void:
 				f.loop_req = true
 	# Gáy Thị Uy: S + H cùng lúc.
 	var s_now: bool = (pressed & (1 << BTN_S)) != 0
-	var h_now: bool = (pressed & (1 << BTN_H)) != 0
-	var s_held: bool = (f.held & (1 << BTN_S)) != 0
-	var h_held: bool = (f.held & (1 << BTN_H)) != 0
-	if (s_now and (h_now or h_held)) or (h_now and s_held):
-		_buffer(f, StringName(f.kdef["taunt"]))
+	for button in [BTN_S, BTN_H, BTN_M, BTN_L]:
+		if (pressed & (1 << button)) != 0:
+			f.press_t[button] = _sim_tick
+	# Hai nút phải được BẤM trong vòng TAUNT_PAIR_TICKS (không tính nút đang giữ từ đòn trước – tránh S lúc còn giữ J/K
+	# sau cancel biến đặc chiêu thành khiêu khích).
+	var s_recent: bool = (f.held & (1 << BTN_S)) != 0 and _sim_tick - int(f.press_t.get(BTN_S, -999)) <= TAUNT_PAIR_TICKS
+	var taunt_cmd: StringName = &""
+	var taunts: Dictionary = f.kdef.get("taunts", {"H": f.kdef["taunt"]})
+	for key in taunts.keys():
+		var b: int = {"H": BTN_H, "M": BTN_M, "L": BTN_L}.get(String(key), BTN_H)
+		var b_now: bool = (pressed & (1 << b)) != 0
+		var b_recent: bool = (f.held & (1 << b)) != 0 and _sim_tick - int(f.press_t.get(b, -999)) <= TAUNT_PAIR_TICKS
+		if (s_now and (b_now or b_recent)) or (b_now and s_recent):
+			taunt_cmd = StringName(taunts[key])
+			break
+	if taunt_cmd != &"":
+		_buffer(f, taunt_cmd)
 	elif not (f.in_rush_loop() and s_now):
 		for button in [BTN_S, BTN_H, BTN_M, BTN_L]:
 			if (pressed & (1 << button)) != 0:
@@ -884,9 +1066,13 @@ func _try_start_move(f: Fighter) -> void:
 		if next_cat == "L" and f.chain >= light_limit:
 			return
 		# Chuỗi J J: đòn L thứ hai thành Đá Nhẹ (Combo 1 trong bảng chiêu).
-		if next_id == &"mo_nhanh" and f.move["id"] == &"mo_nhanh" and f.chain == 1:
+		if next_id == &"mo_nhanh" and f.move["id"] == &"mo_nhanh" and f.chain == 1 and f.kit == Moves.KIT_ROOSTER:
 			next_id = &"da_nhe"
 			next = _move_for(f, next_id)
+		elif next_id == f.move["id"] and f.move.has("chain_next") and f.chain == 1:
+			next_id = StringName(f.move["chain_next"])
+			next = _move_for(f, next_id)
+			next_cat = String(next["cat"])
 	elif f.airborne:
 		if not next.has("air") or f.air_used:
 			return
@@ -899,7 +1085,11 @@ func _try_start_move(f: Fighter) -> void:
 		if f.is_player:
 			hud.popup(f.index, "Chưa đủ thanh nộ (%d vạch)" % cost, Color(0.85, 0.85, 0.85))
 		return
-	if next_id == &"phun_long" and _has_projectile(f.index):
+	if next_id == &"phun_long" and not next.has("proj") and _has_projectile(f.index):
+		f.buffer_cmd = &""
+		return
+	if next.has("proj") and bool(next["proj"][0].get("solo", true)) \
+			and _has_projectile(f.index, StringName(next["proj"][0].get("kind", "shot"))):
 		f.buffer_cmd = &""
 		return
 	if cost > 0:
@@ -944,7 +1134,7 @@ func _start_move(f: Fighter, move: Dictionary) -> void:
 	match String(move["cat"]):
 		"SP":
 			f.track["specials"] = int(f.track["specials"]) + 1
-			if move["id"] == &"mo_lien_hoan":
+			if move.has("loop"):
 				f.track["rush"] = int(f.track["rush"]) + 1
 				f.mash = 0
 			if move.has("freeze_text"):
@@ -1029,7 +1219,7 @@ func _step_movement(f: Fighter) -> void:
 ## (bấm đúp trái/phải) bằng kênh đẩy ngang (apply_knockback). Chỉ kit nhảy được (Đông Tảo không có tác dụng).
 func _air_mobility(f: Fighter) -> void:
 	var pressed: int = f.tick_pressed
-	var jumps: bool = bool(f.fl.get("double_jump", false))
+	var jumps: bool = bool(f.fl.get("double_jump", false)) or int(f.kdef.get("air_jumps", 0)) > 0
 	var dashes: bool = bool(f.fl.get("air_dash", false))
 	if (not jumps and not dashes) or not bool(f.kdef["can_jump"]):
 		return
@@ -1107,6 +1297,12 @@ func _advance_move(f: Fighter, o: Fighter) -> void:
 			if _sim_tick % 3 == 0:
 				f.view.spawn_afterimage(Color(1.0, 0.55, 0.3), 0.22)
 				fx.dust(Vector2(f.x(), 0), 3, -float(f.facing()))
+	# Trượt theo frame (lướt, lùi né moonwalk, phi cước): [[từ, đến, px/tick], …], px âm = lùi.
+	for seg in f.move.get("slide", []):
+		if f.mf >= int(seg[0]) and f.mf <= int(seg[1]):
+			f.body.global_position.x = clampf(f.x() + float(seg[2]) * float(f.facing()), STAGE_MIN, STAGE_MAX)
+			if _sim_tick % 4 == 0 and absf(float(seg[2])) >= 4.0:
+				f.view.spawn_afterimage(f.kdef.get("aura_color", Color(0.8, 0.9, 1.0)), 0.2)
 	var frame_ticks: int = int(ticks[f.mf])
 	# Phản Đòn hụt: hồi lâu ở frame cuối.
 	if f.move.has("counter") and not f.countered and f.mf == ticks.size() - 1:
@@ -1119,6 +1315,18 @@ func _advance_move(f: Fighter, o: Fighter) -> void:
 					and not _near_wall(f):
 				f.run_loops += 1
 				f.mf = int(run_def["frames"][0])
+				return
+		# Giữ nút để kéo dài (laze, phun lửa, lốc xoáy): [từ, đến, số vòng tối đa]. AI kéo thêm một vòng.
+		if f.move.has("hold") and f.mf == int(f.move["hold"][1]):
+			var hold: Array = f.move["hold"]
+			var held_btn: bool = (f.held & (1 << BTN_S)) != 0 or (f.ai != null and f.loops == 0)
+			if held_btn and f.loops < int(hold[2]) - 1:
+				f.loops += 1
+				f.mf = int(hold[0])
+				for i in range(f.hit_used.size()):
+					if bool((f.move["hits"][i] as Dictionary).get("loop", false)):
+						f.hit_used[i] = false
+				_on_frame_enter(f, o)
 				return
 		if f.move.has("loop") and f.mf == int(f.move["loop"][1]):
 			var loop: Array = f.move["loop"]
@@ -1156,22 +1364,37 @@ func _on_frame_enter(f: Fighter, o: Fighter) -> void:
 	var move: Dictionary = f.move
 	if int(move.get("spawn", -1)) == f.mf:
 		_spawn_projectile(f)
+	for spec in move.get("proj", []):
+		if int(spec.get("frame", 0)) == f.mf:
+			_spawn_spec(f, spec)
+	if move.has("dive") and int(move["dive"].get("frame", 0)) == f.mf and f.airborne:
+		# Đạp chúc: lao chéo xuống (kênh vận tốc của thân – chỉ đặt hướng, Movement Controller vẫn bước).
+		f.body.velocity.y = float(move["dive"].get("vy", 900.0))
+		f.jump_dir = f.facing()
+		f.body.apply_knockback(float(move["dive"].get("px", 90.0)), 10, f.facing())
+		f.view.spawn_afterimage(f.kdef.get("aura_color", Color(1.0, 0.9, 0.4)), 0.3)
+	if move.has("self_buff") and int(move["self_buff"].get("frame", 0)) == f.mf:
+		_self_buff(f, move["self_buff"])
 	# Quạt lông: tát cánh không trúng/không bị đỡ thì quạt ra một luồng gió (một luồng trên sân).
 	if int(move.get("gust_spawn", -1)) == f.mf and f.contact_tick < f.move_start_tick and not _has_projectile(f.index, &"gust"):
 		_spawn_gust(f)
 	if move.has("weapon_fx") and not (move["hits"] as Array).is_empty() and f.mf == int(move["hits"][0]["frames"][0]):
 		_weapon_flourish(f, StringName(move["weapon_fx"]))
 	if int(move.get("gain_frame", -1)) == f.mf:
-		var gain: int = int(float(f.special.get_maximum_points()) * TAUNT_GAIN_RATIO)
+		var ratio: float = float(move.get("gain_ratio", TAUNT_GAIN_RATIO))
+		var gain: int = int(float(f.special.get_maximum_points()) * ratio)
 		f.special.add_points(gain)
-		hud.popup(f.index, "Ò Ó O! +25% NỘ", Color(1.0, 0.6, 0.15))
+		hud.popup(f.index, String(move.get("taunt_text", "Ò Ó O!")) + " +%d%% NỘ" % int(round(ratio * 100.0)),
+			Color(1.0, 0.6, 0.15))
+		if move.has("mental"):
+			_mental(f, o, move["mental"])
 		sfx.play(&"card", 0.0, 0.6)
 		arena.cheer(0.6)
 	for hit in move["hits"]:
 		if (hit["frames"] as Array).has(f.mf) and int(hit["frames"][0]) == f.mf and f.contact_tick < _sim_tick - 1:
 			sfx.play(&"whiff", -10.0, 1.3 if move["cat"] == "L" else 1.0)
 			break
-	if move["cat"] == "SP" and move["id"] == &"mo_lien_hoan" and f.in_rush_loop():
+	if move["cat"] == "SP" and move.has("loop") and f.in_rush_loop():
 		f.view.spawn_afterimage(Color(1.0, 0.85, 0.4), 0.18)
 	# Sóng chấn / nứt đất (Đông Tảo): chỉ là hình ảnh, xuất hiện cả khi đánh hụt.
 	for hit in move["hits"]:
@@ -1205,9 +1428,9 @@ func _end_move(f: Fighter) -> void:
 
 # =================================================================== đạn lông
 
-func _has_projectile(owner: int, kind: StringName = &"feather") -> bool:
+func _has_projectile(own_idx: int, kind: StringName = &"feather") -> bool:
 	for p in projectiles:
-		if p.owner == owner and (kind == &"" or p.kind == kind):
+		if p.owner == own_idx and (kind == &"" or p.kind == kind):
 			return true
 	return false
 
@@ -1259,8 +1482,190 @@ func _spawn_projectile(f: Fighter) -> void:
 	sfx.play(&"dash", -2.0, 1.6)
 
 
+## Đạn kiểu dữ liệu (đòn có "proj": [spec…]). Khóa spec:
+##  frame (chỉ số frame của đòn sinh đạn) · kind (tên nhóm – mỗi bên chỉ một viên cùng kind nếu solo, mặc định true) ·
+##  tag (tag hoạt ảnh trong sheet kit, lặp; tâm = tâm khung bao các frame của tag) hoặc draw (ProjView) ·
+##  offset Vector2 (từ chân, khi nhìn phải) · vel Vector2 (px/tick) · gravity (px/tick²; có thì rơi xuống đất là hết) ·
+##  life (tick) · hits · every (tick giữa hai lần trúng) · half Vector2 (nửa hộp va chạm) · count + spread_y (nhiều viên) ·
+##  dmg, react, level, kb, hitstop, launch, burn, mental, stop, pull_in (như một nhịp đánh) · cat (mặc định "PROJ") ·
+##  burst {radius, dmg, react, kb, launch} nổ khi hết đời / chạm đất / trúng (trứng bom, thuốc nổ).
+func _spawn_spec(f: Fighter, spec: Dictionary) -> void:
+	var n: int = int(spec.get("count", 1))
+	for i in range(n):
+		var p := Projectile.new()
+		p.spec = spec
+		p.kind = StringName(spec.get("kind", "shot"))
+		p.owner = f.index
+		p.dir = f.facing()
+		p.kit = f.kit
+		p.src_cat = String(f.move.get("cat", ""))
+		p.hits_left = int(spec.get("hits", 1))
+		p.life = int(spec.get("life", 150))
+		var off: Vector2 = spec.get("offset", Vector2(80, -70))
+		off.y += float(spec.get("spread_y", 0.0)) * (float(i) - float(n - 1) * 0.5)
+		off.x -= float(spec.get("spread_x", 0.0)) * float(i)
+		p.pos = f.body.global_position + Vector2(off.x * float(p.dir), off.y)
+		var v: Vector2 = spec.get("vel", Vector2(8, 0))
+		p.vel = Vector2(v.x * float(p.dir), v.y)
+		if spec.has("tag"):
+			var sprite := Sprite2D.new()
+			sprite.texture = FighterView.sheet_for(f.kit)
+			sprite.region_enabled = true
+			sprite.centered = false
+			sprite.offset = -_tag_center(f.kit, String(spec["tag"]))
+			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite.material = FighterView.make_material(f.view.hue, f.view.saturation, f.kit, f.view.colors)
+			p.node = sprite
+		else:
+			var view := ProjView.new()
+			view.draw_kind = StringName(spec.get("draw", "bullet"))
+			view.dir = p.dir
+			view.tint = spec.get("tint", Color(1, 0.9, 0.5))
+			p.node = view
+		p.node.z_index = 3
+		p.node.position = p.pos
+		_stage.add_child(p.node)
+		projectiles.append(p)
+	var snd: StringName = StringName(spec.get("sfx", "dash"))
+	sfx.play(snd, -2.0, float(spec.get("pitch", 1.5)))
+
+
+## Tâm khung bao (px trong ô) của các frame một tag – điểm neo cho đạn lấy hình từ sheet.
+func _tag_center(kit_id: StringName, tag: String) -> Vector2:
+	var meta: Dictionary = Moves.meta(kit_id)
+	var box := Rect2()
+	var first: bool = true
+	for fr in Moves.tag_frames(tag, kit_id):
+		var b: Array = meta["boxes"][fr - 1]
+		var r := Rect2(float(b[0]), float(b[1]), float(b[2]) - float(b[0]), float(b[3]) - float(b[1]))
+		box = r if first else box.merge(r)
+		first = false
+	return box.get_center()
+
+
+func _spec_hit(spec: Dictionary) -> Dictionary:
+	var hit: Dictionary = {"dmg": int(spec.get("dmg", 4)), "react": StringName(spec.get("react", "nhe")),
+		"level": int(spec.get("level", Moves.Level.MID)), "kb": float(spec.get("kb", 20.0)),
+		"hitstop": int(spec.get("hitstop", 4))}
+	for key in ["launch", "burn", "mental", "stop", "pull_in"]:
+		if spec.has(key):
+			hit[key] = spec[key]
+	return hit
+
+
+func _proj_hit(p: Projectile, target: Fighter, point: Vector2) -> void:
+	if p.spec.has("burst"):
+		_proj_burst(p)
+		return
+	var hit: Dictionary = _spec_hit(p.spec)
+	if p.hits_left == 1 and p.spec.has("last"):
+		hit.merge(p.spec["last"], true) # viên/nhịp cuối mạnh hơn (lông cuối, phát súng cuối)
+	_resolve_hit(fighters[p.owner], target, hit, {"cat": String(p.spec.get("cat", "PROJ")), "id": StringName(p.spec.get("id", p.kind)), "src_cat": p.src_cat},
+		point)
+	p.hits_left -= 1
+	p.cooldown = int(p.spec.get("every", 6))
+
+
+## Đạn hết đời / chạm đất: nổ nếu có "burst", không thì tan.
+func _proj_expire(p: Projectile) -> void:
+	if p.spec.has("burst"):
+		_proj_burst(p)
+	else:
+		p.hits_left = 0
+		if p.spec.get("draw", "") in ["fire", "water", "wind"]:
+			fx.dust(p.pos, 4)
+
+
+func _proj_burst(p: Projectile) -> void:
+	p.hits_left = 0
+	var b: Dictionary = p.spec["burst"]
+	var radius: float = float(b.get("radius", 60.0))
+	var center := Vector2(p.pos.x, minf(p.pos.y, -20.0))
+	fx.explosion(center, radius)
+	sfx.play(&"hit_special", -2.0, 0.8)
+	_shake = maxf(_shake, 4.0)
+	var target: Fighter = fighters[1 - p.owner]
+	var hurt: Rect2 = _hurtbox(target)
+	var area := Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
+	if hurt.has_area() and area.intersects(hurt):
+		var hit: Dictionary = _spec_hit(b)
+		_resolve_hit(fighters[p.owner], target, hit, {"cat": String(b.get("cat", "PROJ")), "id": StringName(p.spec.get("id", p.kind)), "src_cat": p.src_cat},
+			area.intersection(hurt).get_center())
+
+
+## Hiệu ứng kéo dài khi đòn trúng (không bị đỡ): bỏng, sát thương tinh thần (+ Hỏa Cước của Gà chọi).
+func _apply_status(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary) -> void:
+	var burn: Dictionary = hit.get("burn", {})
+	if burn.is_empty() and bool(a.fl.get("burn_heavy", false)) and String(move.get("cat", "")) in ["H", "SP", "SUPER"]:
+		burn = {"ticks": 150, "every": 50, "dmg": 1}
+	if not burn.is_empty():
+		var fresh: bool = t.burn_t <= 0
+		t.burn_t = maxi(t.burn_t, int(burn.get("ticks", 180)))
+		t.burn_every = int(burn.get("every", 60))
+		t.burn_dmg = int(burn.get("dmg", 1))
+		if fresh:
+			hud.popup(t.index, "BỎNG!", Color(1.0, 0.55, 0.15))
+			fx.embers(t.body.global_position + Vector2(0, -60), 10)
+	if hit.has("mental"):
+		_mental(a, t, hit["mental"])
+
+
+## Sát thương tinh thần: đối thủ mất một phần thanh nộ và "nản chí" (đánh yếu, nạp nộ chậm). Mặt Dày ×1,5.
+func _mental(a: Fighter, t: Fighter, spec: Dictionary) -> void:
+	var k: float = 1.5 if bool(a.fl.get("mat_day", false)) else 1.0
+	var drain: int = int(float(t.special.get_maximum_points()) * float(spec.get("drain", 0.1)) * k)
+	var cur: int = int(t.special.get("_current_points"))
+	if drain > 0 and cur > 0:
+		t.special.set("_current_points", maxi(0, cur - drain))
+		t.special.call("_emit_gauge_changed")
+	var was: bool = t.shaken_t > 0
+	t.shaken_t = maxi(t.shaken_t, int(float(spec.get("ticks", 180)) * k))
+	if not was:
+		hud.popup(t.index, String(spec.get("text", "NẢN CHÍ!")), Color(0.6, 0.7, 1.0))
+		sfx.play(&"whiff", -4.0, 0.6)
+
+
+## Tự tăng lực khi vào một frame của đòn: hồi máu (heal), hồi Block Gauge (guard), giáp tạm (armor = số đòn chịu).
+func _self_buff(f: Fighter, spec: Dictionary) -> void:
+	if spec.has("heal") and f.alive():
+		f.health.call("heal", int(spec["heal"]))
+		hud.popup(f.index, "+%d HP" % int(spec["heal"]), Color(0.5, 1.0, 0.6))
+	if spec.has("guard"):
+		f.guard = minf(GUARD_MAX, f.guard + float(spec["guard"]))
+	f.view.flash(Color(0.6, 1.0, 0.8), 0.6)
+
+
+## Tia laze / luồng sáng của đòn có "beam": {frames: [từ, đến], y, x0, color, width} – kéo dài tới mép sân.
+func _draw_beams() -> void:
+	for f in fighters:
+		if f.move.is_empty() or not f.move.has("beam") or _freeze > 0:
+			continue
+		var b: Dictionary = f.move["beam"]
+		if f.mf < int(b["frames"][0]) or f.mf > int(b["frames"][1]):
+			continue
+		var d: float = float(f.facing())
+		var y: float = f.body.global_position.y + float(b.get("y", -80.0))
+		var x0: float = f.x() + float(b.get("x0", 70.0)) * d
+		var x1: float = 1300.0 if d > 0.0 else -300.0
+		var col: Color = b.get("color", Color(1.0, 0.2, 0.15))
+		var w: float = float(b.get("width", 12.0)) * (0.85 + 0.15 * sin(float(_sim_tick) * 0.9))
+		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(col.r, col.g, col.b, 0.25), w * 2.2)
+		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(col.r, col.g, col.b, 0.8), w)
+		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(1, 1, 1, 0.95), w * 0.35)
+		_beam_layer.draw_circle(Vector2(x0, y), w * 0.9, Color(1, 1, 1, 0.9))
+
+
 func _advance_projectiles() -> void:
 	for p in projectiles:
+		if not p.spec.is_empty():
+			p.pos += p.vel
+			p.vel.y += float(p.spec.get("gravity", 0.0))
+			p.t += 1
+			if p.cooldown > 0:
+				p.cooldown -= 1
+			if p.hits_left > 0 and (p.t >= p.life or (p.spec.has("gravity") and p.pos.y >= -8.0)):
+				_proj_expire(p)
+			continue
 		p.pos.x += (float(Moves.GUST["speed"]) if p.kind == &"gust" else PROJECTILE_SPEED) * float(p.dir)
 		p.t += 1
 		if p.kind == &"gust" and p.t >= int(Moves.GUST["life"]):
@@ -1280,6 +1685,9 @@ func _advance_projectiles() -> void:
 		var target: Fighter = fighters[1 - p.owner]
 		var hurt: Rect2 = _hurtbox(target)
 		if p.hits_left > 0 and p.cooldown == 0 and hurt.has_area() and p.box().intersects(hurt):
+			if not p.spec.is_empty():
+				_proj_hit(p, target, p.box().intersection(hurt).get_center())
+				continue
 			if p.kind == &"gust":
 				# Luồng gió Quạt lông: ít sát thương, đẩy lùi mạnh (kiểm soát khoảng cách).
 				var gust: Dictionary = {"dmg": int(Moves.GUST["dmg"]), "react": Moves.GUST["react"], "level": Moves.Level.MID,
@@ -1304,6 +1712,17 @@ func _advance_projectiles() -> void:
 func _update_projectile_views() -> void:
 	for p in projectiles:
 		p.node.position = p.pos
+		if not p.spec.is_empty():
+			if p.node is Sprite2D:
+				var spr := p.node as Sprite2D
+				spr.region_rect = FighterView.frame_region(FighterView.tag_frame_at(String(p.spec["tag"]), p.t, true, p.kit), p.kit)
+				var ks: float = float(Moves.kit(p.kit).get("scale", 2.0)) * float(p.spec.get("scale", 1.0))
+				spr.scale = Vector2(ks * float(p.dir), ks)
+			else:
+				(p.node as ProjView).t = p.t
+				(p.node as ProjView).vel = p.vel
+				p.node.queue_redraw()
+			continue
 		if p.node is GustView:
 			(p.node as GustView).t = p.t
 			p.node.queue_redraw()
@@ -1344,7 +1763,7 @@ func _limb_box(f: Fighter) -> Rect2:
 	if f.mf < int(f.move["hits"][0]["frames"][0]) or f.move["cat"] == "SUPER":
 		return Rect2()
 	var first: Dictionary = f.move["hits"][0]
-	if (first["box"] as Rect2).position.x < 0.0 or first.has("counter_only"):
+	if (first["box"] as Rect2).position.x < 0.0 or first.has("counter_only") or first.has("no_limb") 			or f.move.has("no_limb") or f.move.has("beam"):
 		return Rect2() # sóng chấn hai phía / quạt phản đòn không phải "chân vươn ra"
 	var box: Rect2 = first["box"]
 	var limb := Rect2(box.position + Vector2(8, 6), box.size - Vector2(24, 12))
@@ -1484,6 +1903,8 @@ func _guard_cost(t: Fighter, cat: String, a: Fighter = null) -> float:
 ## Cộng Special Gauge có hệ số special_gain_mult (Mào đồng / Mào vàng).
 func _gain(f: Fighter, points: int) -> void:
 	var m: float = f.mult("special_gain_mult")
+	if f.shaken_t > 0:
+		m *= 0.5 # nản chí: nạp nộ chậm
 	f.special.add_points(points if is_equal_approx(m, 1.0) else int(round(float(points) * m)))
 
 
@@ -1511,6 +1932,8 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 
 	# Công thức 2 + đồ: Heavy (M/H) × heavy_kb_mult của bên đánh (Dao chân 0,9); bên nhận × high/low_hit_kb_taken_mult
 	# theo tầng đòn (Mào sắt, Mũ, Giáp đồng); Gồng (Đông Tảo bản dựng): Light không đẩy lùi.
+	if bool(hit.get("pull_in", false)):
+		direction = -direction # thòng lọng / lốc: kéo đối thủ về phía người đánh
 	var level: int = int(hit["level"])
 	var knockback: float = float(hit["kb"]) * sqrt(3.0 / float(t.stats["weight"]))
 	if cat == "H" or cat == "M":
@@ -1587,6 +2010,8 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 		atk *= a.cards.get_attack_damage_multiplier()
 	if a.hp_ratio() < 0.3:
 		atk *= a.mult("low_hp_atk_mult") # Máu Lửa: HP < 30% → ATK ×1,2
+	if a.shaken_t > 0:
+		atk *= SHAKEN_ATK_MULT # nản chí: đánh yếu đi
 	var defense: float = float(t.stats["def"]) + t.def_bonus
 	var damage: float = maxf(1.0, atk - defense) * float(hit["dmg"]) / 10.0
 	# Đồ/vũ khí của bên đánh: cận chiến (mọi đòn không phải đạn) × melee_dmg_mult (Quạt lông 0,8);
@@ -1654,6 +2079,15 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 	if not t.alive():
 		react = &"vang"
 		t.react = &"vang"
+	elif hit.has("stop") and not juggling:
+		# Ngưng Đọng Thời Gian: đối thủ đứng hình (khóa điều khiển, không đỡ được), vẫn bị đánh tiếp.
+		react = &"stop"
+		t.react = &"stop"
+		t.body.clear_hit_reactions()
+		t.body.apply_hitstun(int(hit["stop"]))
+		hud.popup(t.index, "ĐỨNG HÌNH!", Color(0.7, 0.8, 1.0))
+	if t.alive():
+		_apply_status(a, t, hit, move)
 	match t.react:
 		&"vang":
 			var launch: float = float(hit.get("launch", 260.0))
@@ -1667,6 +2101,8 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 				t.juggle = 0
 		&"te":
 			t.body.apply_knockback(knockback, 24, direction)
+		&"stop":
+			pass
 		_:
 			var stun: int = _stun(int(Moves.REACTIONS.get(react, {"stun": 20})["stun"]), stun_mult)
 			if _near_wall(t):
@@ -1719,7 +2155,7 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 	if crit:
 		hud.popup(t.index, "CHÍ MẠNG!", Color(1.0, 0.9, 0.3))
 	if a.is_player:
-		match cat:
+		match String(move.get("src_cat", cat)):
 			"L":
 				a.track["l_hits"] = int(a.track["l_hits"]) + 1
 			"M":
@@ -1837,8 +2273,23 @@ func _post_step(f: Fighter, o: Fighter) -> void:
 			_shake = maxf(_shake, 3.0)
 			sfx.play(&"land", 0.0, 0.7)
 
+	# Trạng thái kéo dài: bỏng mất máu theo nhịp (không hạ gục – còn 1 HP), nản chí đếm lùi.
+	if f.burn_t > 0:
+		f.burn_t -= 1
+		if f.burn_t % maxi(1, f.burn_every) == 0 and f.alive() and f.hp() > f.burn_dmg:
+			f.damage_taken += int(f.health.call("apply_damage", f.burn_dmg))
+			f.view.flash(Color(1.0, 0.5, 0.15), 0.6)
+			fx.embers(f.body.global_position + Vector2(0, -50), 6)
+	if f.shaken_t > 0:
+		f.shaken_t -= 1
+	f.view.burning = f.burn_t > 0
+	f.view.shaken = f.shaken_t > 0
+
 	# Chuỗi phản ứng.
 	match f.react:
+		&"stop":
+			if f.hitstun() == 0:
+				f.react = &""
 		&"nhe", &"nang":
 			if f.hitstun() == 0:
 				f.react = &""
@@ -1911,18 +2362,21 @@ func _update_objectives() -> void:
 				1:
 					objectives[0]["value"] = mini(int(p.track["blocks"]), 2)
 					if int(objectives[0]["value"]) >= 2:
-						_next_tutorial_step([{"text": "Nối combo 3 đòn: J → J → K (→ L)", "goal": 3, "value": 0}],
+						_next_tutorial_step([{"text": "Nối combo 3 đòn: %s" % _tut_combo(p), "goal": 3, "value": 0}],
 							EnemyAI.Mode.IDLE, "Bấm đòn kế tiếp ngay khi đòn trước vừa trúng.", "ĐỠ CHUẨN!")
 						p.track["max_combo"] = 0
 				2:
 					objectives[0]["value"] = mini(int(p.track["max_combo"]), 3)
 					if int(objectives[0]["value"]) >= 3:
 						p.special.add_points(p.special.get_points_per_bar() * 2)
-						p.track["rush"] = 0
-						_next_tutorial_step([{"text": "Nhấn H: Mổ Liên Hoàn – bấm H liên tục để kéo dài", "goal": 1, "value": 0}],
-							EnemyAI.Mode.PASSIVE, "Thanh nộ đã có 2 vạch. ← + H là Lốc Xoáy Cánh (2 vạch)!", "COMBO ĐẸP!")
+						p.track["specials"] = 0
+						var hn: String = _tut_move_name(p, BTN_S, "Mổ Liên Hoàn")
+						var rush_text: String = " – bấm H liên tục để kéo dài" if bool(_move_for(p, _tut_move_id(p, BTN_S)).has("loop")) else ""
+						_next_tutorial_step([{"text": "Nhấn H: %s%s" % [hn, rush_text], "goal": 1, "value": 0}],
+							EnemyAI.Mode.PASSIVE, "Thanh nộ đã có 2 vạch. %s" % _tut_super_hint(p), "COMBO ĐẸP!")
 				3:
-					objectives[0]["value"] = mini(int(p.track["rush"]), 1)
+					# Đặc chiêu/tuyệt chiêu nào cũng tính (mỗi giống gà một chiêu H riêng – không phải con nào cũng có chiêu bấm liên tục).
+					objectives[0]["value"] = mini(int(p.track["specials"]), 1)
 					if int(objectives[0]["value"]) >= 1 and p.move.is_empty() and _hitstop == 0:
 						tutorial_step = 4
 						hud.hint = ""
@@ -1932,6 +2386,46 @@ func _update_objectives() -> void:
 		&"police":
 			objectives[0]["value"] = clampi((police_ticks_total - clock_ticks) / 60, 0, police_ticks_total / 60)
 			arena.nervous = clampf(1.0 - float(clock_ticks) / float(police_ticks_total), 0.0, 1.0)
+
+
+## Đòn mặc định (đứng yên, dưới đất) của một nút theo bộ chiêu của gà – để chữ hướng dẫn khớp với con đang chơi.
+func _tut_move_id(f: Fighter, button: int) -> StringName:
+	var keep: int = f.press_dir
+	var keep_hist: Array = f.dir_hist
+	f.press_dir = 5
+	f.dir_hist = []
+	var id: StringName = _command(f, button)
+	f.press_dir = keep
+	f.dir_hist = keep_hist
+	return id
+
+
+func _tut_move_name(f: Fighter, button: int, fallback: String) -> String:
+	var id: StringName = _tut_move_id(f, button)
+	if id == &"":
+		return fallback
+	return String(_move_for(f, id).get("name", fallback))
+
+
+func _tut_combo(f: Fighter) -> String:
+	var text: String = String(f.kdef.get("tut_combo", ""))
+	if text == "":
+		var combos: String = String(f.kdef.get("combos", ""))
+		if combos.begins_with("Combo:"):
+			text = combos.substr(6).split("·")[0].strip_edges()
+	return text if text != "" else "J → J → K (→ L)"
+
+
+## Gợi ý tuyệt chiêu 2 vạch: luật S có hướng ← / → dẫn tới đòn SUPER trong bảng lệnh của kit.
+func _tut_super_hint(f: Fighter) -> String:
+	for rule in Moves.commands(f.kit).get("S", []):
+		if rule.has("dir") and not rule.has("motion") and String(rule["dir"]) in ["back", "fwd"]:
+			var m: Dictionary = _move_for(f, StringName(rule["move"]))
+			if String(m.get("cat", "")) == "SUPER":
+				return "%s + H là %s (2 vạch)!" % ["←" if String(rule["dir"]) == "back" else "→", String(m["name"])]
+	if f.kit == Moves.KIT_ROOSTER:
+		return "← + H là Lốc Xoáy Cánh (2 vạch)!"
+	return "Esc mở bảng chiêu để xem tuyệt chiêu 2 vạch!"
 
 
 func _next_tutorial_step(new_objectives: Array[Dictionary], ai_mode: int, hint: String, banner: String) -> void:
@@ -2406,10 +2900,10 @@ func _ai_view(f: Fighter, o: Fighter) -> Dictionary:
 		"my_card_selected": selected,
 		"my_card_cost": int(GameState.CARD_INFO.get(selected, {"cost": 9})["cost"]),
 		"mai_rua_active": f.cards != null and f.cards.has_active_effect(&"incoming_damage_reduction"),
-		"my_projectile": _has_projectile(f.index),
+		"my_projectile": _has_projectile(f.index, &""),
 		"my_at_wall": (f.x() < o.x() and f.x() <= STAGE_MIN + 40.0) or (f.x() > o.x() and f.x() >= STAGE_MAX - 40.0),
 		"me_hit": f.react in [&"nhe", &"nang", &"te", &"vang"],
-		"opp_projectile": _has_projectile(o.index),
+		"opp_projectile": _has_projectile(o.index, &""),
 		"opp_projectile_near": proj_near,
 		"opp_airborne": o.airborne,
 		"opp_vx_toward": o.body.velocity.x * toward_sign,
@@ -2436,7 +2930,8 @@ func _ai_view(f: Fighter, o: Fighter) -> Dictionary:
 		"clock_ticks": clock_ticks,
 		# Wave 2: vũ khí / Cánh Tiến Hóa / thẻ trên tay (AI T4 xoay thẻ) / chế độ.
 		"my_gust_out": _has_projectile(f.index, &"gust"),
-		"my_can_air_jump": bool(f.fl.get("double_jump", false)) and bool(f.kdef["can_jump"]) and not f.air_jumped,
+		"my_can_air_jump": (bool(f.fl.get("double_jump", false)) or int(f.kdef.get("air_jumps", 0)) > 0) \
+			and bool(f.kdef["can_jump"]) and not f.air_jumped,
 		"my_vy": f.body.velocity.y,
 		"my_hand": hand_ids,
 		"my_card_index": f.cards.get_selected_index() if f.cards != null else 0,
@@ -2475,11 +2970,14 @@ func _update_view(f: Fighter) -> void:
 	# Máu Lửa: HP < 30% thì bốc lửa đỏ (chỉ hình, nhịp theo tick mô phỏng – không dùng RNG).
 	if phase == Phase.FIGHT and f.hp_ratio() < 0.3 and f.alive() and f.fl.has("low_hp_atk_mult") and _sim_tick % 14 == 0:
 		v.spawn_afterimage(Color(1.0, 0.3, 0.1), 0.25)
+	v.stopped = f.react == &"stop"
 	if (_hitstop > 0 or _freeze > 0) and f.anim != &"":
 		return
 	var t: int = f.react_t
 	var anims: Dictionary = f.kdef["anims"]
 	match f.react:
+		&"stop":
+			return # đứng hình: giữ nguyên khung đang có
 		&"vang":
 			_set_anim(f, &"vang")
 			# Bay: VANG_RaXa tới frame bay cuối của kit, giữ tới khi chạm đất.
@@ -2543,13 +3041,24 @@ func _update_view(f: Fighter) -> void:
 	elif not f.move.is_empty():
 		_set_anim(f, StringName(f.move["id"]))
 		v.set_frame(int(f.move["frames"][f.mf]), f.move.has("air"), 0.0, Vector2.ZERO, float(f.move.get("squash", 1.0)))
-		v.aura = 1.0 if f.move["cat"] in ["SP", "SUPER"] and f.move["id"] != &"phun_long" else 0.0
+		v.aura = 1.0 if f.move["cat"] in ["SP", "SUPER"] and f.move["id"] != &"phun_long" \
+			and not bool(f.move.get("no_aura", false)) else 0.0
 	elif f.airborne and f.kit == Moves.KIT_ROOSTER:
 		_set_anim(f, &"jump")
 		v.set_jump(f.body.velocity.y)
+	elif f.airborne and anims.has("jump"):
+		if f.air_jumped and anims.has("jump2"):
+			v.play_tag(String(anims["jump2"]), _set_anim(f, &"jump2"), false, true)
+		else:
+			_set_anim(f, &"jump")
+			v.set_jump_tag(String(anims["jump"]), f.body.velocity.y)
 	elif f.body.is_dashing():
 		var forward: bool = signf(f.body.velocity.x) == float(f.facing())
-		v.play_tag("run_right" if forward else "run_left", _set_anim(f, &"dash") * 2)
+		var dash_tag: String = String(anims.get("dash_f", "run_right")) if forward else String(anims.get("dash_b", "run_left"))
+		if forward or anims.has("dash_b") or f.kit == Moves.KIT_ROOSTER:
+			v.play_tag(dash_tag, _set_anim(f, &"dash") * (2 if f.kit == Moves.KIT_ROOSTER else 1))
+		else:
+			v.play_tag_reverse(String(anims.get("dash_f", anims["walk_f"])), _set_anim(f, &"dash") * 2)
 	elif f.prox_guard:
 		# Thiết Giáp: f1 rồi giữ vòng f2–f3.
 		var guard_tag: String = String(anims["guard"])
@@ -2566,6 +3075,8 @@ func _update_view(f: Fighter) -> void:
 				# Gà nòi: frame 21 (đầu tag jump – thu mình). Sheet Đông Tảo không có tư thế này: frame 21 của nó là
 				# một khung Phản Đòn (gà "giật" sang thế đánh khi ngồi) → dùng khung idle đầu + nén dọc. Chỉ hình.
 				var crouch_frame: int = 21 if f.kit == Moves.KIT_ROOSTER else Moves.tag_frames(String(anims["idle"]), f.kit)[0]
+				if anims.has("crouch"):
+					crouch_frame = Moves.tag_frames(String(anims["crouch"][0]), f.kit)[int(anims["crouch"][1])]
 				v.set_frame(crouch_frame, false, 0.0, Vector2.ZERO, 0.9)
 			LocomotionStateMachine.State.FORWARD_WALK:
 				v.play_tag(String(anims["walk_f"]), _set_anim(f, &"walk_f"))
@@ -2602,8 +3113,8 @@ func _update_camera() -> void:
 		if f.react == &"vang" and f.airborne:
 			mid_x = lerpf(mid_x, f.x(), 0.3)
 	var top: float = minf(a.y, b.y)
-	var visible: Vector2 = viewport / target_zoom
-	var target := Vector2(mid_x, -visible.y * 0.30 + minf(0.0, top + 40.0) * 0.55)
+	var vis: Vector2 = viewport / target_zoom
+	var target := Vector2(mid_x, -vis.y * 0.30 + minf(0.0, top + 40.0) * 0.55)
 	if _cine_weight > 0.0:
 		var cine_zoom: float = base_zoom * _cine_zoom
 		target_zoom = lerpf(target_zoom, cine_zoom, _cine_weight)
@@ -2614,8 +3125,8 @@ func _update_camera() -> void:
 	_zoom_punch *= 0.86
 	var speed: float = 0.22 if _cine_weight > 0.5 else 0.12
 	_cam_zoom = lerpf(_cam_zoom, target_zoom, speed * 0.7)
-	visible = viewport / _cam_zoom
-	target.x = clampf(target.x, -110.0 + visible.x * 0.5, 1110.0 - visible.x * 0.5)
+	vis = viewport / _cam_zoom
+	target.x = clampf(target.x, -110.0 + vis.x * 0.5, 1110.0 - vis.x * 0.5)
 	_cam_pos = _cam_pos.lerp(target, speed)
 	_shake = maxf(0.0, _shake - 0.35)
 	var offset := Vector2.ZERO

@@ -1,4 +1,5 @@
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## HOẠT ĐỘNG MỞ RỘNG v6 cho ActivityRunner (game/world/activity_runner.gd gọi run(runner, id)):
 ##  - chua_khmer      Chùa Khmer: thắp hương cầu phước (15', có phước cả ngày: chợ mua hàng +5%, vé số dễ trúng hơn)

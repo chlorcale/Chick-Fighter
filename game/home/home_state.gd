@@ -1,7 +1,8 @@
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Trạng thái riêng của NHÀ (ngoài GameState – nền dữ liệu không có các khóa này): chăm gà kiểu thú cưng mỗi ngày
-## (vuốt ve / tắm / phơi nắng, mỗi việc một lần/ngày/con), độ thân thiết (bond 0..10) theo id gà, và ngày thắp nhang
+## (vuốt ve / tắm / phơi nắng / phun nước, mỗi việc một lần/ngày/con), độ thân thiết (bond 0..10) theo id gà, và ngày thắp nhang
 ## bàn thờ. Lưu file riêng user://chick_fighter_home.cfg (test đổi save_path).
 ## PLACEHOLDER: mọi con số hiệu ứng chăm sóc (nhỏ, chỉ cho vui – không phá cân bằng Thể trạng GDD 6.1).
 ## Dùng: const HomeState := preload("res://game/home/home_state.gd")
@@ -16,11 +17,13 @@ const CARE: Dictionary = {
 		"done": "Múc gáo nước lu tắm cho %s. Nó rũ lông văng nước tùm lum, sạch bong!"},
 	&"sun": {"name": "Phơi nắng", "condition": 4.0, "bond": 1, "day_only": true,
 		"done": "%s nằm xòe cánh phơi nắng, lông óng mượt hẳn lên."},
+	&"spray": {"name": "Phun nước", "condition": 3.0, "bond": 1, "day_only": false,
+		"done": "Phun nước mát rượi lên %s. Nó giũ lông cái rột, tỉnh cả người!"},
 }
-const CARE_ORDER: Array[StringName] = [&"pet", &"bath", &"sun"]
+const CARE_ORDER: Array[StringName] = [&"pet", &"bath", &"sun", &"spray"]
 
 static var save_path: String = SAVE_PATH
-## "id gà" (String) → {"bond": int, "pet": ngày, "bath": ngày, "sun": ngày}; "_altar" → ngày thắp nhang.
+## "id gà" (String) → {"bond": int, "pet": ngày, "bath": ngày, "sun": ngày, "spray": ngày}; "_altar" → ngày thắp nhang.
 static var _data: Dictionary = {}
 static var _loaded: bool = false
 

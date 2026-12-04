@@ -1,4 +1,5 @@
 extends "res://game/world/minigames/minigame.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## TRANG GẶT LÚA: đồng lúa chín vàng theo phối cảnh, trâu trên bờ, cò trắng, cô bác nón lá cúi gặt phía xa.
 ## Một hàng TUFTS bụi lúa trước mặt; vạch đỏ chạy qua lại trên thanh nhịp – nhấn E khi vạch nằm trong ô vàng để

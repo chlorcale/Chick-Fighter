@@ -1,4 +1,5 @@
 extends "res://game/home/home_panel.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## SẠP HÀNG HOÁ Ở CHỢ (mở rộng v6): bán rau củ, muối, tôm cá; mua hạt giống; mua hàng chợ.
 ## Khung bàn phím dùng chung HomePanel (1152×648): trái = bảng giá chợ hôm nay (▲ lên ▼ xuống so với hôm qua),
@@ -152,8 +153,8 @@ func _draw_left(b: Control) -> void:
 	for id in Goods.ORDER:
 		if Goods.is_seed(id):
 			continue
-		var tr: int = Goods.trend(id, GameState.day)
-		var col: Color = GOOD if tr > 0 else (BAD if tr < 0 else TEXT)
+		var trend: int = Goods.trend(id, GameState.day)
+		var col: Color = GOOD if trend > 0 else (BAD if trend < 0 else TEXT)
 		var t: Texture2D = _icon(id)
 		if t != null:
 			b.draw_texture_rect(t, Rect2(Vector2(x + 10, y + 4), Vector2(24, 24)), false)

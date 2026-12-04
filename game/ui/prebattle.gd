@@ -293,13 +293,13 @@ func _draw_loadout(w: float, h: float) -> void:
 		var selected: bool = _row == row
 		var item: StringName = GameState.equipped(GameState.active, slot)
 		var label: String = String(GameState.Items.SLOT_NAMES.get(slot, "?"))
-		var name: String = GameState.Items.display_name(item) if item != &"" else "— trống —"
+		var item_name: String = GameState.Items.display_name(item) if item != &"" else "— trống —"
 		var avail: int = _options(slot).size() - 1
 		if selected:
 			_canvas.draw_rect(Rect2(x + 10, y - 18, pw - 20, 42), Color(1.0, 0.8, 0.3, 0.14))
 			_canvas.draw_texture(UISkin.texture("cursor"), Vector2(x + 12 + (2.0 if fmod(_time, 0.6) < 0.3 else 0.0), y - 12))
 		_text(Vector2(x + 36, y + 2), label, UISkin.FS_BODY, FRAME if selected else DIM, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 3)
-		var arrows: String = ("◀ %s ▶" % name) if selected and avail > 0 else name
+		var arrows: String = ("◀ %s ▶" % item_name) if selected and avail > 0 else item_name
 		_text(Vector2(x + 118, y + 2), _fit(arrows, UISkin.FS_BODY, pw - 130.0), UISkin.FS_BODY, Color.WHITE if item != &"" else Color(0.6, 0.6, 0.6),
 			HORIZONTAL_ALIGNMENT_LEFT, pw - 130.0, false, 3)
 		var desc: String = String(GameState.ITEMS.get(item, {}).get("text", "")) if item != &"" else \
@@ -385,7 +385,7 @@ func _draw_opponent(w: float, h: float) -> void:
 			y += 28.0
 
 
-func _draw_power(w: float, h: float) -> void:
+func _draw_power(w: float, _h: float) -> void:
 	if opponent.is_empty():
 		return
 	var m: float = GameState.mismatch(opponent)

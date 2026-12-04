@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## NHÀ BÊN CẠNH & VƯỜN RAU (căn nhà bên cạnh cũng là của nhà mình): cảnh đi bộ vẽ tay NhaKeBen_VuonRau.aseprite
 ## (912×592, dựng bởi tools/art/build_neighbor_house.py → neighbor_house_data.gd + game/art/home/neighbor/).
@@ -1079,7 +1080,7 @@ func interact(id: StringName) -> void:
 			leave(false)
 			return
 		&"water":
-			await _on_water()
+			_on_water()
 		&"bed":
 			await _on_bed()
 		&"sale":

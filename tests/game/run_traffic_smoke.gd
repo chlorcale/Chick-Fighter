@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## (Toạ độ bản đồ v6/v7: xóm cũ dời +720 – các mốc cũ của test đã cộng 720.)
 ## Smoke test thế giới sống: giao thông (game/world/traffic.gd), vỏ lãi của người chơi (player_boat.gd), người đi bộ

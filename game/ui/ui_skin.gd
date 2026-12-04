@@ -1,5 +1,6 @@
 class_name UISkin
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Bộ giao diện pixel "gỗ + giấy dó" dùng chung cho mọi màn hình (ảnh dựng bằng tools/art/build_ui_skin.py,
 ## font bằng tools/art/build_font.py). Toàn hàm tĩnh – gọi thẳng UISkin.xxx(), không cần tạo đối tượng.

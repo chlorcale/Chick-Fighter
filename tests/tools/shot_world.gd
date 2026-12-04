@@ -5,6 +5,10 @@ extends SceneTree
 ##   godot --path . -s res://tests/tools/shot_world.gd -- out=<thư_mục> shots=x,y,giờ,tên[;x,y,giờ,tên…] [walk=dx,dy,khung]
 ## giờ = phút trong ngày (vd 1260 = 21:00). walk: giữ phím đi theo hướng (dx,dy) trong số khung cho trước rồi chụp
 ## (để xem người chơi có xuyên tường không). In ra vị trí chân sau khi đi. bike=1: cưỡi xe máy (xem đèn pha). map=1: mở bản đồ lớn (M) rồi chụp.
+## filters=money,fight,tech,house: bật bộ lọc bản đồ M. mini=1: hiện bản đồ nhỏ (không ghi vào file cài đặt của người chơi).
+## target=<id>: đặt mục tiêu chỉ đường (xem đường gợi ý).
+## guide=<id>: chỉ đường tự chọn tới id (như bấm chỗ đó trên bản đồ M) – vệt sáng trên mặt đất, nét đứt trên bản đồ M/N.
+## list=<n>: dời con trỏ danh sách bên phải bản đồ M xuống n dòng.
 
 const DayNight := preload("res://game/world/day_night.gd")
 
@@ -19,6 +23,11 @@ var _walk_frames: int = 0
 var _walking: int = 0
 var _bike: bool = false
 var _map: bool = false
+var _filters: PackedStringArray = []
+var _mini: bool = false
+var _target: String = ""
+var _guide: String = ""
+var _list: int = 0
 
 
 func _initialize() -> void:
@@ -31,6 +40,16 @@ func _initialize() -> void:
 				_shots.append([Vector2(float(p[0]), float(p[1])), int(p[2]), p[3]])
 		elif arg == "map=1":
 			_map = true
+		elif arg.begins_with("filters="):
+			_filters = arg.substr(8).split(",")
+		elif arg == "mini=1":
+			_mini = true
+		elif arg.begins_with("target="):
+			_target = arg.substr(7)
+		elif arg.begins_with("guide="):
+			_guide = arg.substr(6)
+		elif arg.begins_with("list="):
+			_list = int(arg.substr(5))
 		elif arg == "bike=1":
 			_bike = true
 		elif arg.begins_with("walk="):
@@ -58,6 +77,17 @@ func _process(_delta: float) -> bool:
 		GameState.minutes = int(shot[1])
 		_dn.call("_snap")   # DayNight đuổi giờ từ từ – chụp thì nhảy thẳng tới giờ cần xem
 		_world.player.position = shot[0]
+		if _target != "":
+			_world.marker_target = StringName(_target)
+		if _world.map_overlay != null:
+			_world.map_overlay.minimap_on = _mini
+			for f in _filters:
+				_world.map_overlay.filters_on[StringName(f)] = true
+			_world.map_overlay.set("_list_index", _list)
+			if _guide != "":
+				_world.map_overlay.call("wait_grid")
+				_world.map_overlay.call("clear_guide")
+				_world.map_overlay.call("set_guide", StringName(_guide))
 		if _bike and not _world.player.riding:
 			_world.mount_bike(true)
 		_walking = _walk_frames

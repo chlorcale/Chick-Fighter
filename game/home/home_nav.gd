@@ -1,4 +1,5 @@
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Lưới đi lại cho người nhà trong NHÀ & SÂN GÀ: ô CELL px, một ô đi được khi chân người (hình chữ nhật bàn chân như
 ## WorldPlayer._blocked_at: x−5..x+4, y−5..y) đặt ở TÂM ô không chạm va chạm tĩnh (collision.png + bội đóng thêm; kiểm

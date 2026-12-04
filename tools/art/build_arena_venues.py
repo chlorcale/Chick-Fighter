@@ -52,6 +52,9 @@ GLYPHS = {
     "T": ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
     "U": ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
     "Y": ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+    "X": ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    ":": ["0", "1", "1", "0", "1", "1", "0"],
     "Ơ": ["011101", "100010", "10001", "10001", "10001", "10001", "01110"],
     " ": ["000", "000", "000", "000", "000", "000", "000"],
     "–": ["000", "000", "000", "111", "000", "000", "000"],
@@ -62,7 +65,8 @@ MARK_HOOK = ["110", "010"]
 MARK_HAT = ["010", "101"]
 ACCENTS = {"Á": ("A", [MARK_ACUTE]), "À": ("A", [MARK_GRAVE]), "Ả": ("A", [MARK_HOOK]), "Â": ("A", [MARK_HAT]),
            "Ê": ("E", [MARK_HAT]), "Ề": ("E", [MARK_HAT, MARK_GRAVE]), "Ỉ": ("I", [MARK_HOOK]),
-           "Ạ": ("A", []), "Ố": ("O", [MARK_HAT, MARK_ACUTE])}
+           "Ạ": ("A", []), "Ố": ("O", [MARK_HAT, MARK_ACUTE]),
+           "Ỏ": ("O", [MARK_HOOK])}
 
 
 def text_width(text):
@@ -227,23 +231,6 @@ def lt_mid():
     for x in range(10, w, 60):
         rect(img, x, eave_y, 3, base_y - eave_y, (64, 70, 82))
         d.line([x + 1, eave_y + 2, x + 22, eave_y + 18], fill=rgba((64, 70, 82)), width=1)
-    # Băng rôn lớn dưới mép mái.
-    text = "GIẢI ĐÁ GÀ LIÊN TỈNH MIỀN TÂY"
-    b = banner(text, text_width(text) + 24, 13, (186, 34, 30), (255, 220, 80), (236, 186, 60))
-    bx, _ = w2a(spec, 500, 0)
-    BA.paste(img, b, bx - b.width // 2, eave_y + 18)
-    for wx in (-180, 1180):
-        b2 = banner("LIÊN TỈNH", text_width("LIÊN TỈNH") + 12, 11, (28, 80, 160), (250, 250, 240), (236, 186, 60))
-        px, _ = w2a(spec, wx, 0)
-        BA.paste(img, b2, px - b2.width // 2, eave_y + 8)
-    # Bảng tỷ số gỗ ở giữa.
-    sx, _ = w2a(spec, 500, 0)
-    sy = eave_y + 38
-    rect(img, sx - 30, sy, 60, 22, (40, 50, 40))
-    rect(img, sx - 30, sy, 60, 2, (180, 150, 90))
-    for k, col in enumerate([(230, 60, 50), (60, 120, 230)]):
-        rect(img, sx - 24 + k * 30, sy + 6, 18, 11, mix(col, (20, 20, 20), 0.3))
-        rect(img, sx - 20 + k * 30, sy + 8, 10, 7, col)
     return BA.haze(img, BA.HAZE_MID, 0.12)
 
 
@@ -284,6 +271,55 @@ def lt_bunt():
         for k in range(3):
             rect(img, x + 2 + k * 3, y + 44, 2, 3 + k % 2, col)
         rect(img, x + 3, y + 10, 4, 4, (250, 240, 200))
+    # Dây bóng đèn tròn giăng dưới mái (vàng ấm).
+    _bulb_string(img, spec, -428, 18.0)
+    # Băng rôn lớn + bảng tỷ số treo giữa, trước khán đài.
+    text = "GIẢI ĐÁ GÀ LIÊN TỈNH MIỀN TÂY"
+    b = banner(text, text_width(text) + 28, 15, (186, 34, 30), (255, 220, 80), (236, 186, 60))
+    bx, by = w2a(spec, 500, -436)
+    d = ImageDraw.Draw(img)
+    for k in (-1, 1):
+        d.line([bx + k * (b.width // 2 - 6), 0, bx + k * (b.width // 2 - 6), by], fill=rgba((60, 60, 70)))
+    BA.paste(img, b, bx - b.width // 2, by)
+    BA.paste(img, scoreboard(), bx - 36, by + 20)
+    for k in (-1, 1):
+        d.line([bx + k * 30, by + 15, bx + k * 30, by + 20], fill=rgba((60, 60, 70)))
+    for wx in (-200, 1200):
+        b2 = banner("LIÊN TỈNH", text_width("LIÊN TỈNH") + 12, 11, (28, 80, 160), (250, 250, 240), (236, 186, 60))
+        px, py = w2a(spec, wx, -424)
+        BA.paste(img, b2, px - b2.width // 2, py)
+    return img
+
+
+def _bulb_string(img, spec, y_world, sag):
+    w = spec[2]
+    _, y0 = w2a(spec, 0, y_world)
+    for a in range(-40, w, 150):
+        b = a + 150
+        for x in range(max(0, a), min(w, b)):
+            t = (x - a) / 150.0
+            y = int(y0 + sag / PX * 4 * t * (1 - t))
+            img.putpixel((x, y), rgba((50, 46, 44)))
+            if (x - a) % 12 == 6:
+                rect(img, x - 1, y + 1, 3, 1, (90, 80, 60))
+                rect(img, x - 1, y + 2, 3, 3, (255, 214, 120))
+                img.putpixel((x, y + 3), rgba((255, 250, 220)))
+
+
+def scoreboard():
+    """Bảng tỷ số điện tử treo: hai ô ĐỎ / XANH, đồng hồ giữa."""
+    img = Image.new("RGBA", (72, 34), (0, 0, 0, 0))
+    rect(img, 0, 0, 72, 34, (28, 30, 36))
+    rect(img, 1, 1, 70, 32, (16, 18, 22))
+    rect(img, 0, 0, 72, 1, (150, 156, 166))
+    for k, (name, col) in enumerate([("ĐỎ", (220, 50, 44)), ("XANH", (50, 110, 230))]):
+        x0 = 3 + k * 44
+        rect(img, x0, 4, 25, 9, col)
+        draw_text(img, name, x0 + (25 - text_width(name)) // 2, 5, (255, 255, 240))
+        draw_text(img, "0", x0 + 10, 18, (255, 200, 60))
+    draw_text(img, "0:00", 36 - text_width("0:00") // 2, 18, (120, 250, 140))
+    for x in range(2, 70, 2):
+        img.putpixel((x, 31), rgba((40, 44, 52)))
     return img
 
 
@@ -291,7 +327,7 @@ def lt_stands():
     spec = BA.L_STANDS
     img = BA.new_layer(spec)
     w, h = spec[2], spec[3]
-    for row in range(4):
+    for row in range(BA.STAND_ROWS):
         for x in range(w):
             wx = spec[0] + x * PX
             q = ((wx - 500.0) / 610.0) ** 2
@@ -444,20 +480,6 @@ def ol_mid():
     w, h = spec[2], spec[3]
     img = BA.new_layer(spec)
     d = ImageDraw.Draw(img)
-    # Màn hình lớn treo giữa với huy hiệu + chữ.
-    cx, _ = w2a(spec, 500, 0)
-    top, _ = 30, 0
-    sw, sh = 150, 96
-    d.rectangle([cx - sw // 2 - 3, top - 3, cx + sw // 2 + 2, top + sh + 2], fill=rgba((20, 22, 30)))
-    d.rectangle([cx - sw // 2, top, cx + sw // 2 - 1, top + sh - 1], fill=rgba((16, 30, 70)))
-    for y in range(top, top + sh, 2):
-        d.line([cx - sw // 2, y, cx + sw // 2 - 1, y], fill=rgba((22, 40, 88)))
-    em = emblem(28)
-    BA.paste(img, em, cx - em.width // 2, top + 6)
-    t = "OLYMPIC ĐÁ GÀ"
-    draw_text(img, t, cx - text_width(t) // 2, top + sh - 16, (255, 220, 90), (90, 40, 10))
-    d.line([cx - 30, top - 3, cx - 30, 0], fill=rgba((70, 76, 96)))
-    d.line([cx + 30, top - 3, cx + 30, 0], fill=rgba((70, 76, 96)))
     # Hai màn phụ + băng rôn đỏ vàng có huy hiệu nhỏ.
     for wx in (-160, 1160):
         x, _ = w2a(spec, wx, 0)
@@ -486,17 +508,37 @@ def ol_bunt():
     img = BA.new_layer(spec)
     w = spec[2]
     _, y0 = w2a(spec, 0, -420)
-    rect(img, 0, y0, w, 1, (90, 96, 110))
+    # (Dây cờ cũ bỏ: khán đài nhiều tầng có băng LED riêng.) Cờ dọc các tỉnh treo thưa hai bên màn hình.
     cols = [(200, 40, 40), (250, 200, 50), (40, 90, 200), (60, 160, 80), (240, 240, 240), (230, 110, 40), (120, 60, 160)]
-    g0, _ = w2a(spec, 250, 0)
-    g1, _ = w2a(spec, 750, 0)
-    for i, x in enumerate(range(4, w, 22)):
-        if g0 - 14 < x < g1:
-            continue  # chừa màn hình lớn ở giữa
+    for i, wx in enumerate([-320, -120, 80, 920, 1120, 1320]):
+        x, _ = w2a(spec, wx, 0)
         c = cols[i % len(cols)]
-        rect(img, x, y0 + 1, 14, 20, c)
-        rect(img, x, y0 + 1, 14, 2, mix(c, (255, 255, 255), 0.4))
-        rect(img, x + 4, y0 + 8, 6, 6, mix(c, (255, 255, 255), 0.55) if i % 2 else mix(c, (0, 0, 0), 0.35))
+        rect(img, x, 0, 1, y0 + 4, (90, 96, 110))
+        rect(img, x - 6, y0 + 4, 13, 26, c)
+        rect(img, x - 6, y0 + 4, 13, 2, mix(c, (255, 255, 255), 0.4))
+        rect(img, x - 2, y0 + 12, 5, 5, mix(c, (255, 255, 255), 0.55))
+        for k in range(3):
+            rect(img, x - 6 + k * 5, y0 + 30, 3, 2 + k % 2, c)
+    # Màn hình lớn treo giữa (trước khán đài): huy hiệu gà vàng + chữ, cáp treo lên trần.
+    d = ImageDraw.Draw(img)
+    cx, _ = w2a(spec, 500, 0)
+    top = 2
+    sw, sh = 124, 70
+    for k in (-40, 40):
+        d.line([cx + k, 0, cx + k, top], fill=rgba((70, 76, 96)))
+    d.rectangle([cx - sw // 2 - 3, top - 2, cx + sw // 2 + 2, top + sh + 2], fill=rgba((20, 22, 30)))
+    d.rectangle([cx - sw // 2 - 3, top + sh + 1, cx + sw // 2 + 2, top + sh + 2], fill=rgba((236, 184, 60)))
+    d.rectangle([cx - sw // 2, top, cx + sw // 2 - 1, top + sh - 1], fill=rgba((16, 30, 70)))
+    for y in range(top, top + sh, 2):
+        d.line([cx - sw // 2, y, cx + sw // 2 - 1, y], fill=rgba((22, 40, 88)))
+    em = emblem(22)
+    BA.paste(img, em, cx - em.width // 2, top + 4)
+    t = "OLYMPIC ĐÁ GÀ"
+    draw_text(img, t, cx - text_width(t) // 2, top + sh - 13, (255, 220, 90), (90, 40, 10))
+    for k, col in enumerate([(220, 50, 44), (50, 110, 230)]):
+        x0 = cx - sw // 2 + 6 + k * (sw - 30)
+        rect(img, x0, top + 22, 18, 12, col)
+        draw_text(img, "0", x0 + 6, top + 25, (255, 255, 240))
     return img
 
 
@@ -504,7 +546,7 @@ def ol_stands():
     spec = BA.L_STANDS
     w, h = spec[2], spec[3]
     img = BA.new_layer(spec)
-    for row in range(4):
+    for row in range(BA.STAND_ROWS):
         for x in range(w):
             wx = spec[0] + x * PX
             q = ((wx - 500.0) / 610.0) ** 2

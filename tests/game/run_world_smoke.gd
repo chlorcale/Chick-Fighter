@@ -11,6 +11,7 @@ extends SceneTree
 
 const Activities := preload("res://game/world/activities.gd")
 const ActivityRunner := preload("res://game/world/activity_runner.gd")
+const StoryShops := preload("res://game/story/story_shops.gd")
 const TEST_SAVE: String = "user://test_world_smoke.cfg"
 ## Ngân sách: trang atlas ≤ 4096 px mỗi cạnh, tổng VRAM atlas ≤ 200 MB, dựng World ≤ 3 s (headless, lần đầu).
 const ATLAS_MAX_SIDE: int = 4096
@@ -22,7 +23,8 @@ const BIKE_PLACES: Array[StringName] = [&"market", &"floating_market", &"cat_sho
 	&"arena_olympic", &"school", &"temple"]
 ## Cửa vào chợ (đầu các lối chính) và điểm đứng trước các sạp có tương tác.
 const MARKET_ENTRANCES: Array[Vector2] = [Vector2(2005, 1730), Vector2(2486, 1520), Vector2(3175, 1730), Vector2(2486, 1956)]
-const MARKET_VENDORS: Array[StringName] = [&"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"cat_shop"]
+const MARKET_VENDORS: Array[StringName] = [&"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"cat_shop",
+	&"market_seeds", &"market_produce"]
 const ViewSettings := preload("res://game/world/view_settings.gd")
 const TEST_VIEW: String = "user://test_world_view_settings.cfg"
 ## Tên layer giao thông (đã tách khỏi bản đồ → không được còn node nào trùng tên / bắt đầu bằng các tiền tố này).
@@ -409,11 +411,38 @@ func _check_lao_ga_kho() -> void:
 		and String(_world.find_interactable(&"cat_shop")["label"]).begins_with("Lão Gà Khô"), "place name, map icon and [E] label say Lão Gà Khô")
 	_check((rect as Rect2).grow(12.0).has_point(World.LAO_BARK_ANCHOR) and (rect as Rect2).has_point(World.MARKER_TARGETS[&"cat_shop"] + Vector2(0, 12)),
 		"bark bubble + marker arrow anchored on the owner's cart")
-	var sign: String = _world.sign_text(&"sign_market_nw")
-	_check(sign.contains("Lão Gà Khô") and not sign.contains("Tiệm Mèo"), "market signpost points to Lão Gà Khô")
+	var sgn: String = _world.sign_text(&"sign_market_nw")
+	_check(sgn.contains("Lão Gà Khô") and not sgn.contains("Tiệm Mèo"), "market signpost points to Lão Gà Khô")
 	_world.lao_bark(0)
 	_check(_world._bark.visible and _world._bark.text.contains("lá chanh"), "walk-by bark bubble shows")
 	_world._bark.visible = false
+
+
+## Năm xe meme ở chợ (tools/art/build_market_carts.py → X_xe_meme_<id>): node 8 ảnh có thật, chỗ đứng mua ngay trước xe
+## đi tới được, gốc xe chặn, mũi tên + bong bóng rao hàng neo trên xe, người bán có chân dung hội thoại.
+func _check_meme_carts() -> void:
+	var map_view: MapView = _world.map_view
+	for id in World.MEME_BARKS:
+		var spot: Dictionary = World.MEME_BARKS[id]
+		var node: String = String(spot["node"])
+		var rect: Variant = map_view.node_rect(node)
+		var ok_node: bool = map_view.has_node_named(node) and map_view.node_textures(node).size() == 8 and rect is Rect2
+		_check(ok_node, "%s: cart node %s with 8 images (%s)" % [id, node, str(rect)])
+		if not ok_node:
+			continue
+		var r: Rect2 = rect
+		var door: Vector2 = _world.interactable_pos(_world.find_interactable(id))
+		_check(r.grow(30.0).has_point(door) and door.y > r.end.y - 2.0 and not _world.player._blocked_at(door),
+			"%s: buy spot %s just in front of the cart and walkable" % [id, str(door)])
+		_check(_world.is_blocked(int(r.get_center().x), int(r.end.y) - 3), "%s: cart base blocked" % id)
+		_check(r.grow(12.0).has_point(spot["anchor"]) and r.has_point(World.MARKER_TARGETS[id] + Vector2(0, 12)),
+			"%s: bark bubble + marker arrow anchored on the cart" % id)
+		var who: String = String(StoryShops.KEEPERS[id])
+		_check(DialogBox.PORTRAITS.has(who) and ResourceLoader.exists("res://game/art/npc/%s.png" % DialogBox.PORTRAITS[who]),
+			"%s: vendor %s has a dialog portrait" % [id, who])
+		_world.meme_bark(id, 0)
+		_check(_world._bark.visible and _world._bark.text == String(spot["lines"][0]), "%s: walk-by bark shows" % id)
+		_world._bark.visible = false
 
 
 ## Hai sân gà của chủ dự án: điểm tương tác ở cổng (tới được – kiểm trong _check_reachability), sân tự vẽ cũ đã gỡ,
@@ -689,6 +718,7 @@ func _physics_process(_delta: float) -> bool:
 			_check_wayfinding()
 			_check_market_aisles()
 			_check_lao_ga_kho()
+			_check_meme_carts()
 			_check_arenas()
 			_check_traffic()
 			_check_camera_zoom()

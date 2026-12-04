@@ -137,6 +137,16 @@ def build_goods():
 	px(im, 3, 7, hx("f0e0a0"))
 	px(im, 3, 7, hx("1a1a1a"))
 	icons["ca_ro"] = outline(im, OUTL)
+	# cá lóc đồng (câu ở bờ kênh – bán ở xe thu mua): thân dài xám đen, bụng sáng, đốm sẫm
+	im = new(16, 16)
+	ell(im, 0, 6, 13, 11, hx("3a4038"))
+	ell(im, 1, 8, 12, 11, hx("8a907a"))
+	ell(im, 1, 6, 11, 9, hx("4e5648"))
+	poly(im, [(12, 8), (15, 5), (15, 12)], hx("2e342c"))
+	for x in [4, 7, 10]:
+		px(im, x, 7, hx("23281f"))
+	px(im, 2, 7, hx("1a1a1a"))
+	icons["ca_loc"] = outline(im, OUTL)
 	# gói hạt giống: túi giấy có hình cây
 	pics = {"hat_rau_muong": icons["rau_muong"], "hat_cai_ngot": icons["cai_ngot"], "hat_dua_leo": icons["dua_leo"],
 		"hat_ot": icons["ot"], "hat_bi_do": icons["bi_do"], "hat_kho_qua": icons["kho_qua"]}

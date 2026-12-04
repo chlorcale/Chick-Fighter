@@ -5,8 +5,9 @@ extends Node2D
 ## Chỉ là trình diễn: không đọc/ghi gì của mô phỏng, chỉ dùng RNG + đồng hồ riêng cho hình ảnh.
 ##
 ## Lớp (sau → trước) cuộn thị sai theo tâm camera: trời chiều → sông + bờ xa → đình, cây đa, dừa,
-## quán lá → dây cờ, lồng đèn, băng rôn → bậc ghế + khán giả → nền sới → hàng rào tre + đồ vật mép sân
-## → [gà] → tiền cảnh mờ ở mép dưới. Ảnh tĩnh nướng sẵn bằng tools/art/build_arena.py (game/art/arena/),
+## quán lá → KHÁN ĐÀI NHIỀU TẦNG đầy người nhỏ (ArenaTiers) → dây cờ, lồng đèn, băng rôn → bậc ghế + hai hàng
+## khán giả lớn → nền sới → hàng rào tre + đồ vật mép sân → [gà] → tiền cảnh mờ ở mép dưới → viền tối (vignette).
+## Ảnh tĩnh nướng sẵn bằng tools/art/build_arena.py, build_arena_venues.py, build_arena_tiers.py (game/art/arena/),
 ## phần động (tán cây, cờ, lồng đèn, khói, ghe, mây, khán giả) cắt từ hai atlas.
 ##
 ## Khán giả: mỗi người đứng cố định tại một "chỗ" (Node2D không bao giờ di chuyển); chỉ sprite con
@@ -37,6 +38,8 @@ const LAYERS: Dictionary = {
 	&"sky": ["arena_sky.png", Vector2(-400, -1100), 0.05, 0.45, -40],
 	&"far": ["arena_far.png", Vector2(-400, -340), 0.25, 0.32, -36],
 	&"mid": ["arena_mid.png", Vector2(-400, -520), 0.55, 0.18, -32],
+	# Khán đài nhiều tầng (tools/art/build_arena_tiers.py) – người nhỏ do ArenaTiers vẽ lên trên.
+	&"tiers": ["arena_tiers.png", Vector2(-400, -520), 0.7, 0.06, -30],
 	&"bunt": ["arena_bunt.png", Vector2(-400, -440), 0.75, 0.10, -28],
 	&"stands": ["arena_stands.png", Vector2(-400, -240), 0.95, 0.0, -24],
 	&"floor": ["arena_floor.png", Vector2(-400, -80), 1.0, 0.0, -18],
@@ -154,6 +157,14 @@ var _time: float = 0.0
 var _rng := RandomNumberGenerator.new()
 var _props_tex: Texture2D
 var _crowd_tex: Texture2D
+var _tiers: ArenaTiers
+var _vignette: Sprite2D
+var _confetti: Confetti
+var _spots: Array[Polygon2D] = []
+## Vệt sáng đèn pha trên sàn Olympic (chạy theo góc quét của từng chùm).
+var _spot_pools: Array[Sprite2D] = []
+var _spot_flash: float = 0.0
+var _cam_center: Vector2 = Vector2(500, -150)
 
 
 ## Một khán giả: `spot` cố định ở chỗ đứng; `sprite` chỉ dịch dọc từ `rest`.
@@ -245,9 +256,11 @@ func _ready() -> void:
 	_build_dynamic(evening)
 	_build_rays(evening)
 	_build_crowd()
+	_build_tiers()
 	_build_dust(evening)
 	_apply_variant_tints(evening)
 	_build_venue()
+	_build_atmosphere()
 	_build_walls()
 	follow_camera(Vector2(500, -150))
 	_update_crowd(0.0)
@@ -402,59 +415,43 @@ func _build_rays(evening: bool) -> void:
 func _build_venue() -> void:
 	if variant != &"olympic":
 		return
-	var sky: Node2D = _layers[&"sky"]["node"]
+	var bunt: Node2D = _layers[&"bunt"]["node"]
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
-	for x in [-280.0, 20.0, 320.0, 620.0, 920.0, 1220.0]:
-		var pts := PackedVector2Array([Vector2(x, -680), Vector2(x + 110.0, -680), Vector2(x + 340.0, 0), Vector2(x - 180.0, 0)])
+	# Đèn pha quét: chùm sáng hình nón treo trên trần, lắc qua lại chậm (cộng sáng lên khán đài + sàn).
+	for i in range(5):
 		var beam := Polygon2D.new()
-		beam.polygon = pts
-		beam.color = Color(0.6, 0.65, 0.8, 0.07)
+		beam.polygon = PackedVector2Array([Vector2(-10, 0), Vector2(10, 0), Vector2(150, 700), Vector2(-150, 700)])
+		# vertex_colors thay cho `color` (Polygon2D bỏ qua color khi có màu đỉnh); độ sáng chỉnh bằng self_modulate.a.
+		var c := Color(0.62, 0.68, 0.9)
+		beam.vertex_colors = PackedColorArray([c, c, Color(c, 0.12), Color(c, 0.12)])
+		beam.self_modulate.a = 0.2
 		beam.material = mat
+		beam.position = Vector2(-160.0 + 330.0 * float(i), -640.0)
 		beam.z_index = 3
-		sky.add_child(beam)
+		bunt.add_child(beam)
+		_spots.append(beam)
+		var hit := _make_glow(Vector2.ZERO, 1.0)
+		hit.scale = Vector2(PX * 3.2, PX * 0.7)
+		hit.modulate = Color(0.75, 0.82, 1.0, 0.0)
+		hit.z_index = 2
+		_layers[&"floor"]["node"].add_child(hit)
+		_spot_pools.append(hit)
 	var pool := _make_glow(Vector2(500, -20), 1.0)
 	pool.scale = Vector2(PX * 10.0, PX * 1.8)
 	pool.modulate = Color(0.8, 0.85, 1.0, 0.5)
 	pool.z_index = 1
 	_layers[&"floor"]["node"].add_child(pool)
 	_layers[&"stands"]["node"].modulate = Color(0.78, 0.78, 0.9)
-	_layers[&"far"]["node"].add_child(_make_flashes())
-
-
-func _make_flashes() -> Node2D:
-	var f := FlashBulbs.new()
-	f.name = "Flashes"
-	f.z_index = 2
-	for i in range(28):
-		f.seeds.append(Vector3(_rng.randf_range(-400.0, 1400.0), _rng.randf_range(-330.0, -60.0), _rng.randf() * 10.0))
-	return f
-
-
-## Đèn flash máy ảnh trên khán đài Olympic: chớp ngẫu nhiên tất định theo đồng hồ hình ảnh.
-class FlashBulbs:
-	extends Node2D
-	var time: float = 0.0
-	var seeds: PackedVector3Array = PackedVector3Array()
-
-	func _process(delta: float) -> void:
-		time += delta
-		queue_redraw()
-
-	func _draw() -> void:
-		for s in seeds:
-			var phase: float = fposmod(time * 0.7 + s.z, 3.3)
-			if phase < 0.09:
-				var a: float = 1.0 - phase / 0.09
-				draw_rect(Rect2(s.x - 2.0, s.y - 2.0, 4.0, 4.0), Color(1, 1, 1, a))
-				draw_rect(Rect2(s.x - 5.0, s.y - 0.5, 10.0, 1.0), Color(1, 1, 0.9, a * 0.7))
+	_layers[&"tiers"]["node"].modulate = Color(0.9, 0.9, 1.0)
 
 
 func _apply_variant_tints(evening: bool) -> void:
 	if not evening:
 		return
 	var tints: Dictionary = {
-		&"far": Color(0.55, 0.55, 0.74), &"mid": Color(0.62, 0.58, 0.74), &"bunt": Color(0.74, 0.66, 0.78),
+		&"far": Color(0.55, 0.55, 0.74), &"mid": Color(0.62, 0.58, 0.74), &"tiers": Color(0.66, 0.6, 0.76),
+		&"bunt": Color(0.74, 0.66, 0.78),
 		&"stands": Color(0.8, 0.74, 0.82), &"floor": Color(0.94, 0.88, 0.86), &"fence": Color(0.88, 0.82, 0.84),
 	}
 	for key in tints.keys():
@@ -477,13 +474,138 @@ func _build_dust(evening: bool) -> void:
 	_layers[&"stands"]["node"].add_child(_dust)
 
 
+## Khán đài nhiều tầng: người nhỏ (MultiMesh) đứng trên ảnh lớp "tiers".
+func _build_tiers() -> void:
+	_tiers = ArenaTiers.new()
+	_tiers.name = "Tiers"
+	_tiers.z_index = 1
+	_layers[&"tiers"]["node"].add_child(_tiers)
+	_tiers.build(variant, 2026)
+
+
+## Không khí chung: viền tối quanh khung hình (vignette, bám camera), hoa giấy khi reo hò (sân tỉnh / Olympic),
+## vệt nắng xuyên mái tôn (Liên tỉnh).
+func _build_atmosphere() -> void:
+	var tint: Color = {
+		&"chieu": Color(0.22, 0.12, 0.04, 0.30), &"toi": Color(0.04, 0.02, 0.12, 0.55),
+		&"lien_tinh": Color(0.10, 0.08, 0.10, 0.32), &"olympic": Color(0.0, 0.0, 0.06, 0.62),
+	}.get(variant, Color(0, 0, 0, 0.3))
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
+	grad.colors = PackedColorArray([Color(tint, 0.0), Color(tint, 0.0), Color(tint, tint.a * 0.6), tint])
+	var tex := GradientTexture2D.new()
+	tex.gradient = grad
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 128
+	tex.height = 128
+	_vignette = Sprite2D.new()
+	_vignette.name = "Vignette"
+	_vignette.texture = tex
+	_vignette.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_vignette.z_index = 60
+	add_child(_vignette)
+	if variant in VENUES:
+		_confetti = Confetti.new()
+		_confetti.name = "Confetti"
+		_confetti.z_index = 40
+		add_child(_confetti)
+	if variant == &"lien_tinh":
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		for x in [60.0, 380.0, 1010.0]:
+			var shaft := Polygon2D.new()
+			shaft.polygon = PackedVector2Array([Vector2(x, -470), Vector2(x + 46.0, -470), Vector2(x + 260.0, -40), Vector2(x + 150.0, -40)])
+			var sun := Color(1.0, 0.92, 0.7)
+			shaft.vertex_colors = PackedColorArray([sun, sun, Color(sun, 0.08), Color(sun, 0.08)])
+			shaft.self_modulate.a = 0.08
+			shaft.material = mat
+			shaft.z_index = 2
+			_layers[&"tiers"]["node"].add_child(shaft)
+			_spots.append(shaft)
+
+
+func _update_vignette() -> void:
+	if _vignette == null or not is_inside_tree():
+		return
+	var cam: Camera2D = get_viewport().get_camera_2d()
+	var zoom: Vector2 = cam.zoom if cam != null else Vector2.ONE
+	var view: Vector2 = get_viewport_rect().size / zoom
+	_vignette.global_position = cam.get_screen_center_position() if cam != null else _cam_center
+	_vignette.scale = view * 1.08 / 128.0
+
+
+## Đèn pha Olympic lắc chậm, loé sáng khi khán giả reo; vệt nắng Liên tỉnh "thở" nhẹ.
+func _update_spots(delta: float) -> void:
+	_spot_flash = maxf(0.0, _spot_flash - delta * 1.2)
+	for i in range(_spots.size()):
+		var s: Polygon2D = _spots[i]
+		if variant == &"olympic":
+			s.rotation = sin(_time * (0.35 + 0.07 * float(i)) + float(i) * 1.7) * 0.42
+			s.self_modulate.a = 0.2 + 0.06 * sin(_time * 1.3 + float(i)) + 0.25 * _spot_flash
+			if i < _spot_pools.size():
+				# Chùm sáng chạm sàn (y ≈ 10): đổi toạ độ lớp bunt → lớp sàn (khác thị sai).
+				var bunt_x: float = (_layers[&"bunt"]["node"] as Node2D).position.x
+				var floor_x: float = (_layers[&"floor"]["node"] as Node2D).position.x
+				var hit_x: float = s.position.x + bunt_x - floor_x - tan(s.rotation) * 650.0
+				_spot_pools[i].position = Vector2(hit_x, 10.0)
+				_spot_pools[i].modulate.a = clampf(0.35 + 0.45 * _spot_flash, 0.0, 0.8)
+		else:
+			s.self_modulate.a = 0.15 + 0.04 * sin(_time * 0.5 + float(i) * 2.1)
+	if _confetti != null:
+		_confetti.step(delta)
+
+
+## Hoa giấy rơi khi khán giả reo (Liên tỉnh / Olympic): mảnh giấy màu lật lượn, rơi chậm rồi biến mất.
+class Confetti:
+	extends Node2D
+	const COLORS: Array[Color] = [Color8(230, 60, 50), Color8(250, 210, 60), Color8(60, 120, 230), Color8(250, 250, 240),
+		Color8(80, 190, 100), Color8(240, 130, 200)]
+	var pieces: Array[PackedFloat32Array] = [] # x, y, vx, vy, pha, màu, tuổi
+
+	func spawn(center: Vector2, n: int, rng: RandomNumberGenerator) -> void:
+		for i in range(n):
+			# Tung lên từ phía khán đài (giữa khung hình trở lên) rồi rơi lả tả.
+			pieces.append(PackedFloat32Array([center.x + rng.randf_range(-640.0, 640.0), center.y - rng.randf_range(0.0, 240.0),
+				rng.randf_range(-30.0, 30.0), rng.randf_range(-190.0, -60.0), rng.randf() * TAU, float(rng.randi_range(0, 5)), 0.0]))
+		if pieces.size() > 330:
+			pieces = pieces.slice(pieces.size() - 330)
+
+	func step(delta: float) -> void:
+		if pieces.is_empty():
+			return
+		var keep: Array[PackedFloat32Array] = []
+		for p in pieces:
+			p[6] += delta
+			p[4] += delta * 6.0
+			p[0] += (p[2] + sin(p[4]) * 30.0) * delta
+			p[3] = minf(p[3] + 160.0 * delta, 70.0) # trọng lực + sức cản giấy
+			p[1] += p[3] * delta
+			if p[6] < 4.5:
+				keep.append(p)
+		pieces = keep
+		queue_redraw()
+
+	func _draw() -> void:
+		for p in pieces:
+			var w: float = absf(cos(p[4])) * 10.0 + 2.0
+			var c: Color = COLORS[int(p[5])]
+			if cos(p[4]) < 0.0:
+				c = c.darkened(0.3) # mặt sau tờ giấy
+			c.a = clampf(4.5 - p[6], 0.0, 1.0)
+			var r := Rect2(roundf(p[0] - w * 0.5), roundf(p[1]), roundf(w), 6.0)
+			draw_rect(r.grow(1.0), Color(0.1, 0.06, 0.08, c.a * 0.5))
+			draw_rect(r, c)
+
+
 # ---------------------------------------------------------------- khán giả
 
-## Bố cục khán giả (tất định, khớp views.py trong ghi chú dựng ảnh): 3 hàng sau hàng rào, hàng sau đứng
-## bậc cao hơn, cong theo vòng sới. Trả về danh sách [npc, x, y chân, hàng, npc trẻ em trên vai hoặc -1].
-static func crowd_layout(owner: String) -> Array:
+## Bố cục khán giả (tất định): 2 hàng lớn sau hàng rào (hàng sau đứng bậc cao hơn), cong theo vòng sới; phía sau
+## là khán đài nhiều tầng người nhỏ (ArenaTiers) nên sân trông rộng, sâu thay vì một bức tường đầu người. Trả về danh sách [npc, x, y chân, hàng, npc trẻ em trên vai hoặc -1].
+static func crowd_layout(own_idx: String) -> Array:
 	var out: Array = []
-	for r in [2, 1, 0]:
+	for r in [1, 0]:
 		var spacing: float = 46.0 - 2.0 * float(r)
 		var x: float = -300.0 + float(r) * 17.0
 		var i: int = 0
@@ -501,9 +623,9 @@ static func crowd_layout(owner: String) -> Array:
 	var mc: Array = _nearest_front(out, 150.0)
 	mc[0] = NPC_MC
 	mc[2] = float(mc[2]) - 14.0
-	if owner != "Chú Tư":
+	if own_idx != "Chú Tư":
 		_nearest_front(out, 300.0)[0] = NPC_CHU_TU
-	if owner != "Tèo":
+	if own_idx != "Tèo":
 		_nearest_front(out, 720.0)[0] = NPC_TEO
 	return out
 
@@ -576,6 +698,8 @@ func scatter() -> void:
 	scattering = true
 	_scatter_t0 = _time
 	excitement = 1.0
+	if _tiers != null:
+		_tiers.scatter(_time)
 
 
 func cheer(amount: float) -> void:
@@ -586,6 +710,11 @@ func cheer(amount: float) -> void:
 ## Mỗi người một cú nhảy parabol ≤ HOP_MAX rồi về đúng chỗ; cú nhảy đang dở thì xếp cú mới ngay sau đó.
 func jump_burst() -> void:
 	excitement = 1.0
+	if _tiers != null:
+		_tiers.burst(_time)
+	_spot_flash = 1.0
+	if _confetti != null:
+		_confetti.spawn(_cam_center, 110, _rng)
 	for m in _crowd:
 		var delay: float = absf(m.spot.position.x - 500.0) / 1000.0 * 0.45 + _rng.randf() * 0.08
 		var start: float = maxf(_time + delay, m.hop_t0 + m.hop_len)
@@ -602,6 +731,8 @@ func _schedule_hop(m: CrowdMember, start: float, height: float, length: float) -
 
 ## Gọi mỗi khung hình (từ director) với tâm camera để tạo thị sai. Chỉ dịch các lớp, không đụng khán giả.
 func follow_camera(camera_center: Vector2) -> void:
+	_cam_center = camera_center
+	_update_vignette()
 	for layer in _layer_list:
 		var node: Node2D = layer["node"]
 		node.position = Vector2((camera_center.x - 500.0) * (1.0 - float(layer["h"])), (camera_center.y + 150.0) * float(layer["vy"]))
@@ -612,6 +743,9 @@ func _process(delta: float) -> void:
 	excitement = maxf(0.0, excitement - delta * 0.35)
 	_update_crowd(delta)
 	_update_props()
+	if _tiers != null:
+		_tiers.update(_time, excitement, nervous)
+	_update_spots(delta)
 	if _dust != null:
 		_dust.time = _time
 		_dust.queue_redraw()

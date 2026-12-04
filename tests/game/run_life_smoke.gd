@@ -16,6 +16,7 @@ const HomeState := preload("res://game/home/home_state.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
 const StoryLeagues := preload("res://game/story/story_leagues.gd")
 const Items := preload("res://game/data/items.gd")
+const TradeState := preload("res://game/sim/trade_state.gd")
 const ESCAPE_CUTSCENE := "res://game/escape/escape_cutscene.gd"
 const ESCAPE_GAME := "res://game/escape/escape_game.gd"
 
@@ -315,6 +316,23 @@ func _test_shops() -> void:
 	var price: int = GameState.sell_price(GameState.chickens.size() - 1)
 	await _do(&"market_chicken", ["Bán %s" % String(GameState.chickens[GameState.chickens.size() - 1]["name"]), "Bán"])
 	_check(GameState.chickens.size() == n and GameState.money == before + price, "chicken stall: sell it back (+%d)" % price)
+	# xe meme mới: hạt giống (Chú Walter) và thu mua nông sản + cá (Mèo Lịch Sự)
+	var seeds0: int = TradeState.count(&"hat_rau_muong")
+	before = GameState.money
+	await _do(&"market_seeds", ["Hạt rau muống ×5"])
+	_check(TradeState.count(&"hat_rau_muong") == seeds0 + 5 and before - GameState.money == TradeState.buy_price(&"hat_rau_muong") * 5,
+		"seed cart (Chú Walter): 5 packs of hạt rau muống (paid %d)" % (before - GameState.money))
+	TradeState.add(&"ca_loc", 2)
+	TradeState.add(&"rau_muong", 3)
+	var expect: int = 0
+	for gid in TradeState.owned_ids(false):
+		expect += TradeState.sell_price(gid) * TradeState.count(gid)
+	before = GameState.money
+	await _do(&"market_produce", ["Bán sạch giỏ"])
+	_check(TradeState.total_units() == 0 and GameState.money == before + expect and TradeState.count(&"hat_rau_muong") == seeds0 + 5,
+		"produce cart (Mèo Lịch Sự): sells the whole basket incl. caught cá lóc (+%d), keeps seeds" % (GameState.money - before))
+	await _do(&"market_produce")
+	_check(GameState.money == before + expect, "produce cart: empty basket → just a greeting")
 	GameState.set_time(GameState.day, 19 * 60)
 	before = GameState.money
 	await _do(&"market_gear", ["Cựa đồng"])

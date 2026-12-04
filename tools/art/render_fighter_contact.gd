@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Kiểm tra hình (chỉ công cụ – không phải test gameplay): vẽ MỌI frame của mỗi kit chiến kê qua đúng đường vẽ của game
 ## (FighterView trong trận, FighterView.Portrait ngoài trận, YardChicken sheet nhỏ) – không đồ và với từng món trang bị –

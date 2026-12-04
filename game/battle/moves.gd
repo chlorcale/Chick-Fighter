@@ -1,5 +1,6 @@
 class_name Moves
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Bảng chiêu của chiến kê – theo D:/GameArt/rooster_fight_movelist.md và file
 ## rooster_fight_combo.aseprite (153 frame, 21 tag). Thời lượng mỗi frame lấy đúng từ file Aseprite
@@ -21,6 +22,25 @@ const PUSH_HALF_WIDTH: float = 32.0
 const KIT_ROOSTER: StringName = &"rooster"
 const KIT_DONGTAO: StringName = &"dongtao"
 const DongTaoKit = preload("res://game/battle/kit_dongtao.gd")
+## Bộ gà 2026-12 (mỗi giống một kit, xem game/data/breeds.gd "kit"): file game/battle/kits/kit_<id>.gd khai báo
+## DEF (thông số kit như dict trả về của kit()), TABLE, COMMANDS, MOVE_LIST, COMBOS, ANIMS. Định dạng ở kits/README.md.
+const KIT_NOI: StringName = &"noi"
+const KIT_TRE_VANG: StringName = &"tre_vang"
+const KIT_CHOI: StringName = &"choi"
+const KIT_TRUI: StringName = &"trui"
+const KIT_TRE_TRANG: StringName = &"tre_trang"
+const KIT_AC: StringName = &"ac"
+const KIT_DIR: String = "res://game/battle/kits/kit_%s.gd"
+## Thông số mặc định của mọi kit (kit file chỉ cần ghi phần khác).
+const KIT_DEFAULTS: Dictionary = {
+	"x_comp": 0.0, "scale": 2.0, "body_scale": 1.0,
+	"hurt_stand": HURT_STAND, "hurt_crouch": HURT_CROUCH, "hurt_air": HURT_AIR, "push_half": PUSH_HALF_WIDTH,
+	"can_jump": true, "can_crouch": true, "can_dash": true, "air_jumps": 0,
+	"te_ticks": 32, "wake_ticks": 41, "wake_invuln": 35, "wake_armor": 0,
+	"vang_fly_last": 7, "vang_land": [8, 10], "vang_land_ticks": 15,
+	"guard_all_heights": false, "guard_cost_mult": 1.0, "guard_push": 1.0,
+	"portrait": Rect2(40, 20, 40, 40), "heavy_k": &"", "helmet": {},
+}
 
 ## Phản ứng của bên trúng đòn → tag hoạt ảnh + thời gian khóa (tick).
 ## Hitstun dài hơn hoạt ảnh một chút để các combo trong bảng chiêu nối được.
@@ -147,6 +167,10 @@ static func kit(kit_id: StringName) -> Dictionary:
 	if _kits.has(kit_id):
 		return _kits[kit_id]
 	var k: Dictionary
+	if not kit_id in [KIT_ROOSTER, KIT_DONGTAO] and ResourceLoader.exists(KIT_DIR % kit_id):
+		k = _load_kit_file(kit_id)
+		_kits[kit_id] = k
+		return k
 	match kit_id:
 		KIT_DONGTAO:
 			k = {
@@ -183,13 +207,57 @@ static func kit(kit_id: StringName) -> Dictionary:
 	return k
 
 
-## Kit của một bên đấu: khóa "kit" nếu có, không thì theo giống (Gà Đông Tảo → dongtao).
+## Kit từ file game/battle/kits/kit_<id>.gd: KIT_DEFAULTS ← DEF; tải sheet/mask (đường dẫn trong DEF), gắn bảng chiêu.
+static func _load_kit_file(kit_id: StringName) -> Dictionary:
+	var script: GDScript = load(KIT_DIR % kit_id)
+	var c: Dictionary = script.get_script_constant_map()
+	var k: Dictionary = KIT_DEFAULTS.duplicate(true)
+	k.merge(c["DEF"] as Dictionary, true)
+	k["id"] = kit_id
+	k["sheet"] = load(String(k["sheet_path"]))
+	k["mask"] = load(String(k["mask_path"]))
+	k["table"] = c["TABLE"]
+	k["commands"] = c.get("COMMANDS", {})
+	k["move_list"] = c.get("MOVE_LIST", [])
+	k["combos"] = c.get("COMBOS", "")
+	k["anims"] = c["ANIMS"]
+	var m: Dictionary = JSON.parse_string(FileAccess.open(String(k["meta"]), FileAccess.READ).get_as_text())
+	k["_meta"] = m
+	k["cell"] = Vector2i(int(m["cell"][0]), int(m["cell"][1]))
+	k["cols"] = int(m.get("cols", 12))
+	return k
+
+
+## Kit của một bên đấu: khóa "kit" nếu có, không thì theo giống (BreedCatalog "kit": nòi → noi, Đông Tảo → dongtao…).
 static func kit_for_side(side: Dictionary) -> StringName:
 	if side.has("kit"):
 		return StringName(side["kit"])
-	if int(side.get("breed", 0)) == MovementConfig.Breed.GA_DONG_TAO:
-		return KIT_DONGTAO
+	var id: StringName = BreedCatalog.kit_of(int(side.get("breed", 0)))
+	if id == KIT_DONGTAO or ResourceLoader.exists(KIT_DIR % id):
+		return id
 	return KIT_ROOSTER
+
+
+## Ô sheet (px) và số cột của một kit (rooster/dongtao cũ: 128×112, 12 cột).
+static func cell_of(kit_id: StringName) -> Vector2i:
+	return kit(kit_id).get("cell", Vector2i(128, 112))
+
+
+static func cols_of(kit_id: StringName) -> int:
+	return int(kit(kit_id).get("cols", 12))
+
+
+## Vùng (Rect2 px trong sheet) của frame 1-based của một kit.
+static func frame_rect(frame: int, kit_id: StringName = KIT_ROOSTER) -> Rect2:
+	var c: Vector2i = cell_of(kit_id)
+	var cols: int = cols_of(kit_id)
+	var index: int = frame - 1
+	return Rect2((index % cols) * c.x, (index / cols) * c.y, c.x, c.y)
+
+
+## Lệnh (bảng chiêu kiểu dữ liệu) của kit; rỗng = kit cũ dùng lệnh viết tay trong BattleDirector.
+static func commands(kit_id: StringName) -> Dictionary:
+	return kit(kit_id).get("commands", {})
 
 
 static func move_list(kit_id: StringName = KIT_ROOSTER) -> Array:
@@ -285,7 +353,7 @@ static func get_move(move_id: StringName, kit_id: StringName = KIT_ROOSTER) -> D
 
 # =================================================================== vũ khí đổi lối đánh (GDD 5.2)
 
-## Đòn "Heavy" của GDD (nút K, nhóm M đứng) theo kit – đòn mà Quạt lông / Nón bảo hiểm biến đổi.
+## Đòn "Heavy" của GDD (nút K, nhóm M đứng) theo kit – đòn mà Quạt lông / Nón bảo hiểm biến đổi (kit()["heavy_k"]).
 const HEAVY_K: Dictionary = {&"rooster": &"tat_canh", &"dongtao": &"dam_chan"}
 ## Startup Light gốc của GDD (Bảng 4.3) – Dao chân giảm startup đi (5 − light_startup) tick so với art.
 const GDD_LIGHT_STARTUP: int = 5
@@ -309,7 +377,7 @@ static func weapon_move(move_id: StringName, kit_id: StringName, flags: Dictiona
 	var light_cut: int = 0
 	if flags.has("light_startup") and String(base["cat"]) == "L" and not base.has("air"):
 		light_cut = maxi(0, GDD_LIGHT_STARTUP - int(flags["light_startup"]))
-	var heavy: bool = HEAVY_K.get(kit_id, &"") == move_id
+	var heavy: bool = StringName(kit(kit_id).get("heavy_k", HEAVY_K.get(kit_id, &""))) == move_id and move_id != &""
 	var gust: bool = heavy and bool(flags.get("heavy_gust", false))
 	var rush: bool = heavy and bool(flags.get("heavy_rush", false))
 	if light_cut == 0 and not gust and not rush:
@@ -374,7 +442,12 @@ static func _retime(move: Dictionary, ticks: Array[int]) -> void:
 
 ## "Húc Nón": cú lao đầu đội nón bảo hiểm (dùng frame mổ/húc đầu của kit), có giáp từ lúc khởi động tới hết nhịp đánh.
 static func _helmet_rush(kit_id: StringName, base: Dictionary, armor_hits: int, startup_add: int) -> Dictionary:
-	var spec: Dictionary = HELMET_RUSH[kit_id]
+	var spec: Dictionary = kit(kit_id).get("helmet", {})
+	if spec.is_empty():
+		spec = HELMET_RUSH.get(kit_id, HELMET_RUSH[&"rooster"])
+	# Kit không có tag húc (sheet khác) → giữ nguyên đòn K gốc thay vì tạo đòn hỏng.
+	if not (meta(kit_id)["tags"] as Dictionary).has(String(spec["tag"])):
+		return base
 	var active: Array = spec["active"]
 	var move: Dictionary = {"name": "Húc Nón", "tag": spec["tag"], "cat": "M", "id": &"huc_non", "kit": kit_id,
 		"armor": [0, int(active[-1])], "armor_hits": maxi(1, armor_hits), "weapon_fx": &"non_bao_hiem",

@@ -28,6 +28,7 @@ var _step: StringName = &"incense"   # incense | pray | shake | slip
 var _lit: int = 0
 var _sticks: Array[Dictionary] = []   # {sprite, from, to, t}
 var _smoke_t: float = 0.0
+var _urn_light: int = -1   # chỉ số đèn quầng lư hương trong lớp ánh sáng (sáng dần theo số nén nhang)
 var _pray_t: float = 0.0
 var _devotion: float = 0.0
 var _last_side: StringName = &""
@@ -74,6 +75,9 @@ func _ambience() -> Dictionary:
 
 func _build() -> void:
 	backdrop("bg")
+	if light != null:
+		_urn_light = light.call("light_count")
+		light.call("set_light", _urn_light, URN + Vector2(0, -40), 1.0, Color(1.0, 0.7, 0.35), 0.0)
 	for x in [118.0, 266.0]:
 		_candles.append(sprite(frame("candle", 2, 0), Vector2(x, 112), -4))
 	for x in [92.0, 292.0]:
@@ -248,6 +252,9 @@ func _animate(delta: float) -> void:
 		(st["sprite"] as Sprite2D).position = p.round() + Vector2(0, 13)
 		if was < 1.0 and t >= 1.0:
 			_lit += 1
+			if _urn_light >= 0:
+				light.call("set_light", _urn_light, URN + Vector2(0, -40), 22.0 + 8.0 * float(_lit), Color(1.0, 0.68, 0.32),
+					0.35 + 0.15 * float(_lit), 0.9)
 			fxl.call("burst", st["to"] + Vector2(0, -12), Color(1.0, 0.7, 0.3), 6, 12.0, -10.0, 0.6, 4.0)
 	_smoke_t -= delta
 	if _smoke_t <= 0.0:

@@ -1,4 +1,5 @@
 extends "res://game/world/minigames/minigame.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## TRANG THẢ DIỀU (trò phụ mới – bờ đê ruộng lúa lúc chiều): trời hoàng hôn, mặt trời đỏ, ruộng xanh, Tèo đứng coi.
 ## Con diều sáo bay theo gió: A/D lái qua trái/phải, W hoặc E giựt dây cho diều bốc lên (sức tay hồi dần).

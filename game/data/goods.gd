@@ -45,6 +45,9 @@ const GOODS: Dictionary = {
 		"source": &"ao_tom", "text": "Tôm đất tươi rói, nhảy tanh tách trong rổ."},
 	&"ca_ro": {"name": "Cá rô đồng", "unit": "ký", "base": 50000, "kind": KIND_TRADE, "vol": 0.25, "period": 7,
 		"source": &"ao_tom", "text": "Cá rô đồng nuôi kèm ao tôm, kho tộ ăn cơm hết nồi."},
+	# --- cá tự câu (bờ kênh) – không mua gốc được, đem bán ở xe thu mua nông sản (PLACEHOLDER cân bằng)
+	&"ca_loc": {"name": "Cá lóc đồng", "unit": "con", "base": 9000, "kind": KIND_TRADE, "vol": 0.25, "period": 6,
+		"source": &"", "text": "Cá lóc đồng tự tay câu ở bờ kênh – nướng trui, kho tộ đều bắt cơm."},
 	# --- hạt giống (chỉ chợ bán; bán lại được 40%)
 	&"hat_rau_muong": {"name": "Hạt rau muống", "unit": "gói", "base": 3000, "kind": KIND_SEED, "vol": 0.0, "period": 1,
 		"source": &"", "crop": &"rau_muong", "text": "Gieo một luống. 3 ngày ra rau, cắt xong 2 ngày mọc lại."},
@@ -65,7 +68,7 @@ const GOODS: Dictionary = {
 }
 ## Thứ tự hiện trong bảng giá / sạp chợ.
 const ORDER: Array[StringName] = [&"rau_muong", &"cai_ngot", &"dua_leo", &"ot", &"ca_chua", &"hanh_la", &"bi_do", &"kho_qua",
-	&"muoi", &"tom_dat", &"ca_ro", &"hat_rau_muong", &"hat_cai_ngot", &"hat_dua_leo", &"hat_ot", &"hat_ca_chua", &"hat_hanh_la",
+	&"muoi", &"tom_dat", &"ca_ro", &"ca_loc", &"hat_rau_muong", &"hat_cai_ngot", &"hat_dua_leo", &"hat_ot", &"hat_ca_chua", &"hat_hanh_la",
 	&"hat_bi_do", &"hat_kho_qua"]
 
 ## Cây trồng: id → {name, seed, produce, days (ngày tưới để chín lần đầu), regrow (ngày chín lại sau khi hái, 0 = nhổ

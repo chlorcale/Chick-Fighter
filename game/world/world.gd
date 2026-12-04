@@ -108,6 +108,8 @@ const PLACES: Dictionary = {
 	&"market": {"name": "Chợ Bình Kê", "pos": Vector2(2480, 1680), "icon": "market"},
 	&"floating_market": {"name": "Chợ nổi", "pos": Vector2(2700, 1450), "icon": "boat"},
 	&"cat_shop": {"name": "Xe khô gà Lão Gà Khô", "pos": Vector2(2968, 1764), "icon": "cart"},
+	&"market_produce": {"name": "Xe thu mua nông sản, cá – Mèo Lịch Sự", "pos": Vector2(2454, 1464), "icon": "cart"},
+	&"market_seeds": {"name": "Xe hạt giống – Chú Walter", "pos": Vector2(2485, 1622), "icon": "cart"},
 	&"thpt": {"name": "Trường THPT Bình Kê", "pos": Vector2(4540, 1033), "icon": "school"},
 	&"arena_lien_tinh": {"name": "Sân gà Liên tỉnh miền Tây", "pos": Vector2(4508, 1800), "icon": "arena"},
 	&"arena_olympic": {"name": "Sân gà Olympia – Olympic Đá Gà", "pos": Vector2(4130, 2552), "icon": "star"},
@@ -149,10 +151,12 @@ const INTERACTABLES: Array[Dictionary] = [
 	{"id": &"tha_dieu", "pos": Vector2(480, 1562), "radius": 18.0, "label": "Bờ đê ruộng – thả diều", "hint": &"tha_dieu"},
 	# --- chợ, trường, sân gà
 	{"id": &"cat_shop", "pos": Vector2(2968, 1764), "radius": 22.0, "label": "Lão Gà Khô – khô gà lá chanh"},
-	{"id": &"market_chicken", "pos": Vector2(3166, 1628), "radius": 16.0, "label": "Sạp gà giống"},
-	{"id": &"market_eggs", "pos": Vector2(3120, 1720), "radius": 16.0, "label": "Sạp trứng gà, trứng vịt"},
+	{"id": &"market_chicken", "pos": Vector2(3035, 1567), "radius": 18.0, "label": "Xe gà giống – Mèo Đen Vỗ Tay"},
+	{"id": &"market_eggs", "pos": Vector2(3112, 1725), "radius": 18.0, "label": "Xe trứng gà giống – Doge Trứng"},
 	{"id": &"market_food", "pos": Vector2(3186, 1766), "radius": 16.0, "label": "Sạp gạo, lúa, cám"},
-	{"id": &"market_gear", "pos": Vector2(2980, 1610), "radius": 16.0, "label": "Sạp đồ nghề – cựa sắt, mào sắt"},
+	{"id": &"market_gear", "pos": Vector2(2868, 1782), "radius": 18.0, "label": "Xe đồ nghề cho gà – Mèo Gồng"},
+	{"id": &"market_seeds", "pos": Vector2(2485, 1622), "radius": 18.0, "label": "Xe hạt giống – Chú Walter"},
+	{"id": &"market_produce", "pos": Vector2(2454, 1464), "radius": 18.0, "label": "Xe thu mua rau, cá – Mèo Lịch Sự"},
 	{"id": &"thpt", "pos": Vector2(4540, 1033), "radius": 26.0, "label": "Cổng trường THPT Bình Kê"},
 	# cổng hai sân: Liên tỉnh – dưới biển "SÂN GÀ LIÊN TỈNH"; Olympia – trước cổng chính sân vận động (bản đồ v6)
 	{"id": &"arena_lien_tinh", "pos": Vector2(4508, 1800), "radius": 24.0, "label": "Vào Sân gà Liên tỉnh miền Tây"},
@@ -197,6 +201,12 @@ const MARKER_TARGETS: Dictionary = {
 	&"teo": Vector2(968, 952), &"arena": Vector2(1020, 978),
 	&"cat_shop": Vector2(2990, 1636), # trên đầu mèo Lão Gà Khô (mũi tên mặc định −40 px sẽ đè lên bụi mía/hũ khô gà)
 	&"arena_lien_tinh": Vector2(4495, 1740), &"arena_olympic": Vector2(4130, 2464), # trên biển tên cổng hai sân gà
+	# trên đầu người bán ở năm xe meme (world_map_extras._meme_carts → world_map_info.json "meme_carts")
+	&"market_chicken": Vector2(3035, 1449),
+	&"market_eggs": Vector2(3112, 1609),
+	&"market_gear": Vector2(2868, 1666),
+	&"market_seeds": Vector2(2485, 1506),
+	&"market_produce": Vector2(2454, 1348),
 }
 ## Bảng chỉ đường: các địa danh được ghi trên bảng (theo PLACES).
 const SIGN_TARGETS: Dictionary = {
@@ -276,6 +286,20 @@ const LAO_BARKS: Array[String] = [
 	"Có Khô Gà hông? Lão mua 50 ngàn một ký!",
 	"Hí hí! Mua một hũ, cười cả tuần!",
 ]
+
+## Năm xe meme (X_xe_meme_<id>, tools/art/build_market_carts.py): rao hàng y như Lão Gà Khô, neo trên đầu người bán.
+const MEME_BARKS: Dictionary = {
+	&"market_chicken": {"node": "X_xe_meme_market_chicken", "anchor": Vector2(3035, 1453),
+		"lines": ["*vỗ tay* Hehehe! Gà giống đâyyy!", "*vỗ tay vỗ tay* Mua gà đi!", "Hehe… bán gà tui cũng mua nha!", "*cười* Gà tốt, gà tốt!"]},
+	&"market_eggs": {"node": "X_xe_meme_market_eggs", "anchor": Vector2(3112, 1613),
+		"lines": ["Such trứng. Wow.", "Very gà giống. Much ấp.", "Wow. Trứng lạ cuối tuần.", "Many Biotech. So đột biến."]},
+	&"market_gear": {"node": "X_xe_meme_market_gear", "anchor": Vector2(2868, 1670),
+		"lines": ["AAAAA! CỰA SẮT ĐÂYYY!", "Gà yếu hả?! GẮN GIÁP ĐỒNG VÔ!!", "AAAAAAA! Mũ đồng, cựa bạc!!", "GỒNG LÊN! Đồ nghề cho gà đâyyy!"]},
+	&"market_seeds": {"node": "X_xe_meme_market_seeds", "anchor": Vector2(2485, 1510),
+		"lines": ["Hạt giống đây. Nhìn gì? Mua đi.", "Gieo hôm nay, hái tuần sau!", "Rau muống, cải ngọt, bí đỏ… đủ hết.", "Tưới đều là chín, chú bảo đảm."]},
+	&"market_produce": {"node": "X_xe_meme_market_produce", "anchor": Vector2(2454, 1352),
+		"lines": ["Dạ, thu mua rau, cá ạ.", "Dạ, cá lóc câu được tui mua hết ạ.", "Giá chợ hôm nay, sòng phẳng ạ.", "Dạ, mời quý khách ghé ạ."]},
+}
 
 var player: WorldPlayer
 var map_view: MapView
@@ -370,6 +394,8 @@ var _bark_time: float = 0.0
 var _bark_cooldown: float = 0.0
 var _bark_near: bool = false
 var _bark_rng := RandomNumberGenerator.new()
+var _bark_anchor: Vector2 = LAO_BARK_ANCHOR
+var _bark_spot: StringName = &""
 
 
 func _ready() -> void:
@@ -967,14 +993,14 @@ func vehicle_targets() -> Array:
 
 ## Huy hiệu tròn có hình xe máy / thuyền (pixel vẽ bằng hình chữ nhật), tâm ở p, đuôi nhọn chỉ xuống. scale: 1 = trên bản đồ,
 ## ~2 = mép màn hình.
-func _draw_vehicle_badge(node: CanvasItem, p: Vector2, kind: String, scale: float) -> void:
+func _draw_vehicle_badge(node: CanvasItem, p: Vector2, kind: String, scl: float) -> void:
 	var ink := Color(0.2, 0.1, 0.03)
 	var fill := Color(0.55, 0.85, 1.0) if kind == "boat" else Color(1.0, 0.78, 0.35)
-	var r: float = 7.0 * scale
-	node.draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 5) * scale, p + Vector2(3, 5) * scale, p + Vector2(0, 10) * scale]), ink)
-	node.draw_circle(p, r + 1.0 * scale, ink)
+	var r: float = 7.0 * scl
+	node.draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 5) * scl, p + Vector2(3, 5) * scl, p + Vector2(0, 10) * scl]), ink)
+	node.draw_circle(p, r + 1.0 * scl, ink)
 	node.draw_circle(p, r, fill)
-	var u: float = scale
+	var u: float = scl
 	if kind == "bike":
 		# hai bánh + thân + tay lái
 		node.draw_circle(p + Vector2(-3.5, 2.5) * u, 2.0 * u, ink)
@@ -1138,7 +1164,7 @@ func _hop(from: Vector2, to: Vector2) -> void:
 
 ## Đò đậu nhấp nhô nhẹ; chèo thì đổi khung mái chèo. Nếu người chơi ở bờ bên kia (vd. vừa tải game)
 ## thì đò dời sang bờ của người chơi (chỉ khi người chơi ở khu bến đò cũ).
-func _update_ferry(delta: float) -> void:
+func _update_ferry(_delta: float) -> void:
 	if ferry_boat == null:
 		return
 	if not _ferry_busy and not boating and FERRY_AREA.has_point(player.position):
@@ -1280,27 +1306,59 @@ func camera_view_rect() -> Rect2:
 	return Rect2(_camera.global_position - size * 0.5, size)
 
 
-# =================================================================== Lão Gà Khô rao hàng
+# =================================================================== Lão Gà Khô + xe meme rao hàng
 
-## Bước vào gần xe khô gà (≤ LAO_BARK_RADIUS) thì có LAO_BARK_CHANCE lão rao một câu, rồi nghỉ LAO_BARK_COOLDOWN giây.
-## force_line ≥ 0: test/ảnh chụp ép hiện ngay câu đó.
+## Bước vào gần xe khô gà / một xe meme (≤ LAO_BARK_RADIUS) thì có LAO_BARK_CHANCE người bán rao một câu, rồi nghỉ
+## LAO_BARK_COOLDOWN giây (dùng chung cho mọi xe). force_line ≥ 0: test/ảnh chụp ép hiện ngay câu đó.
 func lao_bark(force_line: int = -1) -> void:
-	var line: int = force_line if force_line >= 0 else _bark_rng.randi_range(0, LAO_BARKS.size() - 1)
-	_bark.text = LAO_BARKS[clampi(line, 0, LAO_BARKS.size() - 1)]
+	_show_bark(LAO_BARK_ANCHOR, LAO_BARKS, force_line)
+
+
+## Người bán ở xe meme id (khóa MEME_BARKS) rao một câu.
+func meme_bark(id: StringName, force_line: int = -1) -> void:
+	var spot: Dictionary = MEME_BARKS[id]
+	_show_bark(spot["anchor"], spot["lines"], force_line)
+
+
+func _show_bark(anchor: Vector2, lines: Array, force_line: int) -> void:
+	var line: int = force_line if force_line >= 0 else _bark_rng.randi_range(0, lines.size() - 1)
+	_bark.text = String(lines[clampi(line, 0, lines.size() - 1)])
 	_bark.visible = true
+	_bark_anchor = anchor
 	_bark_time = LAO_BARK_TIME
 	_bark_cooldown = LAO_BARK_COOLDOWN
 
 
+## Xe đang ở gần người chơi nhất (trong LAO_BARK_RADIUS): &"cat_shop" = Lão Gà Khô, khóa MEME_BARKS, &"" = không có.
+func _bark_spot_near() -> StringName:
+	var best: StringName = &""
+	var best_d: float = LAO_BARK_RADIUS
+	if player.position.distance_to(LAO_BARK_ANCHOR) <= best_d and map_view.node_rect(LAO_NODE) != null:
+		best = &"cat_shop"
+		best_d = player.position.distance_to(LAO_BARK_ANCHOR)
+	for id in MEME_BARKS:
+		var d: float = player.position.distance_to(MEME_BARKS[id]["anchor"])
+		if d < best_d and map_view.node_rect(String(MEME_BARKS[id]["node"])) != null:
+			best = id
+			best_d = d
+	return best
+
+
 func _update_lao_bark(delta: float) -> void:
 	_bark_cooldown = maxf(_bark_cooldown - delta, 0.0)
-	var near: bool = player.position.distance_to(LAO_BARK_ANCHOR) <= LAO_BARK_RADIUS and interactions_enabled
-	var ready_to_bark: bool = _bark_cooldown <= 0.0 and player.can_move and map_view.node_rect(LAO_NODE) != null
-	if near and not _bark_near and ready_to_bark and _bark_rng.randf() < LAO_BARK_CHANCE:
-		lao_bark()
-	elif near and not _bark_near:
-		_bark_cooldown = maxf(_bark_cooldown, 4.0) # lần này lão im – đi vô lại sau ít giây mới xét tiếp
+	var spot: StringName = _bark_spot_near() if interactions_enabled else &""
+	var near: bool = spot != &""
+	var arrived: bool = near and (not _bark_near or spot != _bark_spot)
+	var ready_to_bark: bool = _bark_cooldown <= 0.0 and player.can_move
+	if arrived and ready_to_bark and _bark_rng.randf() < LAO_BARK_CHANCE:
+		if spot == &"cat_shop":
+			lao_bark()
+		else:
+			meme_bark(spot)
+	elif arrived:
+		_bark_cooldown = maxf(_bark_cooldown, 4.0) # lần này người bán im – đi vô lại sau ít giây mới xét tiếp
 	_bark_near = near
+	_bark_spot = spot
 	if not _bark.visible:
 		return
 	_bark_time -= delta
@@ -1308,7 +1366,7 @@ func _update_lao_bark(delta: float) -> void:
 		_bark.visible = false
 		return
 	_bark.reset_size()
-	var sp: Vector2 = map_to_screen(LAO_BARK_ANCHOR)
+	var sp: Vector2 = map_to_screen(_bark_anchor)
 	_bark.position = (sp - Vector2(_bark.size.x * 0.5, _bark.size.y + 6.0)).round()
 
 

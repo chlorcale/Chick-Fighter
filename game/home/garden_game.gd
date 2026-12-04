@@ -1,4 +1,5 @@
 extends "res://game/world/minigames/minigame.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## VƯỜN NHÀ BÊN CẠNH (mở rộng v6 – trồng rau kiểu Stardew Valley). Trang riêng 384×216 (khung mini-game, art ở
 ## game/art/minigames/garden/, dựng bởi tools/art/build_v6_life.py): hiên nhà bên cạnh có cái võng, lu nước mưa,
@@ -331,10 +332,10 @@ func _context_hint() -> String:
 		var p: Dictionary = FarmState.plot(i)
 		return "%s: còn %d ngày nữa chín" % [String(c.get("name", "Rau")), maxi(0, int(c.get("days", 0)) - int(p.get("growth", 0)))] + tail
 	var mins: int = int(FarmState.ACTION_MINUTES.get(what, 0))
-	var name: String = String(ACTION_NAMES.get(what, ""))
+	var item_name: String = String(ACTION_NAMES.get(what, ""))
 	if what == &"plant" and _seed_id() != &"":
-		name += " " + Goods.display_name(Goods.crop_of_seed(_seed_id())).to_lower()
-	return "[J] %s (%d phút)" % [name, mins] + tail
+		item_name += " " + Goods.display_name(Goods.crop_of_seed(_seed_id())).to_lower()
+	return "[J] %s (%d phút)" % [item_name, mins] + tail
 
 
 func _tick(delta: float) -> void:

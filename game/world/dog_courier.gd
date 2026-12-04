@@ -1,5 +1,6 @@
 class_name DogCourier
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Easter egg "2311" – chó giao xe. Đang khám phá mà gõ liên tiếp 2-3-1-1 (hàng số hoặc bàn phím số):
 ## - Xe máy đang đậu xa người chơi (> FAR_DISTANCE): xe đậu biến mất, một chú chó vàng quàng khăn lái chính chiếc xe

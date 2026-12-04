@@ -37,6 +37,11 @@ var shake_ticks: int = 0
 var aura: float = 0.0
 var stars: bool = false
 var shield_ticks: int = 0
+## Trạng thái kéo dài (do BattleDirector đặt mỗi tick): bỏng (lửa liếm quanh thân), nản chí (mây đen + giọt mồ hôi),
+## đứng hình (tô xanh xám + đồng hồ).
+var burning: bool = false
+var shaken: bool = false
+var stopped: bool = false
 
 var _sprite: Sprite2D
 var _material: ShaderMaterial
@@ -45,29 +50,30 @@ var _bottoms: Array = []
 var _flash: float = 0.0
 var _flash_color: Color = Color.WHITE
 var _time: float = 0.0
-var _afterimages: Array[Sprite2D] = []
 var _pose_frame: int = 1
 var _pose_rotation: float = 0.0
 var _pose_offset: Vector2 = Vector2.ZERO
 var _pose_squash: float = 1.0
 var _foot: Vector2 = FOOT
+## Tỉ lệ pixel art → pixel thế giới của kit (rooster/dongtao/bộ mới ×2; Gà trụi lông vẽ ×1,75 nên ×1,2).
+var _kscale: float = SCALE
 
 
 ## p_kit rỗng: shader đổi màu toàn bộ hình (cách cũ). Có kit: dùng mặt nạ bộ phận của kit.
 static func make_material(p_hue: float, p_sat: float, p_kit: StringName = &"", p_colors: Dictionary = {},
 		p_gear: Array = []) -> ShaderMaterial:
-	var material := ShaderMaterial.new()
-	material.shader = preload("res://game/battle/rooster.gdshader")
-	material.set_shader_parameter("hue_shift", p_hue)
-	material.set_shader_parameter("saturation", p_sat)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://game/battle/rooster.gdshader")
+	mat.set_shader_parameter("hue_shift", p_hue)
+	mat.set_shader_parameter("saturation", p_sat)
 	if p_kit != &"":
-		material.set_shader_parameter("use_mask", true)
-		material.set_shader_parameter("part_mask", Moves.kit(p_kit)["mask"])
+		mat.set_shader_parameter("use_mask", true)
+		mat.set_shader_parameter("part_mask", Moves.kit(p_kit)["mask"])
 		for part in ["body", "neck", "tail", "legs", "comb"]:
 			var v: Array = p_colors.get(part, [0.0, 1.0, 1.0])
-			material.set_shader_parameter(part + "_hsv", Vector3(float(v[0]), float(v[1]), float(v[2])))
-		apply_gear(material, p_kit, p_gear)
-	return material
+			mat.set_shader_parameter(part + "_hsv", Vector3(float(v[0]), float(v[1]), float(v[2])))
+		apply_gear(mat, p_kit, p_gear)
+	return mat
 
 
 ## Vật liệu cho một bên đấu (kit + màu trong dữ liệu đối thủ + lớp trang bị).
@@ -110,10 +116,10 @@ static func gear_texture(p_kit: StringName, item: StringName) -> Texture2D:
 
 
 ## Gắn các lớp trang bị vào vật liệu rooster.gdshader. Mỗi ô một lớp (món sau cùng của ô thắng).
-static func apply_gear(material: ShaderMaterial, p_kit: StringName, items: Array) -> void:
+static func apply_gear(mat: ShaderMaterial, p_kit: StringName, items: Array) -> void:
 	var any: bool = false
 	for slot in GEAR_UNIFORMS.keys():
-		material.set_shader_parameter("has_" + String(GEAR_UNIFORMS[slot]), false)
+		mat.set_shader_parameter("has_" + String(GEAR_UNIFORMS[slot]), false)
 	for item in items:
 		var slot: StringName = StringName(GameState.ITEMS.get(StringName(item), {}).get("slot", &""))
 		if not GEAR_UNIFORMS.has(slot):
@@ -122,10 +128,10 @@ static func apply_gear(material: ShaderMaterial, p_kit: StringName, items: Array
 		if tex == null:
 			continue
 		var u: String = String(GEAR_UNIFORMS[slot])
-		material.set_shader_parameter("gear_" + u, tex)
-		material.set_shader_parameter("has_" + u, true)
+		mat.set_shader_parameter("gear_" + u, tex)
+		mat.set_shader_parameter("has_" + u, true)
 		any = true
-	material.set_shader_parameter("use_gear", any)
+	mat.set_shader_parameter("use_gear", any)
 
 
 ## Hình chiến kê có đủ lớp trang bị, dùng NGOÀI trận (Pre-battle, màn kết quả, chuồng gà…).
@@ -154,7 +160,9 @@ class Portrait:
 
 	func setup(side: Dictionary, p_tag: String) -> void:
 		kit = Moves.kit_for_side(side)
-		body_scale = 0.9 if int(side.get("breed", 0)) == MovementConfig.Breed.GA_TRE else 1.0
+		var kd: Dictionary = Moves.kit(kit)
+		# 1 pixel art = 1 đơn vị ở kit ×2; kit vẽ to hơn (trụi lông ×1,75) thu lại cho cùng cỡ.
+		body_scale = float(kd.get("body_scale", 1.0)) * float(kd.get("scale", 2.0)) / 2.0
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		sprite = Sprite2D.new()
 		sprite.name = "Sprite"
@@ -194,7 +202,7 @@ class Portrait:
 	func _refresh() -> void:
 		if sprite == null:
 			return
-		sprite.region_rect = FighterView.frame_region(FighterView.tag_frame_at(tag, int(_time * 60.0), loop, kit))
+		sprite.region_rect = FighterView.frame_region(FighterView.tag_frame_at(tag, int(_time * 60.0), loop, kit), kit)
 		sprite.scale = Vector2(body_scale * float(facing), body_scale)
 		sprite.position = Vector2(_x_comp * body_scale * float(facing), 0)
 		shader_material.set_shader_parameter("glint_phase", _time * 0.6)
@@ -208,9 +216,8 @@ static func foot_for(p_kit: StringName) -> Vector2:
 	return Moves.kit(p_kit)["foot"]
 
 
-static func frame_region(frame: int) -> Rect2:
-	var index: int = frame - 1
-	return Rect2((index % 12) * CELL.x, (index / 12) * CELL.y, CELL.x, CELL.y)
+static func frame_region(frame: int, p_kit: StringName = &"rooster") -> Rect2:
+	return Moves.frame_rect(frame, p_kit)
 
 
 ## Frame (1-based) của tag tại thời điểm `ticks` (tính theo thời lượng trong file art).
@@ -228,6 +235,7 @@ static func tag_frame_at(tag: String, ticks: int, loop: bool = true, p_kit: Stri
 func _ready() -> void:
 	_bottoms = Moves.meta(kit)["bottoms"]
 	_foot = foot_for(kit)
+	_kscale = float(Moves.kit(kit).get("scale", SCALE))
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	_shadow = Node2D.new()
@@ -243,7 +251,7 @@ func _ready() -> void:
 	_material = make_material(hue, saturation, kit, colors, gear)
 	_sprite.material = _material
 	add_child(_sprite)
-	play_tag("idle", 0)
+	play_tag(anim_tag("idle"), 0)
 
 
 ## Tag hoạt ảnh của kit cho một trạng thái ("idle", "walk_f", "guard", "nhe", "te", "taunt"…).
@@ -281,7 +289,17 @@ func set_frame(frame: int, airborne_fix: bool = false, rotation_rad: float = 0.0
 	_pose_offset += offset
 	_pose_squash = squash
 	if x_comp:
-		_pose_offset.x += float(Moves.kit(kit)["x_comp"]) * SCALE * body_scale
+		_pose_offset.x += float(Moves.kit(kit)["x_comp"]) * _kscale * body_scale
+
+
+## Chọn frame của tag nhảy bất kỳ theo vận tốc dọc: bỏ frame nén đầu và frame tiếp đất cuối, phần giữa trải từ
+## lúc bật lên (vận tốc âm) tới lúc rơi (dương). Kit mới: tag "jump" / "JUMP2_NhayKep" (nhảy lần hai).
+func set_jump_tag(tag: String, vertical_velocity: float) -> void:
+	var frames: Array[int] = Moves.tag_frames(tag, kit)
+	var lo: int = 1 if frames.size() > 3 else 0
+	var hi: int = frames.size() - 2 if frames.size() > 3 else frames.size() - 1
+	var k: float = clampf((vertical_velocity + 600.0) / 1200.0, 0.0, 1.0)
+	_set_pose(frames[lo + int(round(k * float(hi - lo)))], true)
 
 
 ## Chọn frame nhảy theo vận tốc dọc (tag jump 21–30).
@@ -307,7 +325,7 @@ func _set_pose(frame: int, airborne_fix: bool) -> void:
 	_pose_offset = Vector2.ZERO
 	if airborne_fix:
 		# Frame nhảy trong file art tự nâng gà lên; độ cao thật do vật lý lo nên hạ về chân.
-		_pose_offset.y = float(int(_foot.y) - int(_bottoms[frame - 1])) * SCALE * body_scale
+		_pose_offset.y = float(int(_foot.y) - int(_bottoms[frame - 1])) * _kscale * body_scale
 
 
 func flash(color: Color, strength: float = 1.0) -> void:
@@ -326,10 +344,10 @@ func spawn_afterimage(color: Color, life: float = 0.25) -> void:
 	ghost.offset = -_foot
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ghost.global_transform = _sprite.global_transform
-	var material := make_material(hue, saturation, kit, colors, gear)
-	material.set_shader_parameter("flash_color", color)
-	material.set_shader_parameter("flash", 0.7)
-	ghost.material = material
+	var mat := make_material(hue, saturation, kit, colors, gear)
+	mat.set_shader_parameter("flash_color", color)
+	mat.set_shader_parameter("flash", 0.7)
+	ghost.material = mat
 	ghost.modulate.a = 0.55
 	ghost.z_index = -1
 	fx_parent.add_child(ghost)
@@ -345,8 +363,8 @@ func _physics_process(_delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	var s: float = SCALE * body_scale
-	_sprite.region_rect = frame_region(_pose_frame)
+	var s: float = _kscale * body_scale
+	_sprite.region_rect = frame_region(_pose_frame, kit)
 	_sprite.scale = Vector2(s * float(facing), s * _pose_squash)
 	_sprite.rotation = _pose_rotation * float(facing)
 	var jitter: float = 0.0
@@ -354,6 +372,7 @@ func _process(delta: float) -> void:
 		jitter = (3.0 if (Engine.get_physics_frames() % 2) == 0 else -3.0)
 	_sprite.position = Vector2(_pose_offset.x * float(facing) + jitter, _pose_offset.y)
 
+	_sprite.self_modulate = Color(0.62, 0.7, 0.9) if stopped else Color.WHITE
 	_flash = maxf(0.0, _flash - delta * 6.0)
 	_material.set_shader_parameter("flash", _flash)
 	_material.set_shader_parameter("flash_color", _flash_color)
@@ -393,6 +412,35 @@ func _draw() -> void:
 			var a: float = _time * 5.0 + TAU * float(i) / 3.0
 			var c := Vector2(cos(a) * 30.0, -128.0 + sin(a) * 8.0)
 			_draw_star(c, 7.0, Color(1.0, 0.9, 0.3))
+	var top: float = -120.0 * body_scale * _kscale / SCALE
+	if burning:
+		for i in range(5):
+			var ph: float = _time * 9.0 + float(i) * 1.9
+			var x: float = (float(i) - 2.0) * 14.0 + sin(ph) * 3.0
+			var h: float = 16.0 + 8.0 * absf(sin(ph * 0.7))
+			var base := Vector2(x, -18.0 - float(i % 2) * 26.0)
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-6, 0), base + Vector2(0, -h), base + Vector2(6, 0)]),
+				Color(1.0, 0.5, 0.1, 0.75))
+			draw_colored_polygon(PackedVector2Array([base + Vector2(-3, 0), base + Vector2(0, -h * 0.6), base + Vector2(3, 0)]),
+				Color(1.0, 0.9, 0.4, 0.85))
+	if shaken:
+		var c := Vector2(0, top - 14.0)
+		for i in range(4):
+			draw_circle(c + Vector2(-18.0 + 12.0 * float(i), sin(_time * 2.0 + float(i)) * 2.0), 9.0, Color(0.32, 0.34, 0.42, 0.85))
+		for i in range(3):
+			var dy: float = fmod(_time * 60.0 + float(i) * 9.0, 26.0)
+			draw_line(c + Vector2(-12.0 + 12.0 * float(i), 8.0 + dy), c + Vector2(-14.0 + 12.0 * float(i), 14.0 + dy),
+				Color(0.55, 0.7, 1.0, 0.8), 2.0)
+		var drop := Vector2(22.0 * float(facing), top + 26.0)
+		draw_circle(drop, 5.0, Color(0.6, 0.85, 1.0, 0.9))
+		draw_colored_polygon(PackedVector2Array([drop + Vector2(-4, -1), drop + Vector2(0, -10), drop + Vector2(4, -1)]),
+			Color(0.6, 0.85, 1.0, 0.9))
+	if stopped:
+		var c := Vector2(0, top - 16.0)
+		draw_circle(c, 13.0, Color(0.85, 0.9, 1.0, 0.9))
+		draw_arc(c, 13.0, 0.0, TAU, 20, Color(0.25, 0.3, 0.5), 2.0)
+		draw_line(c, c + Vector2(0, -9), Color(0.2, 0.2, 0.3), 2.0)
+		draw_line(c, c + Vector2(7, 2), Color(0.2, 0.2, 0.3), 2.0)
 	if shield_ticks > 0:
 		var center := Vector2(34.0 * float(facing), -62.0)
 		var alpha: float = clampf(float(shield_ticks) / 6.0, 0.0, 1.0)

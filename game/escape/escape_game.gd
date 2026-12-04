@@ -298,7 +298,7 @@ static func generate_course(p_seed: int, p_difficulty: float) -> Dictionary:
 	var d: float = clampf(p_difficulty, 0.0, 1.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed * 7919 + 17
-	var run: Array[Dictionary] = []
+	var run_info: Array[Dictionary] = []
 	var x: float = 560.0
 	var duck_chance: float = 0.24 + 0.16 * d
 	var jump_kinds: Array[StringName] = [&"fence", &"jar", &"dog", &"cage", &"basket"]
@@ -312,7 +312,7 @@ static func generate_course(p_seed: int, p_difficulty: float) -> Dictionary:
 		if kind == last_kind:
 			kind = jump_kinds[(jump_kinds.find(kind) + 1) % jump_kinds.size()] if KINDS1[kind]["mode"] == &"jump" else (&"rack" if kind == &"clothes" else &"clothes")
 		last_kind = kind
-		run.append({"kind": kind, "x": x})
+		run_info.append({"kind": kind, "x": x})
 		x += roundf(lerpf(300.0, 215.0, d) + rng.randf_range(0.0, lerpf(140.0, 70.0, d)))
 	var swim: Array[Dictionary] = []
 	var sx: float = 480.0
@@ -336,19 +336,19 @@ static func generate_course(p_seed: int, p_difficulty: float) -> Dictionary:
 		else:
 			swim.append({"kind": singles[rng.randi_range(0, 2)], "x": sx, "lanes": [rng.randi_range(0, 2)]})
 		sx += roundf(lerpf(250.0, 180.0, d) + rng.randf_range(0.0, lerpf(120.0, 60.0, d)))
-	return {"seed": p_seed, "difficulty": d, "run": run, "swim": swim}
+	return {"seed": p_seed, "difficulty": d, "run": run_info, "swim": swim}
 
 
 ## Kiểm tĩnh: màn chơi giải được (chặng chạy: mỗi chướng ngại vượt được bằng đúng thao tác, đủ khoảng cách để
 ## phản ứng; chặng bơi: mỗi cụm luôn chừa ≥ 1 làn trống và đổi làn kịp). Trả danh sách lỗi (rỗng = hợp lệ).
 static func validate_course(c: Dictionary) -> PackedStringArray:
 	var errors := PackedStringArray()
-	var run: Array = c.get("run", [])
+	var run_info: Array = c.get("run", [])
 	var air: float = 2.0 * JUMP_V / GRAVITY
 	var prev_x: float = -FAR
-	if run.is_empty():
+	if run_info.is_empty():
 		errors.append("run: không có chướng ngại")
-	for item in run:
+	for item in run_info:
 		var kind: StringName = item["kind"]
 		var x: float = float(item["x"])
 		var spec: Dictionary = KINDS1.get(kind, {})
@@ -1187,7 +1187,7 @@ func _play(sound: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> voi
 
 # ================================================================== hình
 
-func _update_view(delta: float) -> void:
+func _update_view(_delta: float) -> void:
 	var vis: Vector2 = get_viewport_rect().size
 	_view = vis / ZOOM
 	var shake := Vector2.ZERO

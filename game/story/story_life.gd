@@ -20,6 +20,7 @@ const FarmState := preload("res://game/sim/farm_state.gd")
 ## Giờ mở cửa (buổi đầu, buổi cuối – GameState.Period) khi đồng hồ ngày chạy (Act 2+). PLACEHOLDER.
 const HOURS: Dictionary = {
 	&"co_ba": [0, 3], &"market_gear": [0, 2], &"market_eggs": [0, 2], &"market_food": [0, 2], &"market_chicken": [0, 2],
+	&"market_seeds": [0, 2], &"market_produce": [0, 3],
 	&"cat_shop": [1, 4], &"site": [0, 2], &"farm": [0, 2], &"fish_house": [0, 3], &"school": [1, 2],
 	&"lottery": [0, 3], &"temple": [0, 3],
 	# mở rộng v6 (game/world/interactables_v6.gd)
@@ -530,8 +531,9 @@ static func opponent_tip(side: Dictionary) -> String:
 			traits.append("đỡ lì – đánh dồn cho vỡ thủ")
 		if float(side.get("aggr", 0.0)) >= 0.6:
 			traits.append("hung hăng – đỡ trước rồi phản")
-		if int(side.get("breed", 0)) == 2:
-			traits.append("Đông Tảo nặng ký, khó đẩy")
+		var tip: String = GameState.Opponents.breed_tip(int(side.get("breed", 0)))
+		if tip != "":
+			traits.append(tip)
 		habits = ", ".join(traits) if not traits.is_empty() else "đá đều tay, hổng có tật gì rõ"
 	var lv: int = int(side.get("lv", 1))
 	var gap: String = ""

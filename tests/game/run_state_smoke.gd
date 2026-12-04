@@ -338,7 +338,7 @@ func _hatch_stats(egg: StringName, biotech_spend: int, trials: int) -> Array:
 		var i: int = GameState.hatch(0)
 		if i < 0:
 			continue
-		if int(GameState.chickens[i]["breed"]) == 2:
+		if StringName(Breeds.info(int(GameState.chickens[i]["breed"]))["rarity"]) == &"rare":   # Đông Tảo, gà ác
 			rare += 1
 		if not (GameState.chickens[i]["mutations"] as Array).is_empty():
 			mutated += 1
@@ -628,9 +628,17 @@ func _test_items_data() -> void:
 		var adult: int = Breeds.price(b) if b >= 0 else Breeds.price(Breeds.GA_DONG_TAO)
 		eggs_ok = eggs_ok and int(it["price"]) < adult and int(it["incubate_days"]) >= 2 and int(it["incubate_days"]) <= 3 \
 			and StringName(it["shop"]) == &"cho"
-	_check(eggs_ok and Items.items_for_slot(&"egg").size() == 4, "4 market eggs, cheaper than adults, 2–3 days")
-	_check(Breeds.price(2) == 600000 and int(Breeds.info(2)["unlock"]) == 2 and String(Breeds.info(2)["passive_text"]).begins_with("Gồng"),
-		"Gà Đông Tảo ownable from Act 2 (600k, passive Gồng)")
+	var egg_breeds: Dictionary = {}
+	for id in Items.items_for_slot(&"egg"):
+		egg_breeds[int(GameState.ITEMS[id]["breed"])] = true
+	var every_breed: bool = true
+	for b in range(Breeds.count()):
+		every_breed = every_breed and egg_breeds.has(b)
+	_check(eggs_ok and every_breed and egg_breeds.has(-1) and Items.items_for_slot(&"egg").size() == Breeds.count() + 1,
+		"one market egg per breed + Trứng lạ (%d), cheaper than adults, 2–3 days" % Items.items_for_slot(&"egg").size())
+	_check(String(GameState.ITEMS[&"trung_ga_tre"]["name"]) == "Trứng gà tre vàng", "trung_ga_tre renamed Trứng gà tre vàng")
+	_check(Breeds.price(2) == 600000 and int(Breeds.info(2)["unlock"]) == 2 and String(Breeds.info(2)["passive_text"]).begins_with("Lì Đòn"),
+		"Gà Đông Tảo ownable from Act 2 (600k, passive Lì Đòn)")
 
 
 func _test_opponents_data() -> void:
@@ -643,11 +651,11 @@ func _test_opponents_data() -> void:
 			if not o.has(key):
 				bad.append("%s.%s" % [tag, key])
 		var b: int = int(o.get("breed", -1))
-		if b < 0 or b > 2:
+		if not Breeds.is_valid(b):
 			bad.append(tag + " breed")
 		breeds_seen[b] = true
 		var kit: StringName = Moves.kit_for_side(o)
-		if kit != (Moves.KIT_DONGTAO if b == 2 else Moves.KIT_ROOSTER):
+		if kit != Moves.kit_for_side({"breed": b}):
 			bad.append(tag + " kit")
 		if int(o.get("tier", 0)) < 1 or int(o.get("tier", 0)) > 4 or int(o.get("lv", 0)) < 1:
 			bad.append(tag + " tier/lv")
@@ -678,7 +686,7 @@ func _test_opponents_data() -> void:
 		if side.is_empty() or float(side["power"]) <= 0.0:
 			bad.append(tag + " side")
 	_check(bad.is_empty(), "every opponent: breed/kit/tier/cards/weapon/gear/mutations/portrait valid %s" % str(bad))
-	_check(breeds_seen.size() == 3, "opponents mix all three breeds/kits")
+	_check(breeds_seen.size() == Breeds.count(), "opponents cover every breed/kit (%d/%d)" % [breeds_seen.size(), Breeds.count()])
 	var lt_ok: bool = true
 	for id in Tournaments.rounds(&"lien_tinh"):
 		var o: Dictionary = GameState.OPPONENTS[id]

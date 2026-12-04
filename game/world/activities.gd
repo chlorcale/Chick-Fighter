@@ -1,4 +1,5 @@
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Trạng thái hoạt động ở bờ nam (cá tra, gặt lúa, hỏi bài, bốc gạch, đền làng, vé số).
 ## Mỗi hoạt động có thưởng chỉ làm được 1 lần mỗi "ngày"; ngày mới bắt đầu khi ngủ ở nhà.

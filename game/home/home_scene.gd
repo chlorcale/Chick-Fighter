@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## NHÀ & CHUỒNG GÀ: nhà miền Tây vẽ tay (NhaTrong_NhanVatChinh.aseprite) – buồng ngủ (giường + mùng, bàn học), gian
 ## thờ (bàn thờ ông nội, bàn trà, phản gỗ, cửa chính), bếp củi (phản ăn cơm, thau nhôm rửa chén, cửa hông) và sân gà
@@ -516,6 +517,7 @@ func _build_eggs() -> void:
 		var egg := Sprite2D.new()
 		egg.texture = load(Layout.ART + ("egg_rare.png" if rare else "egg.png"))
 		egg.scale = Vector2(Layout.EGG_SCALE, Layout.EGG_SCALE)
+		egg.modulate = IncubatorUI.egg_look(int(info.get("breed", 0)))["tint"]   # vỏ trứng nhuộm theo giống
 		egg.position = Layout.EGG_SPOTS[i] - _egg_root.position
 		egg.set_meta("ready", int(e["days_left"]) <= 0)
 		_egg_root.add_child(egg)

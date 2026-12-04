@@ -1,4 +1,5 @@
 extends "res://game/world/minigames/minigame.gd"
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## NẰM VÕNG NGOÀI HIÊN (mở rộng v6): hiên nhà bên cạnh, cái võng dù đong đưa giữa hai cột, hàng dừa, ruộng xa.
 ## Nằm võng thì giờ trôi (BASE_RATE phút game mỗi giây); GIỮ [E]/[J]/[Space] để cho qua giờ lẹ (tăng dần tới ×MAX_SPEED),
@@ -26,6 +27,7 @@ var _spent: int = 0
 var _from: String = ""
 var _time: float = 0.0
 var _tint: CanvasModulate
+var _grade: Dictionary = {}   # thông số ánh sáng gốc của trang (tint, nắng) – nhân thêm màu theo giờ
 var _clock_label: Label
 var _speed_label: Label
 var _clock_panel: PanelContainer
@@ -80,6 +82,7 @@ func press(action: StringName) -> void:
 func _build() -> void:
 	_tint = CanvasModulate.new()
 	add_child(_tint)
+	_grade = _lighting()
 	backdrop("bg")
 	_hammock = Sprite2D.new()
 	_hammock.texture = frame("hammock", 3, 1)
@@ -163,13 +166,13 @@ func _tick(delta: float) -> void:
 ## holding: đang giữ phím cho qua giờ lẹ. Trừ giờ thẳng bằng GameState.spend_time, không bao giờ qua STOP_AT.
 ## Trả true khi phải dậy (tới STOP_AT / quá giờ ngủ).
 static func advance(st: Dictionary, holding: bool, delta: float) -> bool:
-	var speed: float = float(st.get("speed", 1.0))
+	var spd_now: float = float(st.get("speed", 1.0))
 	if holding:
-		speed = minf(MAX_SPEED, speed + (MAX_SPEED / RAMP) * delta)
+		spd_now = minf(MAX_SPEED, spd_now + (MAX_SPEED / RAMP) * delta)
 	else:
-		speed = maxf(1.0, speed - (MAX_SPEED / 0.6) * delta)
-	st["speed"] = speed
-	var carry: float = float(st.get("carry", 0.0)) + BASE_RATE * speed * delta
+		spd_now = maxf(1.0, spd_now - (MAX_SPEED / 0.6) * delta)
+	st["speed"] = spd_now
+	var carry: float = float(st.get("carry", 0.0)) + BASE_RATE * spd_now * delta
 	var whole: int = int(carry)
 	st["carry"] = carry
 	if whole <= 0:
@@ -204,8 +207,19 @@ func _animate(delta: float) -> void:
 	var s: float = sin(_swing)
 	_hammock.texture = frame("hammock", 3, 0 if s < -0.4 else (2 if s > 0.4 else 1))
 	_hammock.position = HAMMOCK_ANCHOR + Vector2(roundf(s * 2.0), 0)
-	var light: Color = Calendar.light_at(GameState.minutes)
-	_tint.color = Color.WHITE.lerp(light, 0.85)
+	var day: Color = Color.WHITE.lerp(Calendar.light_at(GameState.minutes), 0.85)
+	if light != null and light.visible:
+		# lớp shader đọc màn hình rồi vẽ lại trong cùng canvas → CanvasModulate sẽ nhuộm hai lần; nhuộm trong shader
+		_tint.color = Color.WHITE
+		var base: Color = _grade.get("tint", Color.WHITE)
+		light.call("set_param", "tint", Color(base.r * day.r, base.g * day.g, base.b * day.b))
+		var sun: Vector4 = _grade.get("sun", Vector4.ZERO)
+		var k: float = clampf(day.v * 1.4 - 0.4, 0.0, 1.0)   # đêm: tắt nắng + tia sáng
+		light.call("set_param", "sun", Vector4(sun.x, sun.y, sun.z, sun.w * k))
+		var rays: Vector4 = _grade.get("rays", Vector4.ZERO)
+		light.call("set_param", "rays", Vector4(rays.x, rays.y, rays.z, rays.w * k))
+	else:
+		_tint.color = day
 	_zzz.queue_redraw()
 
 

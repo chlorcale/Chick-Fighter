@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Công cụ soát hình (KHÔNG phải test tự động): dựng cảnh Nhà bên cạnh & vườn rau (game/home/neighbor_scene.gd), gieo
 ## sẵn vài ô rau đủ giai đoạn, rồi chụp: vườn ban ngày, trong nhà, nằm võng, vườn ban đêm. Chạy CÓ cửa sổ:

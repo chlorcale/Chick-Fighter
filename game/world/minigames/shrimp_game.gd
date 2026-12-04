@@ -65,16 +65,16 @@ func _build() -> void:
 
 
 func _spawn(kind: StringName) -> void:
-	var name: String = "shrimp" if kind == &"shrimp" else "fish"
+	var item_name: String = "shrimp" if kind == &"shrimp" else "fish"
 	var s := Sprite2D.new()
-	s.texture = frame(name, 2, 0)
+	s.texture = frame(item_name, 2, 0)
 	s.z_index = -2
 	add_child(s)
 	var pos := Vector2(randf_range(POND.position.x + 10, POND.end.x - 10), randf_range(POND.position.y + 10, POND.end.y - 10))
 	var speed: float = 22.0 if kind == &"shrimp" else 14.0
 	var ang: float = randf() * TAU
 	_critters.append({"sprite": s, "kind": kind, "pos": pos, "vel": Vector2(cos(ang), sin(ang)) * speed, "turn": randf_range(0.6, 2.0),
-		"flee": 0.0, "name": name})
+		"flee": 0.0, "name": item_name})
 
 
 func _start() -> void:

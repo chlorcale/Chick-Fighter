@@ -1,5 +1,6 @@
 class_name GameCalendar
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Lịch & giờ trong game (GDD 3.3, 3.6, 7.5). Chỉ chứa hằng số và hàm thuần; trạng thái (day, minutes)
 ## nằm ở GameState – nguồn sự thật duy nhất (Activities.day đọc/ghi qua GameState.day).

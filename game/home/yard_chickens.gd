@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## ĐÀN GÀ THẢ SÂN (NHÀ & SÂN GÀ): quản lý các YardChicken (yard_chicken.gd) – một con cho mỗi gà người chơi đang nuôi –
 ## và hiệu ứng sát đất của sân (bụi chân khi chạy, đất văng khi cào, hột lúa) + lông gà bay (lớp "Air" nổi trên người).

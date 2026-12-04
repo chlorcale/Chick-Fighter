@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 func _run_tests() -> void:
 	var core_suite = CoreTestSuite.new()
-	var core_result: Dictionary = await core_suite.run(self)
+	var core_result: Dictionary = core_suite.run(self)
 
 	var integration_suite = IntegrationTestSuite.new()
 	var integration_result: Dictionary = await integration_suite.run(self)

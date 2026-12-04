@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Nền parallax của màn đua xe đường quê, vẽ hết trong _draw theo vị trí camera:
 ## trời + nắng + mây, rặng dừa xa, sông có xuồng, ruộng lúa (trâu, bù nhìn), hàng dừa/chuối/dừa nước/nhà lá/tiệm
@@ -150,11 +151,11 @@ func _band(y0: float, y1: float, color: Color) -> void:
 
 
 ## Ảnh nền chi tiết (game/art/race/bg/<name>.png), nạp một lần dùng chung; null nếu chưa có.
-static func art(name: String) -> Texture2D:
-	if not _art.has(name):
-		var path: String = BG_DIR + name + ".png"
-		_art[name] = load(path) if ResourceLoader.exists(path) else null
-	return _art[name]
+static func art(item_name: String) -> Texture2D:
+	if not _art.has(item_name):
+		var path: String = BG_DIR + item_name + ".png"
+		_art[item_name] = load(path) if ResourceLoader.exists(path) else null
+	return _art[item_name]
 
 
 func _tint() -> Color:
@@ -162,11 +163,11 @@ func _tint() -> Color:
 
 
 ## Lát ảnh lặp ngang phủ hết khung nhìn ở lớp parallax f, mép trên ở y.
-func _tile(t: Texture2D, f: float, y: float, modulate: Color = Color.WHITE) -> void:
+func _tile(t: Texture2D, f: float, y: float, tint: Color = Color.WHITE) -> void:
 	var w: float = float(t.get_width())
 	var r: Vector2i = _tiles(f, w, 0.0)
 	for i in range(r.x, r.y + 1):
-		draw_texture(t, Vector2(_lx(float(i) * w, f), y), modulate)
+		draw_texture(t, Vector2(_lx(float(i) * w, f), y), tint)
 
 
 ## Vẽ một ô trong critters.png (trâu, người cấy, bù nhìn, cò) với chân ở (x, foot).
@@ -588,8 +589,8 @@ func _coconut(x: float, variant: int) -> void:
 
 func _house(cx: float, wall_name: String, thatch: bool) -> void:
 	var wall: Texture2D = _tex(wall_name)
-	var w: float = 140.0 if wall == null else wall.get_width()
-	var h: float = 40.0 if wall == null else wall.get_height()
+	var w: float = 140.0 if wall == null else float(wall.get_width())
+	var h: float = 40.0 if wall == null else float(wall.get_height())
 	var left: float = roundf(cx - w * 0.5)
 	var top: float = MID_GROUND + 1.0 - h
 	if wall != null:
@@ -643,8 +644,8 @@ func _laundry(x: float, y: float, seed_i: int) -> void:
 
 func _stall(cx: float) -> void:
 	var wall: Texture2D = _tex("A_quan_tap_hoa_tuong")
-	var w: float = 160.0 if wall == null else wall.get_width()
-	var h: float = 38.0 if wall == null else wall.get_height()
+	var w: float = 160.0 if wall == null else float(wall.get_width())
+	var h: float = 38.0 if wall == null else float(wall.get_height())
 	var left: float = roundf(cx - w * 0.5)
 	var top: float = MID_GROUND + 1.0 - h
 	if wall != null:
@@ -669,7 +670,7 @@ func _draw_poles() -> void:
 		_draw_concrete_poles(poles, f, tile, r)
 		return
 	var pole: Texture2D = _tex("C_cot_dien_01")
-	var height: float = 66.0 if pole == null else pole.get_height()
+	var height: float = 66.0 if pole == null else float(pole.get_height())
 	var wire := Color(0.16, 0.16, 0.2)
 	for i in range(r.x, r.y + 1):
 		var x: float = _lx(float(i) * tile, f)

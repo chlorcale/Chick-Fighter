@@ -3,7 +3,8 @@ extends RefCounted
 ## Bảng đối thủ (GDD 7.4, 8.3, 9.2, 9.3). GameState.OPPONENTS = OPPONENTS (hợp đồng API v2).
 ## Dùng: const Opponents := preload("res://game/data/opponents.gd").
 ##
-## Khóa chung (code trận đọc): owner, name, breed (0 nòi · 1 tre · 2 Đông Tảo → kit "dongtao"), lv, tier (AI 1–4; EnemyAI
+## Khóa chung (code trận đọc): owner, name, breed (id BreedCatalog: 0 nòi · 1 tre vàng · 2 Đông Tảo · 3 chọi · 4 trụi lông ·
+##  5 tre trắng · 6 gà ác – trận lấy kit theo breed, Moves.kit_for_side), lv, tier (AI 1–4; EnemyAI
 ##  hiện kẹp vào 1..3, T4 chạy như T3 cho tới khi có AI T4), skill 0..1, aggr / jumpy / block (tính cách EnemyAI),
 ##  cards (chỉ 3 thẻ MVP: cuong_no, mai_rua, gio_song), colors {bộ phận: [lệch hue, ×sat, ×value]} (rooster.gdshader),
 ##  portrait (game/art/npc/<portrait>.png), dao_chan / mao_sat (bool, code trận hiện tại đọc), exp_bonus (tùy chọn).
@@ -86,6 +87,32 @@ const OPPONENTS: Dictionary = {
 		"habits": "Nón bảo hiểm: Heavy là cú húc chịu được 1 đòn – lùi đỡ, đừng đổi đòn",
 		"quote": "Ông già rồi mà gà ông còn sung lắm. Lại đây ông chỉ cho."},
 
+	# Giống mới 2026-12 (chọi, trụi lông, tre trắng, gà ác) – gặp ở sới giao hữu; giải lớn có thêm tre trắng (Liên tỉnh
+	# vòng 3), gà chọi (Olympic vòng 2), gà ác (Olympic vòng 4). PLACEHOLDER cân bằng như các con giao hữu khác.
+	"spar_hai_troc": {"owner": "Hai Trọc", "name": "Đầu Đinh", "breed": 4, "lv": 3, "tier": 1, "skill": 0.3,
+		"aggr": 0.6, "jumpy": 0.2, "block": 0.15, "portrait": "crowd_3", "spar": true, "band": 1, "purse": 25000,
+		"league": &"", "weapon": &"", "gear": {}, "cards": [&"cuong_no"],
+		"colors": {"body": [0.0, 0.9, 1.05], "neck": [0.0, 0.9, 1.05]},
+		"habits": "Gà trụi lông hay khiêu khích làm mình nản (mất nộ) – đánh nhanh, đừng để nó đứng gáy",
+		"quote": "Gà tui trụi lủi vậy chứ chảnh lắm nghen, đeo kính đen vô là hổng coi ai ra gì."},
+	"spar_ba_tre_trang": {"owner": "Ba Bông", "name": "Mây Trắng", "breed": 5, "lv": 4, "tier": 2, "skill": 0.45,
+		"aggr": 0.45, "jumpy": 0.4, "block": 0.25, "portrait": "crowd_2", "spar": true, "band": 1, "purse": 30000,
+		"league": &"", "weapon": &"", "gear": {}, "cards": [&"gio_song"],
+		"habits": "Gà tre trắng lẹ, gọi đàn gà con xông vô, đỡ đòn ít hao – đánh liên tục, dọn gà con trước",
+		"quote": "Gà tre trắng nhà tui nhỏ mà có võ, gọi một tiếng là cả bầy chạy ra!"},
+	"spar_ut_vo": {"owner": "Út Võ Sĩ", "name": "Hỏa Long Cước", "breed": 3, "lv": 8, "tier": 2, "skill": 0.65,
+		"aggr": 0.6, "jumpy": 0.3, "block": 0.30, "portrait": "crowd_4", "spar": true, "band": 2, "purse": 70000,
+		"league": &"", "weapon": &"", "gear": {&"spur": &"cua_sat", &"armor": &"giap_tre"}, "cards": [&"cuong_no", &"mai_rua"],
+		"colors": {"body": [0.02, 1.2, 1.1], "neck": [0.06, 1.2, 1.2], "tail": [0.0, 1.1, 1.6]},
+		"habits": "Gà chọi đá xoay tầm xa, lướt dài, đòn mạnh đốt cháy – đừng đứng đúng tầm chân, đỡ rồi áp sát",
+		"quote": "Tui học võ Bình Định ba năm, gà tui học theo đó. Ra chiêu nè!"},
+	"spar_sau_cao_boi": {"owner": "Sáu Cao Bồi", "name": "Súng Lục", "breed": 6, "lv": 15, "tier": 3, "skill": 0.7,
+		"aggr": 0.5, "jumpy": 0.25, "block": 0.30, "portrait": "crowd_1", "spar": true, "band": 3, "purse": 110000,
+		"league": &"", "weapon": &"", "gear": {&"head": &"mu_dong", &"armor": &"giap_dong", &"spur": &"cua_dong"},
+		"mutations": [], "cards": [&"cuong_no", &"gio_song", &"mai_rua"],
+		"habits": "Gà ác cao bồi bắn súng từ xa, quăng thòng lọng – áp sát mà đá, đừng đứng giữa sân cho nó nhắm",
+		"quote": "Miền Tây cũng có cao bồi nghen em. Rút súng nhanh hơn tui thì tui bao hủ tiếu!"},
+
 	# ================================================================ Act 2 – Giải Liên tỉnh miền Tây (Lv 6–10, T2–T3)
 	"lt_hai_ben_tre": {"owner": "Hai Bến Tre", "name": "Thanh Long", "breed": 0, "lv": 6, "tier": 2, "skill": 0.55,
 		"aggr": 0.5, "jumpy": 0.25, "block": 0.30, "portrait": "crowd_2", "region": "Bến Tre",
@@ -103,13 +130,13 @@ const OPPONENTS: Dictionary = {
 		"colors": {"body": [-0.05, 0.55, 0.7], "neck": [-0.04, 0.6, 0.8], "tail": [0.5, 0.5, 0.9]},
 		"habits": "Đông Tảo đội nón: Heavy là cú húc lao tới – đứng đỡ rồi phản, đánh dồn vỡ thủ",
 		"quote": "Xuống tới Cà Mau mới biết đất rộng trời cao, con gà tui đứng đây chưa ai xô ngã."},
-	"lt_nam_chau_doc": {"owner": "Năm Châu Đốc", "name": "Thất Sơn", "breed": 1, "lv": 8, "tier": 3, "skill": 0.75,
+	"lt_nam_chau_doc": {"owner": "Năm Châu Đốc", "name": "Thất Sơn", "breed": 5, "lv": 8, "tier": 3, "skill": 0.75,
 		"aggr": 0.55, "jumpy": 0.45, "block": 0.30, "portrait": "crowd_4", "region": "An Giang",
 		"league": &"lien_tinh", "round": 3, "weapon": &"quat_long", "mao_sat": true,
 		"gear": {&"head": &"mao_sat", &"wing": &"canh_gio", &"spur": &"cua_dong", &"armor": &"giap_tre", &"comb": &"mao_dong"},
 		"mutations": [], "cards": [&"gio_song", &"cuong_no", &"mai_rua"],
 		"colors": {"body": [0.62, 0.7, 1.15], "neck": [0.6, 0.8, 1.2], "tail": [0.7, 1.0, 2.0]},
-		"habits": "Gà tre nhảy như bay, Quạt lông đẩy xa – đứng thẳng đỡ đòn trên không, áp sát đánh thấp",
+		"habits": "Gà tre trắng gọi gió, gọi đàn gà con, Quạt lông đẩy xa – đứng thẳng đỡ, áp sát đánh thấp",
 		"quote": "Gà tui luyện trên núi Cấm, gió thổi một cái là bay, bắt hổng kịp đâu."},
 	"lt_sau_vinh_long": {"owner": "Sáu Vĩnh Long", "name": "Hắc Hổ", "breed": 2, "lv": 9, "tier": 3, "skill": 0.8,
 		"aggr": 0.65, "jumpy": 0.0, "block": 0.40, "portrait": "crowd_5", "region": "Vĩnh Long",
@@ -137,13 +164,13 @@ const OPPONENTS: Dictionary = {
 		"colors": {"body": [0.55, 0.15, 1.05], "neck": [0.55, 0.2, 1.2], "tail": [0.5, 0.25, 1.4]},
 		"habits": "Xương sắt, rất khó đẩy lùi – đánh vỡ thủ thay vì đẩy góc",
 		"quote": "Sài Gòn chơi lớn, gà tui ăn đồ nhập, xương cứng như thép. Chú em chịu nổi hông?"},
-	"ol_muoi_dong_thap": {"owner": "Mười Đồng Tháp", "name": "Sen Hồng", "breed": 0, "lv": 22, "tier": 4, "skill": 0.7,
+	"ol_muoi_dong_thap": {"owner": "Mười Đồng Tháp", "name": "Sen Hồng", "breed": 3, "lv": 21, "tier": 4, "skill": 0.7,
 		"aggr": 0.7, "jumpy": 0.35, "block": 0.40, "portrait": "crowd_2", "region": "Đồng Tháp",
 		"league": &"olympic", "round": 2, "weapon": &"dao_chan", "dao_chan": true,
-		"gear": {&"head": &"mu_dong", &"armor": &"giap_dong", &"spur": &"cua_bac", &"wing": &"canh_gio", &"comb": &"mao_dong"},
+		"gear": {&"head": &"mu_dong", &"armor": &"giap_dong", &"spur": &"cua_dong", &"wing": &"canh_gio", &"comb": &"mao_dong"},
 		"mutations": [&"fast_muscle", &"burning_blood", &"iron_bone"], "cards": [&"cuong_no", &"gio_song", &"mai_rua"],
 		"colors": {"body": [-0.08, 0.75, 1.4], "neck": [-0.1, 0.6, 1.4], "tail": [-0.12, 0.9, 2.4], "comb": [-0.03, 1.0, 1.2]},
-		"habits": "Hung hăng, Dao chân + Cựa bạc – đỡ trước, phản sau",
+		"habits": "Gà chọi hung hăng, đá xoay tầm xa, Hỏa Cước đốt máu, Dao chân + Cựa đồng – đỡ trước, phản sau",
 		"quote": "Sen Đồng Tháp mọc từ bùn mà thơm, gà tui cũng lớn lên từ đất khó vậy đó."},
 	"ol_ut_ha_tien": {"owner": "Út Hà Tiên", "name": "Sóng Thần", "breed": 2, "lv": 25, "tier": 4, "skill": 0.75,
 		"aggr": 0.65, "jumpy": 0.0, "block": 0.55, "portrait": "fisher", "region": "Kiên Giang",
@@ -153,14 +180,14 @@ const OPPONENTS: Dictionary = {
 		"colors": {"body": [0.45, 0.9, 0.9], "neck": [0.42, 1.0, 1.1], "tail": [0.48, 1.2, 1.8]},
 		"habits": "Đông Tảo lì nhứt giải, húc mạnh – né cú húc, đánh dồn",
 		"quote": "Biển Hà Tiên sóng dữ lắm, gà tui đứng trước sóng chưa lùi một bước nào."},
-	"ol_bay_bac_lieu": {"owner": "Ông Bảy Bạc Liêu", "name": "Công Tử", "breed": 1, "lv": 28, "tier": 4, "skill": 0.85,
-		"aggr": 0.6, "jumpy": 0.55, "block": 0.45, "portrait": "crowd_5", "region": "Bạc Liêu",
+	"ol_bay_bac_lieu": {"owner": "Ông Bảy Bạc Liêu", "name": "Công Tử", "breed": 6, "lv": 28, "tier": 4, "skill": 0.85,
+		"aggr": 0.6, "jumpy": 0.3, "block": 0.45, "portrait": "crowd_5", "region": "Bạc Liêu",
 		"league": &"olympic", "round": 4, "weapon": &"quat_long",
-		"gear": {&"head": &"mu_thep", &"armor": &"giap_thep", &"spur": &"cua_bac", &"wing": &"canh_gio", &"comb": &"mao_vang_meo"},
+		"gear": {&"head": &"mu_thep", &"armor": &"giap_thep", &"spur": &"cua_bac", &"wing": &"canh_gio"},
 		"mutations": [&"fast_muscle", &"wing_evolution", &"burning_blood"], "cards": [&"gio_song", &"cuong_no", &"mai_rua"],
-		"colors": {"body": [0.12, 1.5, 1.5], "neck": [0.1, 1.4, 1.5], "tail": [0.14, 1.5, 2.6], "comb": [0.02, 1.2, 1.2]},
-		"habits": "Gà tre nhảy hai lần, lướt trên không – đứng thẳng đỡ, đừng nhảy theo",
-		"quote": "Công tử Bạc Liêu đốt tiền nấu trứng, còn tui chỉ đốt gà của mấy đứa nhỏ thôi."},
+		"colors": {"body": [0.12, 1.2, 1.2], "neck": [0.1, 1.2, 1.3], "tail": [0.14, 1.2, 1.6], "comb": [0.02, 1.2, 1.2]},
+		"habits": "Gà ác cao bồi rút súng nhanh, chí mạng cao, roi da + thòng lọng giữ khoảng cách – áp sát mà đá, đừng đứng xa",
+		"quote": "Công tử Bạc Liêu đốt tiền nấu trứng, còn tui đốt thuốc súng. Rút súng đi nhỏ!"},
 	"ol_thay_cuu": {"owner": "Thầy Cửu", "name": "Kê Vương", "breed": 2, "lv": 30, "tier": 4, "skill": 0.95,
 		"aggr": 0.7, "jumpy": 0.0, "block": 0.60, "portrait": "temple_man", "region": "Thất Sơn",
 		"league": &"olympic", "round": 5, "weapon": &"dao_chan", "dao_chan": true,
@@ -171,3 +198,18 @@ const OPPONENTS: Dictionary = {
 		"habits": "Trùm cuối: đủ bốn đột biến, đỡ chắc, Card Gauge đầy – giữ thẻ phòng thủ, đánh lúc nó hết thẻ",
 		"quote": "Năm xưa ông nội con cũng đứng chỗ con đứng đó… giờ tới lượt con hả?"},
 }
+
+
+## Mẹo ngắn về lối đá theo giống (lời khuyên ở bàn học / Chú Tư khi đối thủ không có "habits"). "" = không có gì đặc biệt.
+const BREED_TIPS: Dictionary = {
+	1: "gà tre vàng bay hai lần, đá chúc từ trên cao – đứng thẳng giữ lùi mà đỡ",
+	2: "Đông Tảo hổng nhảy được, lì đòn, nặng ký khó đẩy – đánh dồn cho vỡ thủ",
+	3: "gà chọi đá xoay tầm xa, đòn mạnh đốt cháy – đừng đứng đúng tầm chân nó",
+	4: "gà trụi lông hay khiêu khích làm mình mất nộ – đánh nhanh, đừng để nó đứng gáy",
+	5: "gà tre trắng gọi đàn gà con, đỡ đòn ít hao – đánh liên tục, dọn gà con trước",
+	6: "gà ác cao bồi bắn súng từ xa – áp sát mà đá, đừng đứng giữa sân cho nó nhắm",
+}
+
+
+static func breed_tip(breed: int) -> String:
+	return String(BREED_TIPS.get(breed, ""))

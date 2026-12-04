@@ -3999,7 +3999,7 @@
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
    "keep_static": true,
-   "hidden_in_map": false
+   "hidden_in_map": true
   },
   {
    "id": "N_npc_an_sang",
@@ -4182,9 +4182,9 @@
    "role": "shopper",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": true
   },
   {
    "id": "N_npc_khan_gia_lien_tinh_20",
@@ -5331,7 +5331,7 @@
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
    "keep_static": true,
-   "hidden_in_map": false
+   "hidden_in_map": true
   },
   {
    "id": "N_npc_khach_mua_kho_ga_03",

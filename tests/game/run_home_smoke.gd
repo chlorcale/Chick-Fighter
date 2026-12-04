@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Smoke test NHÀ & CHUỒNG GÀ (game/home): dựng cảnh với chuồng cấp 1–5 và 1..N gà đủ ba giống; mọi điểm tương tác đi
 ## bộ tới được (BFS trên lưới 2 px bằng va chạm thật của WorldPlayer); đi bằng phím thật; mọi việc trong bảng chăm gà
@@ -158,7 +159,7 @@ func _main_flow() -> void:
 		"chicken sprite uses FighterView.make_portrait when available (available: %s)" % ChickenSprite.portrait_api_available())
 	probe.queue_free()
 	await _test_player_sheet()
-	await _test_rider_contract()
+	_test_rider_contract()
 	await _test_builds()
 	await _test_coop_stilts()
 	await _test_yard_chickens()
@@ -166,6 +167,7 @@ func _main_flow() -> void:
 	await _test_reachability()
 	await _test_walk_and_key()
 	await _test_coop_actions()
+	await _test_spray_video()
 	await _test_equipment()
 	await _test_mutation_rename_sell_kho()
 	await _test_incubator()
@@ -642,6 +644,58 @@ func _test_coop_actions() -> void:
 	p.call("press", &"left")
 	await _frames(2)
 	_check(int(p.get("index")) == 0, "A switches to the previous chicken")
+	await _close_panel()
+
+
+## Phun nước: nút trong bội gà phát đoạn phim phun nước (Theora + tiếng Vorbis) phủ lên bảng, tắt nhạc nền trong lúc phát,
+## phim hết mới cộng Thể trạng / thân thiết; mỗi ngày một lần; bấm E/Esc bỏ qua được.
+func _test_spray_video() -> void:
+	_reset_state()
+	await _spawn_home()
+	var c: Dictionary = GameState.chickens[0]
+	GameState.set_condition(0, 60.0)
+	var p: CanvasLayer = await _open(&"coop_0")
+	_check(p.call("option_ids").has(&"spray") and _nav(p, &"spray")
+		and String(p.call("current_option")["label"]) == "Phun nước", "coop panel has a 'Phun nước' button")
+	var stream: Resource = load(String(p.get("SPRAY_VIDEO")))
+	_check(stream is VideoStreamTheora, "spray clip is an Ogg Theora video Godot can load (%s)" % p.get("SPRAY_VIDEO"))
+	await _choose(p, &"spray", 6)
+	var layer: Node = p.get_node_or_null("SprayVideo")
+	var vp: VideoStreamPlayer = layer.get_node_or_null("Player") as VideoStreamPlayer if layer != null else null
+	_check(bool(p.call("video_playing")) and vp != null and vp.is_playing(), "pressing Phun nước plays the spray video over the panel")
+	if vp != null:
+		var len_s: float = vp.get_stream_length()
+		_check(len_s > 2.0 and len_s < 6.0, "spray video is only the short spray cut (%.2fs)" % len_s)
+		var vr: Rect2 = Rect2(vp.position, vp.size)
+		_check(Rect2(p.get("FRAME")).encloses(vr) and vr.size.y > 400.0 and absf(vr.size.x / vr.size.y - 9.0 / 16.0) < 0.02,
+			"spray video fits inside the panel at its own 9:16 ratio (%s)" % vr)
+	var mb: int = AudioServer.get_bus_index(&"Music")
+	_check(mb < 0 or AudioServer.is_bus_mute(mb), "background music is muted while the clip's own sound plays")
+	_check(float(c["condition"]) == 60.0 and not HomeState.care_done(int(c["id"]), &"spray"),
+		"spray effect waits until the video ends")
+	var ended: bool = await _until(func() -> bool: return not bool(p.call("video_playing")), 60 * 8)
+	await _until(func() -> bool: return bool(p.call("is_waiting")), 60)
+	_check(ended and float(c["condition"]) > 60.0 and HomeState.care_done(int(c["id"]), &"spray")
+		and HomeState.bond(int(c["id"])) == 1, "after the video: +condition, bond, done today (%.0f%%)" % float(c["condition"]))
+	_check(String(p.call("last_message")).contains("Phun nước"), "spray result message shown")
+	_check(mb < 0 or not AudioServer.is_bus_mute(mb), "music unmuted after the video")
+	var mid: float = float(c["condition"])
+	await _choose(p, &"spray", 6)
+	_check(not bool(p.call("video_playing")) and float(c["condition"]) == mid, "spray only once per day (no replay)")
+	# ngày mới: bỏ qua phim bằng phím vẫn tính công
+	GameState.set_time(GameState.day + 1, 8 * 60)
+	p.call("press", &"left")  # dựng lại danh sách việc cho ngày mới
+	await _until(func() -> bool: return bool(p.call("is_waiting")), 30)
+	await _choose(p, &"spray", 6)
+	_check(bool(p.call("video_playing")), "next day the spray video plays again")
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.keycode = KEY_ESCAPE
+	esc.pressed = true
+	p.call("_unhandled_input", esc)
+	var skipped: bool = await _until(func() -> bool: return not bool(p.call("video_playing")), 20)
+	await _until(func() -> bool: return bool(p.call("is_waiting")), 60)
+	_check(skipped and float(c["condition"]) > mid and _panel() == p, "Esc skips the video, still counts, panel stays open")
 	await _close_panel()
 
 

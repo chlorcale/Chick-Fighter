@@ -256,10 +256,10 @@ func _arrive() -> void:
 
 # ------------------------------------------------------------------ hoạt ảnh (giống WorldPlayer)
 
-func _set_anim(anim_name: String) -> void:
-	if _anim == anim_name:
+func _set_anim(a_name: String) -> void:
+	if _anim == a_name:
 		return
-	_anim = anim_name
+	_anim = a_name
 	_anim_frame = 0
 	_anim_time = 0.0
 	_apply_frame()

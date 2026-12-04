@@ -263,7 +263,7 @@ func _on_interact(id: StringName) -> void:
 				if id == &"site":
 					await life.quest_deliver(&"site")
 				await run_activity(id)
-		&"cat_shop", &"market_chicken", &"market_eggs", &"market_food", &"market_gear":
+		&"cat_shop", &"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"market_seeds", &"market_produce":
 			await shops.open(id)
 		&"thpt":
 			await life.thpt()
@@ -537,15 +537,30 @@ func _talk_chu_tu() -> void:
 		S.PROLOGUE, S.GO_CHU_TU:
 			await dialog.say([
 				["Chú Tư", "Ủa, cháu nội ông Hai đây mà! Lớn dữ rồi ha. Hồi đó ông nội bây với chú mê đá gà nhứt xóm."],
-				["Chú Tư", "Chú có hứa với ổng: thằng nhỏ lớn lên thì chú giao cho nó một con chiến kê. Nè, con gà nòi này chú nuôi kỹ lắm."],
-				["", "Bạn nhận được một con Gà nòi! (HP 100 · ATK 10 · DEF 2 · tốc độ 200)"],
+				["Chú Tư", "Chú có hứa với ổng: thằng nhỏ lớn lên thì chú giao cho nó một con chiến kê."],
+				["Chú Tư", "Chuồng chú có mấy con tơ nuôi kỹ lắm, mỗi con một ngón nghề. Con lựa đi, ưng con nào chú cho con đó."],
 			])
-			GameState.chicken_name = await dialog.ask_name("Chú Tư", "Đặt tên cho nó đi con. Chú hay kêu nó là Ô Mun.", "Ô Mun")
+			# Chọn gà đầu tiên (chỉ một lần, ở ván mới – save đã qua bước này không bao giờ hiện lại).
+			await _fade_to(1.0, 0.3)
+			var picker := StarterSelect.new()
+			add_child(picker)
+			await _fade_to(0.0, 0.3)
+			var starter: int = await picker.run()
+			await _fade_to(1.0, 0.3)
+			picker.queue_free()
+			await _fade_to(0.0, 0.3)
+			GameState.choose_starter(starter)
+			var base: Dictionary = GameState.BREED_STATS[GameState.breed]
+			await dialog.say([["", "Bạn nhận được một con %s! (HP %d · ATK %s · DEF %s · tốc độ %d)" % [
+				GameState.Breeds.display_name(GameState.breed), int(base["hp"]), str(base["atk"]).trim_suffix(".0"),
+				str(base["def"]).trim_suffix(".0"), int(base["spd"])]]])
+			var suggest: String = StarterSelect.default_name(GameState.breed)
+			GameState.chicken_name = await dialog.ask_name("Chú Tư", "Đặt tên cho nó đi con. Chú hay kêu nó là %s." % suggest, suggest)
 			GameState.stage = S.TUTORIAL
 			await dialog.say([
 				["Chú Tư", "%s hả? Được, nghe cũng oai." % GameState.chicken_name],
 				["Chú Tư", "Lại đây chú chỉ cho. Đá gà mà hông biết đỡ là ăn đòn sưng mỏ đó nghen!"],
-				["Chú Tư", "J mổ nhanh, K tát cánh, L đá mạnh, H là tuyệt chiêu. Tạm dừng (Esc) là coi được bảng chiêu."],
+				["Chú Tư", "J đòn nhẹ, K đòn vừa, L đòn mạnh, H là tuyệt chiêu. Mỗi giống gà một bộ chiêu riêng – tạm dừng (Esc) là coi được bảng chiêu."],
 			])
 			await _tutorial()
 		S.TUTORIAL:

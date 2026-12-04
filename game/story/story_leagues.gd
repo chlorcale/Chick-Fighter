@@ -275,8 +275,8 @@ func play_round(tid: StringName) -> void:
 		LifeState.weakened.erase(String(opp.get("id", "")))
 	match outcome:
 		"won":
-			var tr: Dictionary = res.get("league", {})
-			if bool(tr.get("champion", false)):
+			var tour: Dictionary = res.get("league", {})
+			if bool(tour.get("champion", false)):
 				await champion(tid)
 			else:
 				var next: Dictionary = GameState.next_league_opponent(tid)

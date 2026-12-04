@@ -9,6 +9,11 @@ local roles = {
   ["02_Wing_Far"] = 3, ["03_Leg_Far"] = 5, ["04_Tail"] = 4, ["05_Body"] = 3, ["06_Leg_Near"] = 5,
   ["07_Head"] = 1, ["08_Wing_Near"] = 3,
   ["Tail"] = 4, ["Right_leg"] = 5, ["Body"] = 3, ["Left_leg"] = 5, ["Wing"] = 3, ["Neck"] = 2, ["Head"] = 1,
+  -- Bộ gà mới (2026-12): tên layer tiếng Anh / tiếng Việt. Đồ vật (mũ, súng, dây chuyền, lính gà con) = 6 (giữ màu).
+  ["01_Aura_Afterimage"] = 7, ["02_FX_Back"] = 6, ["06_Shader"] = 6, ["07_Linh"] = 6, ["08_HitFlash"] = 6,
+  ["Wing_Far"] = 3, ["Wing_Near"] = 3, ["Wing_Front"] = 3, ["Leg_Far"] = 5, ["Leg_Near"] = 5, ["Leg_Front"] = 5,
+  ["Hat"] = 6, ["Gear"] = 6, ["Prop"] = 6, ["Prop_Far"] = 6, ["Chain"] = 6,
+  ["Duoi"] = 4, ["Chan_Sau"] = 5, ["Than"] = 3, ["Chan_Truoc"] = 5, ["Canh"] = 3, ["Bom_Co"] = 2, ["Dau"] = 1,
 }
 local pc = app.pixelColor
 local indexed = spr.colorMode == ColorMode.INDEXED

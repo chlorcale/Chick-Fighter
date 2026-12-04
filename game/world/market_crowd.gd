@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Người đi chợ ở Chợ Bình Kê và kè chợ nổi: đi lang thang theo mạng lối đi (game/art/world_map/market_lanes.json,
 ## dựng sẵn bởi tools/art/build_world_map.py: điểm lưới 12 px ở lối trống, nối 4 hướng), dừng xem hàng ở các điểm
@@ -6,6 +7,9 @@ extends Node2D
 ## tiếp quá gần người chơi thì đứng chờ hoặc rẽ lối khác, nên không bao giờ dồn người chơi vào góc.
 ## Ảnh: game/art/world_map/shoppers.png – mỗi hàng một người (NPC của bản đồ, đổi màu áo), 4 khung
 ## (đứng, bước trái, nhún, bước phải), ô 24×46, gốc ở chân (12, 45).
+## Chợ vãn theo giờ (open_share): ngày đông đủ; 17:00 → 19:00 vãn dần còn ~40%, 21:00 ~15%, khuya chỉ 1–2 người;
+## 4:00–6:30 đông lại (chợ sớm). Mỗi người có thứ hạng cố định (_rank) → ai về trước/ra sau luôn như nhau theo giờ,
+## hiện/ẩn mờ dần (không nhấp nháy). Người ẩn vẫn đi tiếp (mô phỏng không đổi), chỉ không vẽ.
 
 const SHEET: Texture2D = preload("res://game/art/world_map/shoppers.png")
 const LANES_PATH: String = "res://game/art/world_map/market_lanes.json"
@@ -14,6 +18,8 @@ const FOOT: Vector2 = Vector2(12, 45)
 const COUNT: int = 46
 const AVOID_RADIUS: float = 14.0
 const ACTIVE_MARGIN: float = 260.0
+## Tốc độ hiện/ẩn mờ (alpha / giây).
+const FADE_SPEED: float = 1.2
 
 var world: Node
 var rng := RandomNumberGenerator.new()
@@ -53,6 +59,9 @@ func _ready() -> void:
 			start = rng.randi() % nodes.size()
 		used[start] = true
 		_spawn(k, start)
+	var share: float = open_share(GameState.minutes)
+	for person in people:
+		_fade(person, share, 0.0)   # vào World lúc tối: chợ đã vãn sẵn, không mờ dần từ đông
 
 
 func _spawn(k: int, start: int) -> void:
@@ -67,6 +76,7 @@ func _spawn(k: int, start: int) -> void:
 		"sprite": sprite, "at": start, "prev": -1, "next": start, "pos": nodes[start],
 		"wait": rng.randf_range(0.0, 3.0), "variant": k % _variants, "speed": rng.randf_range(15.0, 26.0),
 		"anim": rng.randf() * 4.0, "dir": Vector2.ZERO,
+		"rank": (float((k * 29) % COUNT) + 0.5) / float(COUNT), "alpha": 1.0,
 	}
 	people.append(person)
 	_apply_frame(person, 0)
@@ -90,8 +100,46 @@ func step(delta: float) -> void:
 		player_pos = world.player.position
 		if world.get("map_view") != null:
 			view = world.map_view.visible_map_rect().grow(ACTIVE_MARGIN)
+	var share: float = open_share(GameState.minutes)
 	for person in people:
 		_update_person(person, delta, player_pos, view)
+		_fade(person, share, delta)
+
+
+## Tỉ lệ người đi chợ còn ở chợ theo phút trong ngày (0..1), nội suy tuyến tính giữa các mốc – cố định theo giờ.
+static func open_share(minute: int) -> float:
+	const KEYS: Array = [
+		[0, 0.04], [4 * 60, 0.04], [5 * 60, 0.6], [6 * 60 + 30, 1.0], [17 * 60, 1.0], [19 * 60, 0.4],
+		[21 * 60, 0.15], [22 * 60 + 30, 0.04], [24 * 60, 0.04],
+	]
+	var m: int = posmod(minute, 1440)
+	for i in range(KEYS.size() - 1):
+		var a: Array = KEYS[i]
+		var b: Array = KEYS[i + 1]
+		if m >= int(a[0]) and m <= int(b[0]):
+			return lerpf(float(a[1]), float(b[1]), float(m - int(a[0])) / maxf(1.0, float(int(b[0]) - int(a[0]))))
+	return 1.0
+
+
+func _fade(person: Dictionary, share: float, delta: float) -> void:
+	var target: float = 1.0 if float(person["rank"]) < share else 0.0
+	var a: float = float(person["alpha"])
+	if a == target:
+		return
+	a = move_toward(a, target, FADE_SPEED * delta if delta > 0.0 else 1.0)
+	person["alpha"] = a
+	var sprite: Sprite2D = person["sprite"]
+	sprite.modulate.a = a
+	sprite.visible = a > 0.01
+
+
+## Số người đi chợ đang hiện (test).
+func visible_count() -> int:
+	var n: int = 0
+	for person in people:
+		if (person["sprite"] as Sprite2D).visible:
+			n += 1
+	return n
 
 
 func _update_person(person: Dictionary, delta: float, player_pos: Vector2, view: Rect2) -> void:

@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Khung chung cho các TRANG mini-game (màn riêng, như trò đua xe): ActivityRunner làm mờ, ẩn World
 ## (world.set_active(false)), thêm trang này vào cây; trang có camera riêng, cảnh vẽ riêng 384×216 (art ở
@@ -11,6 +12,7 @@ extends Node2D
 ## - Lớp con: _page() (thư mục art), _intro() [tiêu đề, hướng dẫn], _build() (dựng cảnh), _start(), _tick(delta),
 ##   _animate(delta) (cảnh động ở mọi pha), _on_action(action), _wants(action), _cancel_result(),
 ##   _result_info(result) [tiêu đề, nội dung, tốt?]; gọi finish(result) khi xong.
+## - Ánh sáng: lớp shader `light` (minigame_light.gd) nạp _lighting() – nắng, tia sáng, đèn lập loè, nước lấp lánh.
 ## - fx(kind, pos): móc âm thanh của main.gd (splash, throw, catch, cut, pick, drop, win, incense, xam, ticket);
 ##   các tiếng khác trang tự phát bằng Audio.sfx.
 
@@ -25,6 +27,8 @@ const PLAYER_SHEET: Texture2D = preload("res://game/art/player_sheet_v2.png")
 const HERO_FOOT: Vector2 = Vector2(32, 58)
 const Audio := preload("res://game/audio/audio_director.gd")
 const WorldFx := preload("res://game/world/world_fx.gd")
+const LightLayer := preload("res://game/world/minigames/minigame_light.gd")
+const Lighting := preload("res://game/world/minigames/minigame_lighting.gd")
 ## Các fx mà main.gd đã phát tiếng (_on_activity_fx) – trang không phát lại cho khỏi trùng.
 const ROUTED: Array[StringName] = [&"splash", &"throw", &"catch", &"cut", &"pick", &"drop", &"win", &"incense",
 	&"xam", &"ticket"]
@@ -53,6 +57,8 @@ var toast_y: float = 150.0
 
 var camera: Camera2D
 var fxl: Node2D          # WorldFx trong toạ độ trang (gợn sóng, nước văng, bụi, khói)
+## Lớp ánh sáng (shader) phủ trên cảnh + hiệu ứng, dưới HUD; thông số theo _lighting().
+var light: Node2D
 var hud: CanvasLayer
 var ui: Control          # gốc giao diện (toàn màn hình)
 ## Bảng gỗ góc trái trên (tên trò + trạng thái) – trang con tránh đặt chữ cảnh dưới bảng này.
@@ -99,6 +105,10 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	_build_hud()
+	light = LightLayer.new()
+	light.z_index = 70
+	add_child(light)
+	light.call("apply", _lighting())
 	_build()
 	fxl = WorldFx.new()
 	fxl.z_index = 60
@@ -170,6 +180,11 @@ func _result_info(_r: Dictionary) -> Array:
 
 func _cleanup() -> void:
 	pass
+
+
+## Ánh sáng của trang (mặc định theo minigame_lighting.gd); trang có thể override hoặc gọi light.set_light().
+func _lighting() -> Dictionary:
+	return Lighting.preset(_page())
 
 
 func _music() -> StringName:
@@ -366,8 +381,8 @@ func _fit_view() -> void:
 
 # ================================================================== tiện ích cho lớp con
 
-func tex(name: String) -> Texture2D:
-	var key: String = _page() + "/" + name
+func tex(item_name: String) -> Texture2D:
+	var key: String = _page() + "/" + item_name
 	if _textures.has(key):
 		return _textures[key]
 	var path: String = ART_DIR + key + ".png"
@@ -377,11 +392,11 @@ func tex(name: String) -> Texture2D:
 
 
 ## Khung thứ i của một sheet ngang có count khung.
-func frame(name: String, count: int, i: int) -> Texture2D:
-	var key: String = "%s#%d/%d" % [name, i, count]
+func frame(item_name: String, count: int, i: int) -> Texture2D:
+	var key: String = "%s#%d/%d" % [item_name, i, count]
 	if _textures.has(key):
 		return _textures[key]
-	var sheet: Texture2D = tex(name)
+	var sheet: Texture2D = tex(item_name)
 	if sheet == null:
 		return null
 	var w: int = sheet.get_width() / count
@@ -406,17 +421,17 @@ func sprite(t: Texture2D, pos: Vector2, z: int = 0, parent: Node = null) -> Spri
 
 
 ## Ảnh nền đặt ở góc trái trên.
-func backdrop(name: String, z: int = -10) -> Sprite2D:
+func backdrop(item_name: String, z: int = -10) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = tex(name)
+	s.texture = tex(item_name)
 	s.centered = false
 	s.z_index = z
 	add_child(s)
 	return s
 
 
-func npc_texture(name: String) -> Texture2D:
-	var path: String = "res://game/art/npc/%s.png" % name
+func npc_texture(item_name: String) -> Texture2D:
+	var path: String = "res://game/art/npc/%s.png" % item_name
 	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
@@ -473,8 +488,8 @@ func sound(kind: StringName, pos: Vector2 = Vector2.ZERO) -> void:
 		_sfx.call("play", &"whiff", -6.0)
 
 
-func sfx(name: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> void:
-	Audio.sfx(name, volume_db, pitch)
+func sfx(item_name: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> void:
+	Audio.sfx(item_name, volume_db, pitch)
 
 
 func set_texts(title: String, info: String) -> void:

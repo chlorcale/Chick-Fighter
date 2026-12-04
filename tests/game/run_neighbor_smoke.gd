@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Smoke test NHÀ BÊN CẠNH & VƯỜN RAU (game/home/neighbor_scene.gd, art NhaKeBen_VuonRau.aseprite + CayTrong_GiaiDoan):
 ## dữ liệu tự sinh khớp FarmState (3×7 = 21 ô đất vẽ tay), ảnh nạp được (lọc NEAREST), mọi ô đất / điểm tương tác đi bộ
@@ -134,12 +135,12 @@ func _main_flow() -> void:
 	_test_data()
 	await _spawn()
 	_test_build()
-	await _test_reachability()
+	_test_reachability()
 	await _test_walk_keys()
 	await _test_farming_keys()
 	await _test_days_and_harvest()
 	await _test_watering_can()
-	await _test_above_and_zoom()
+	_test_above_and_zoom()
 	await _test_hammock()
 	await _test_sale()
 	await _test_session_exits()
@@ -398,7 +399,7 @@ func _test_days_and_harvest() -> void:
 		"tomato grows through stages 0→4 over 6 watered days %s" % str(stages))
 	var crop: Sprite2D = _scene.call("crop_sprite", i)
 	_check(int(crop.region_rect.position.x) == 4 * Data.CROP_CELL.x, "ripe sprite = stage-4 column")
-	var stand: Vector2 = _stand_for_plot(i)
+	var _stand: Vector2 = _stand_for_plot(i)
 	await _frames(2)
 	_check(String(_scene.get("_prompt").text).begins_with("[E] Hái"), "prompt: [E] Hái cà chua (%s)" % _scene.get("_prompt").text)
 	var before: int = TradeState.count(&"ca_chua")

@@ -83,19 +83,19 @@ static func clear_cache() -> void:
 	RaceBackdrop._art.clear()
 
 
-static func art(name: String) -> Texture2D:
-	if not _art.has(name):
-		var path: String = BG_DIR + name + ".png"
-		_art[name] = load(path) if ResourceLoader.exists(path) else null
-	return _art[name]
+static func art(item_name: String) -> Texture2D:
+	if not _art.has(item_name):
+		var path: String = BG_DIR + item_name + ".png"
+		_art[item_name] = load(path) if ResourceLoader.exists(path) else null
+	return _art[item_name]
 
 
 ## Lát ảnh lặp ngang phủ hết khung nhìn ở lớp parallax f, mép trên ở y (shift: trôi thêm theo x, vd dòng nước).
-func _tile(t: Texture2D, f: float, y: float, shift: float = 0.0, modulate: Color = Color.WHITE) -> void:
+func _tile(t: Texture2D, f: float, y: float, shift: float = 0.0, tint: Color = Color.WHITE) -> void:
 	var w: float = float(t.get_width())
 	var r: Vector2i = _tiles(f, w, w)
 	for i in range(r.x, r.y + 1):
-		draw_texture(t, Vector2(_lx(float(i) * w + fposmod(shift, w), f), y), modulate)
+		draw_texture(t, Vector2(_lx(float(i) * w + fposmod(shift, w), f), y), tint)
 
 
 func _band(y0: float, y1: float, color: Color) -> void:
@@ -227,8 +227,8 @@ func _draw_village() -> void:
 
 func _house(cx: float, foot: float, wall_name: String, thatch: bool) -> void:
 	var wall: Texture2D = Art.prop(wall_name)
-	var w: float = 140.0 if wall == null else wall.get_width()
-	var h: float = 40.0 if wall == null else wall.get_height()
+	var w: float = 140.0 if wall == null else float(wall.get_width())
+	var h: float = 40.0 if wall == null else float(wall.get_height())
 	var left: float = roundf(cx - w * 0.5)
 	var top: float = foot - h
 	if wall != null:
