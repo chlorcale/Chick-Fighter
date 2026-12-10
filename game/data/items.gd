@@ -11,7 +11,8 @@ extends RefCounted
 ##  layer + order (sprite chồng lên thân gà, GDD 5.3).
 ##  stats – cộng phẳng: hp, atk, def, spd, weight, crit; phần trăm: hp_pct, atk_pct, spd_pct.
 ##  Thức ăn: effect {meal: bool (bữa chính: Thể trạng về 100 + fed_today), condition, exp}.
-##  Trứng: breed (−1 = ngẫu nhiên), incubate_days, biotech_min, rarity (&"common"|&"rare").
+##  Trứng: breed (−1 = ngẫu nhiên), incubate_days, biotech_min, rarity (&"common"|&"uncommon"|&"rare" – chỉ &"rare"
+##  được cộng tỷ lệ đột biến khi nở).
 ## Giá GDD (CONFIRMED trong GDD 7.2): Mào sắt 150k, Dao chân 200k, Lúa 15k, Cám tăng lực 40k. Mọi giá/chỉ số khác:
 ## PLACEHOLDER (tầng rẻ Act 1 ở Cô Ba, tầng mạnh Act 2–3 ở Chợ – xem đường cong trong GameState.CURVE).
 
@@ -150,18 +151,31 @@ const ITEMS: Dictionary = {
 	&"pate_meo": {"name": "Pate Lão Gà Khô", "slot": &"food", "price": 0.8, "currency": &"kho_ga", "shop": &"meo", "act": 2,
 		"stats": {}, "effect": {"meal": true, "exp": 30}, "text": "Bữa chính hảo hạng: Thể trạng 100% + 30 EXP"},
 	# ---------------------------------------------------------------- Trứng (ấp ở nhà + Biotech; rẻ hơn gà trưởng thành)
-	&"trung_ga_tre": {"name": "Trứng gà tre", "slot": &"egg", "price": 150000, "currency": &"money", "shop": &"cho",
+	# Giá trứng ≈ 60% giá gà Lv1 cùng giống (breeds.gd). Giống "uncommon" (chọi, trụi lông): ấp 2 ngày nhưng cần 2 Biotech.
+	&"trung_ga_tre": {"name": "Trứng gà tre vàng", "slot": &"egg", "price": 150000, "currency": &"money", "shop": &"cho",
 		"act": 2, "stats": {}, "breed": 1, "incubate_days": 2, "biotech_min": 1, "rarity": &"common",
-		"text": "Ấp 2 ngày, tốn ít nhất 1 Biotech → Gà tre Lv1"},
+		"text": "Ấp 2 ngày, tốn ít nhất 1 Biotech → Gà tre vàng Lv1"},
+	&"trung_ga_tre_trang": {"name": "Trứng gà tre trắng", "slot": &"egg", "price": 200000, "currency": &"money",
+		"shop": &"cho", "act": 2, "stats": {}, "breed": 5, "incubate_days": 2, "biotech_min": 1, "rarity": &"common",
+		"text": "Ấp 2 ngày, tốn ít nhất 1 Biotech → Gà tre trắng Lv1"},
 	&"trung_ga_noi": {"name": "Trứng gà nòi", "slot": &"egg", "price": 250000, "currency": &"money", "shop": &"cho",
 		"act": 2, "stats": {}, "breed": 0, "incubate_days": 2, "biotech_min": 1, "rarity": &"common",
 		"text": "Ấp 2 ngày, tốn ít nhất 1 Biotech → Gà nòi Lv1"},
+	&"trung_ga_trui_long": {"name": "Trứng gà trụi lông", "slot": &"egg", "price": 270000, "currency": &"money",
+		"shop": &"cho", "act": 2, "stats": {}, "breed": 4, "incubate_days": 2, "biotech_min": 2, "rarity": &"uncommon",
+		"text": "Khá hiếm. Ấp 2 ngày, tốn ít nhất 2 Biotech → Gà trụi lông Lv1"},
+	&"trung_ga_choi": {"name": "Trứng gà chọi", "slot": &"egg", "price": 300000, "currency": &"money", "shop": &"cho",
+		"act": 2, "stats": {}, "breed": 3, "incubate_days": 2, "biotech_min": 2, "rarity": &"uncommon",
+		"text": "Khá hiếm. Ấp 2 ngày, tốn ít nhất 2 Biotech → Gà chọi Lv1"},
 	&"trung_dong_tao": {"name": "Trứng Đông Tảo", "slot": &"egg", "price": 400000, "currency": &"money", "shop": &"cho",
 		"act": 2, "stats": {}, "breed": 2, "incubate_days": 3, "biotech_min": 2, "rarity": &"rare",
 		"text": "Giống hiếm. Ấp 3 ngày, tốn ít nhất 2 Biotech → Gà Đông Tảo Lv1"},
+	&"trung_ga_ac": {"name": "Trứng gà ác", "slot": &"egg", "price": 450000, "currency": &"money", "shop": &"cho",
+		"act": 2, "stats": {}, "breed": 6, "incubate_days": 3, "biotech_min": 2, "rarity": &"rare",
+		"text": "Giống hiếm, vỏ xám xanh. Ấp 3 ngày, tốn ít nhất 2 Biotech → Gà ác cao bồi Lv1"},
 	&"trung_la": {"name": "Trứng lạ", "slot": &"egg", "price": 300000, "currency": &"money", "shop": &"cho", "act": 2,
 		"stats": {}, "breed": -1, "incubate_days": 3, "biotech_min": 2, "rarity": &"rare",
-		"text": "Hổng rõ giống. Bỏ nhiều Biotech dễ ra Đông Tảo và đột biến. Ấp 3 ngày"},
+		"text": "Hổng rõ giống. Bỏ nhiều Biotech dễ ra giống hiếm (Đông Tảo, gà ác) và đột biến. Ấp 3 ngày"},
 }
 
 

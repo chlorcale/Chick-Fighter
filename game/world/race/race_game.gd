@@ -3,8 +3,11 @@ extends Node2D
 ## ĐUA XE ĐƯỜNG QUÊ – trò bí mật: chạy xe máy vượt mặt một xe NPC trên đường làng thì tay lái đó thách đua
 ## tới cổng ấp. Màn ngang dựng hoàn toàn bằng code (không .tscn): nền parallax (race_backdrop.gd), HUD
 ## (race_hud.gd), xe đối thủ dùng đúng sprite của xe trên bản đồ (4 region = bánh xe quay).
-## Ba làn: W/S (↑/↓) đổi làn, D/→ giữ ga, A/← thắng, J hoặc E bốc ga (nitro, 3 nấc), Esc bỏ cuộc.
-## Bốc ga nạp lại khi núp gió sau xe đối thủ, sượt qua chướng ngại, hoặc uống ly nước mía bên đường.
+## Ba làn: W/S (↑/↓) đổi làn, D/→ giữ ga, A/← thắng, J hoặc E tu một chai Sting = bốc ga (nitro; 3 chai = 3 nấc),
+## Esc bỏ cuộc. Chai Sting đầy lại khi núp gió sau xe đối thủ, sượt qua chướng ngại, hoặc lượm chai Sting đỏ bên đường.
+## Hình chai: game/art/race/sting_bottle.png (tools/art/build_race_sting.py). Nhạc: track "race" của AudioDirector
+## (music_race.wav – chiptune tools/audio/chiptune_race.py; bỏ music_race_custom.ogg/.wav/.mp3 vào game/audio/ để đè),
+## hết cuộc đua trả lại track trước đó.
 ## Mô phỏng ở _physics_process (60 Hz cố định); pha "sát nút" quay chậm bằng hệ số thời gian riêng
 ## (không đụng Engine.time_scale).
 ## Dùng: var race := RaceGame.new(); race.setup(rider, map_view, seed); add_child(race); var r := await race.run()
@@ -20,6 +23,10 @@ const Backdrop := preload("res://game/world/race/race_backdrop.gd")
 const Hud := preload("res://game/world/race/race_hud.gd")
 const Audio := preload("res://game/audio/audio_director.gd")
 const RiderData := preload("res://game/world/race/race_riders.gd")
+const STING_PATH: String = "res://game/art/race/sting_bottle.png" # 4 khung 10×20: sau | nước | trước | chai đầy
+const STING_W: int = 10
+const STING_H: int = 20
+const STING_RED := Color(0.95, 0.16, 0.18)
 
 enum Phase { INTRO, COUNTDOWN, RACE, FINISH, RESULT, DONE }
 
@@ -193,6 +200,8 @@ var _overlay: Node2D
 var _camera: Camera2D
 var _hud: CanvasLayer
 var _sfx: Node
+var _sting_tex: Texture2D
+var _music_before: StringName = &""
 
 
 ## rider: dữ liệu từ race_riders.gd (có "node" = tên node xe trên bản đồ). map_view: MapView để lấy lại ảnh
@@ -211,6 +220,7 @@ func _ready() -> void:
 	_rng_auto.seed = race_seed * 13 + 5
 	_rng_fx.seed = race_seed
 	_load_textures()
+	_sting_tex = load(STING_PATH) if ResourceLoader.exists(STING_PATH) else null
 	var sfx_script: Script = load("res://game/battle/sfx.gd")
 	if sfx_script != null:
 		_sfx = sfx_script.new()
@@ -248,6 +258,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_camera.make_current()
 	_hud = Hud.new()
+	_hud.set("sting_tex", _sting_tex)
 	add_child(_hud)
 	_hud.call("set_rider", String(rider.get("name", "")), rider.get("color", Color.RED))
 
@@ -386,7 +397,7 @@ func _crowd_textures() -> Array[Texture2D]:
 # ================================================================== sắp đặt đường đua
 
 ## Chướng ngại cách nhau 250–430 px, mỗi chỗ chừa ít nhất một làn trống; tối đa 2 xe ba gác.
-## Ly nước mía mỗi ~1100–1500 px, không đặt sát chướng ngại cùng làn.
+## Chai Sting mỗi ~1100–1500 px, không đặt sát chướng ngại cùng làn.
 func _generate() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = race_seed
@@ -540,13 +551,15 @@ func _brake_held() -> bool:
 func _enter_intro() -> void:
 	phase = Phase.INTRO
 	_phase_time = 0.0
-	Audio.music(&"battle", 0.8)
+	# Nhạc đua 8-bit; nhớ track trước (main tắt nhạc trước khi vào đua → last_music vẫn là "village").
+	_music_before = Audio.last_music()
+	Audio.music(&"race", 0.8)
 	Audio.ambience({&"birds": 0.45, &"leaves": 0.35, &"village": 0.25}, 1.0)
 	Audio.engine(true, 0.0)
 	var who: String = String(rider.get("name", "Đối thủ"))
 	_hud.call("show_intro", "ĐUA XE ĐƯỜNG QUÊ", "%s thách đua tới cổng ấp Bình Kê!\n\n" % who
 		+ "W/S (↑/↓): đổi làn    D (→): giữ ga    A (←): thắng\n"
-		+ "J hoặc E: bốc ga – nạp lại khi núp gió sau đít xe đối thủ,\nsượt sát chướng ngại, hoặc uống ly nước mía bên đường.\n\n"
+		+ "J hoặc E: tu một chai Sting đỏ – bốc ga! Có sẵn 1 chai, giữ tối đa 3.\nChai đầy lại khi núp gió sau đít xe đối thủ,\nsượt sát chướng ngại, hoặc lượm chai Sting bên đường.\n\n"
 		+ "Coi chừng ổ gà, vũng nước, lúa phơi, gà vịt, chó và xe ba gác!\n"
 		+ "Dấu ◄ ở mép phải báo chướng ngại sắp tới.\n\n[E] Sẵn sàng!        [Esc] Thôi, hổng đua")
 
@@ -693,7 +706,7 @@ func _use_nitro(r: Racer, tell: bool) -> bool:
 		return false
 	if r.nitro < NITRO_COST - 0.001 or r.boost > 0.1:
 		if tell and r == player and r.boost <= 0.1:
-			_hud.call("toast", "Chưa đủ bốc ga! Núp gió hay uống nước mía đi!", Color(1.0, 0.75, 0.5), 0.9)
+			_hud.call("toast", "Hết Sting rồi! Núp gió hay lượm chai Sting đi!", Color(1.0, 0.75, 0.5), 0.9)
 		return false
 	r.nitro -= NITRO_COST
 	r.boost = NITRO_TIME
@@ -702,8 +715,11 @@ func _use_nitro(r: Racer, tell: bool) -> bool:
 		_play(&"dash", -2.0)
 		Audio.sfx(&"bike_start", -8.0, 1.3)
 		if phase == Phase.RACE:
-			_hud.call("toast", "BỐC GA!!!", Color(1.0, 0.6, 0.2), 0.7)
+			_hud.call("toast", "TU STING!!! BỐC GA!", Color(1.0, 0.35, 0.3), 0.8)
 		_shake = 0.15
+		# ực một hơi: tia nước đỏ + bọt vàng bắn lên trên đầu người lái
+		_burst(Vector2(r.x + 6.0, r.y - 40.0), STING_RED, 10, 45.0, 0.5)
+		_burst(Vector2(r.x + 6.0, r.y - 40.0), Color(1.0, 0.85, 0.35), 5, 35.0, 0.4)
 	fx.emit(&"nitro", Vector2(r.x, r.y))
 	return true
 
@@ -830,7 +846,7 @@ func _autopilot(_dt: float) -> void:
 		_use_nitro(player, false)
 
 
-## Người lái giỏi: tạt qua lấy ly nước mía, hoặc vô núp gió sau xe đối thủ khi làn đó trống.
+## Người lái giỏi: tạt qua lượm chai Sting, hoặc vô núp gió sau xe đối thủ khi làn đó trống.
 func _auto_seek(look: float) -> void:
 	for p in _pickups:
 		var dx: float = p.x - player.x
@@ -892,7 +908,7 @@ func _contacts(r: Racer) -> void:
 			r.near += 1
 			r.nitro = minf(r.nitro + NEAR_GAIN, 1.0)
 			if r == player:
-				_hud.call("toast", "Sượt qua! +bốc ga", Color(0.7, 1.0, 0.6), 0.7)
+				_hud.call("toast", "Sượt qua! +Sting", Color(0.7, 1.0, 0.6), 0.7)
 				_play(&"whiff", -8.0, 1.4)
 				fx.emit(&"near_miss", Vector2(r.x, r.y))
 	if r != player:
@@ -904,9 +920,10 @@ func _contacts(r: Racer) -> void:
 		p.node.visible = false
 		r.pickups += 1
 		r.nitro = minf(r.nitro + PICKUP_GAIN, 1.0)
-		_hud.call("toast", "Ly nước mía mát lạnh! +bốc ga", Color(0.75, 1.0, 0.55), 0.9)
+		_hud.call("toast", "Lượm được chai Sting đỏ! +1 chai", Color(1.0, 0.55, 0.45), 0.9)
 		Audio.sfx(&"coin", -8.0, 1.3)
-		_burst(Vector2(p.x, LANES[p.lane] - 10.0), Color(0.85, 0.95, 0.5), 8, 30.0, 0.5)
+		_burst(Vector2(p.x, LANES[p.lane] - 10.0), STING_RED, 8, 30.0, 0.5)
+		_burst(Vector2(p.x, LANES[p.lane] - 14.0), Color(1.0, 0.85, 0.35), 4, 25.0, 0.4)
 		fx.emit(&"pickup", Vector2(p.x, LANES[p.lane]))
 
 
@@ -975,7 +992,7 @@ func _draft(dt: float) -> void:
 		player.nitro = minf(player.nitro + DRAFT_GAIN * dt, 1.0)
 		if not _draft_told:
 			_draft_told = true
-			_hud.call("toast", "Núp gió sau đít xe – bốc ga đầy dần!", Color(0.7, 0.9, 1.0), 1.4)
+			_hud.call("toast", "Núp gió sau đít xe – chai Sting đầy dần!", Color(0.7, 0.9, 1.0), 1.4)
 
 
 func _check_place() -> void:
@@ -1045,8 +1062,8 @@ func _enter_result() -> void:
 	lines.append("Bạn: %s     %s: %s" % [Hud.format_time(player.finish_time), who, Hud.format_time(rival.finish_time)])
 	lines.append(("Hơn %.2f giây" if won else "Thua %.2f giây") % gap + ("  –  SÁT NÚT!" if gap < 0.35 else ""))
 	lines.append("")
-	lines.append("Tốc độ cao nhất: %d km/h   ·   Bốc ga: %d lần" % [int(result["top_kmh"]), player.nitro_used])
-	lines.append("Va chướng ngại: %d   ·   Sượt qua: %d   ·   Nước mía: %d" % [player.hits, player.near, player.pickups])
+	lines.append("Tốc độ cao nhất: %d km/h   ·   Tu Sting: %d chai" % [int(result["top_kmh"]), player.nitro_used])
+	lines.append("Va chướng ngại: %d   ·   Sượt qua: %d   ·   Lượm Sting: %d" % [player.hits, player.near, player.pickups])
 	_hud.call("show_result", "VỀ NHẤT!" if won else "VỀ NHÌ…", Color(1.0, 0.85, 0.3) if won else Color(1.0, 0.55, 0.45),
 		"\n".join(lines), "[E] Tiếp tục")
 
@@ -1061,9 +1078,24 @@ func _end(r: Dictionary) -> void:
 	r["rider"] = rider.get("id", &"")
 	result = r
 	Audio.engine(false)
+	_restore_music()
 	if _rival_emitter != null:
 		_rival_emitter.stop()
 	finished.emit.call_deferred(r)
+
+
+## Trả lại nhạc trước cuộc đua (crossfade; AudioDirector chơi tiếp đúng chỗ bài cũ đã dừng).
+func _restore_music() -> void:
+	if Audio.current_music() != &"race":
+		return
+	var back: StringName = _music_before if _music_before != &"" and _music_before != &"race" else &"village"
+	Audio.music(back, 1.0)
+
+
+func _exit_tree() -> void:
+	# bị gỡ khỏi cây giữa chừng (không qua _end) → đừng để nhạc đua kêu mãi
+	if _running:
+		_restore_music()
 
 
 # ================================================================== âm thanh
@@ -1167,10 +1199,34 @@ func _update_view(delta: float) -> void:
 func _draw_ground() -> void:
 	var left: float = _cam_left - 60.0
 	var right: float = _cam_left + _view.x + 60.0
+	var sheet: Texture2D = Backdrop.art("hazards")
 	for hz in _hazards:
 		if hz.x < left or hz.x > right:
 			continue
 		var p := Vector2(roundf(hz.x), roundf(hz.y))
+		if sheet != null and hz.kind in [&"pothole", &"puddle", &"rice"]:
+			# ảnh pixel-art: ổ gà bể bê tông đọng nước bùn, vũng nước soi trời, bạt xanh phơi lúa có cào + nón lá
+			var vary: int = Backdrop.hash_i(int(hz.x) + int(hz.y), 13)
+			var key: StringName = hz.kind
+			if hz.kind == &"pothole":
+				key = &"pothole_a" if vary % 2 == 0 else &"pothole_b"
+			var src: Rect2 = Backdrop.HAZARD_RECTS[key]
+			var anchor := Vector2(-floorf(src.size.x * 0.5), -7.0)
+			if hz.kind == &"puddle":
+				anchor.y = -8.0
+			elif hz.kind == &"rice":
+				anchor.y = -15.0
+			var flip: bool = hz.kind != &"rice" and (vary >> 3) % 2 == 1
+			if flip:
+				_ground.draw_set_transform(p + anchor + Vector2(src.size.x, 0.0), 0.0, Vector2(-1, 1))
+				_ground.draw_texture_rect_region(sheet, Rect2(Vector2.ZERO, src.size), src)
+				_ground.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			else:
+				_ground.draw_texture_rect_region(sheet, Rect2(p + anchor, src.size), src)
+			if hz.kind == &"puddle":
+				var shine: float = roundf(sin(_clock * 3.0 + hz.x) * 3.0)
+				_ground.draw_rect(Rect2(p + Vector2(-8 + shine, -4), Vector2(4, 1)), Color(1.0, 1.0, 1.0, 0.7))
+			continue
 		match hz.kind:
 			&"pothole":
 				_ellipse(p + Vector2(0, -1), 12.0, 4.0, Color(0.45, 0.43, 0.4))
@@ -1274,19 +1330,28 @@ func _draw_cart(node: Node2D, hz: Hazard) -> void:
 	node.draw_rect(Rect2(26, -18, 4, 1), Color(0.2, 0.2, 0.2))
 
 
-## Ly nước mía (có ống hút) lơ lửng nhấp nhô, có vầng sáng.
+## Chai Sting đỏ lơ lửng nhấp nhô, có vầng sáng đỏ và đốm lấp lánh (ảnh game/art/race/sting_bottle.png, khung 3).
 func _draw_pickup(p: Pickup) -> void:
 	if p.taken:
 		return
 	var node: Node2D = p.node
 	var bob: float = roundf(sin(_clock * 4.0 + p.x) * 1.5)
-	var base := Vector2(0, -12 + bob)
-	node.draw_circle(base + Vector2(0, -2), 8.0, Color(1.0, 1.0, 0.7, 0.18 + 0.1 * sin(_clock * 6.0)))
-	node.draw_rect(Rect2(base + Vector2(-4, -6), Vector2(8, 10)), Color(0.9, 0.95, 0.95, 0.85))
-	node.draw_rect(Rect2(base + Vector2(-3, -3), Vector2(6, 6)), Color(0.75, 0.85, 0.35))
-	node.draw_rect(Rect2(base + Vector2(-3, -3), Vector2(6, 1)), Color(0.95, 0.95, 0.75))
-	node.draw_rect(Rect2(base + Vector2(1, -11), Vector2(1, 7)), Color(0.9, 0.2, 0.2))
-	node.draw_rect(Rect2(base + Vector2(2, -11), Vector2(2, 1)), Color(0.9, 0.2, 0.2))
+	var top := Vector2(-5, -24 + bob) # góc trên trái chai 10×20, đáy cách mặt đường ~4 px
+	var pulse: float = 0.5 + 0.5 * sin(_clock * 6.0 + p.x)
+	node.draw_circle(top + Vector2(5, 11), 10.0, Color(1.0, 0.3, 0.25, 0.12 + 0.1 * pulse))
+	node.draw_circle(top + Vector2(5, 11), 6.0, Color(1.0, 0.55, 0.4, 0.1 + 0.08 * pulse))
+	if _sting_tex != null:
+		node.draw_texture_rect_region(_sting_tex, Rect2(top, Vector2(STING_W, STING_H)),
+			Rect2(STING_W * 3, 0, STING_W, STING_H))
+	else:
+		node.draw_rect(Rect2(top + Vector2(3, 0), Vector2(4, 4)), Color(1.0, 0.84, 0.3))
+		node.draw_rect(Rect2(top + Vector2(1, 5), Vector2(8, 14)), STING_RED)
+		node.draw_rect(Rect2(top + Vector2(1, 9), Vector2(8, 4)), Color(0.95, 0.7, 0.2))
+	# đốm lấp lánh chạy quanh chai
+	if int(_clock * 3.0 + p.x * 0.01) % 3 == 0:
+		var sp: Vector2 = top + Vector2(10, 3)
+		node.draw_rect(Rect2(sp + Vector2(0, -1), Vector2(1, 3)), Color(1, 1, 0.9, 0.9))
+		node.draw_rect(Rect2(sp + Vector2(-1, 0), Vector2(3, 1)), Color(1, 1, 0.9, 0.9))
 	_ellipse_on(node, Vector2(0, 0), 5.0, 1.0, Color(0, 0, 0, 0.22))
 
 
@@ -1350,23 +1415,29 @@ func _draw_fx() -> void:
 		c.a *= clampf(float(p["life"]) / float(p["max"]), 0.0, 1.0)
 		var s: float = float(p["s"])
 		_fx.draw_rect(Rect2((p["p"] as Vector2).round(), Vector2(s, s)), c)
-	# Lửa ống bô khi bốc ga.
+	# Lửa ống bô khi bốc ga (người chơi: lửa đỏ Sting).
 	for r in _racers:
 		if r.boost <= 0.0:
 			continue
 		var tip := Vector2(roundf(r.x) - 32.0, roundf(r.y) - 9.0)
 		var flick: float = float(int(_clock * 30.0) % 3)
-		_fx.draw_rect(Rect2(tip + Vector2(-6 - flick, -1), Vector2(7 + flick, 3)), Color(1.0, 0.55, 0.15, 0.9))
+		var outer := Color(1.0, 0.22, 0.18, 0.9) if r == player else Color(1.0, 0.55, 0.15, 0.9)
+		_fx.draw_rect(Rect2(tip + Vector2(-6 - flick, -1), Vector2(7 + flick, 3)), outer)
 		_fx.draw_rect(Rect2(tip + Vector2(-3, 0), Vector2(4, 1)), Color(1.0, 0.95, 0.6))
-	# Vệt gió: bốc ga thì vệt tốc độ khắp màn hình, núp gió thì vài vệt quanh xe mình.
+	# Vệt gió: tu Sting thì vệt tốc độ đỏ-trắng khắp màn hình + vệt đỏ bám đuôi xe, núp gió thì vài vệt quanh xe mình.
 	var top: float = VIEW_CENTER_Y - _view.y * 0.5
 	if player.boost > 0.0:
-		for k in range(12):
+		for k in range(14):
 			var h: int = Backdrop.hash_i(k, 97)
 			var y: float = top + 8.0 + float(h % int(maxf(_view.y - 16.0, 1.0)))
 			var span: float = _view.x + 80.0
 			var x: float = _cam_left + _view.x - fmod(_clock * 700.0 + float(h % 997), span)
-			_fx.draw_rect(Rect2(roundf(x), y, 16.0 + float((h >> 8) % 24), 1.0), Color(1, 1, 1, 0.45))
+			var streak := Color(1.0, 0.3, 0.26, 0.6) if k % 3 != 0 else Color(1, 1, 1, 0.45)
+			_fx.draw_rect(Rect2(roundf(x), y, 16.0 + float((h >> 8) % 24), 1.0), streak)
+		for k in range(3):
+			var ty: float = roundf(player.y) - 8.0 - float(k * 7)
+			var tl: float = 28.0 + float(int(_clock * 20.0 + k) % 3) * 6.0
+			_fx.draw_rect(Rect2(roundf(player.x) - 30.0 - tl, ty, tl, 1.0), Color(1.0, 0.2, 0.2, 0.55 - 0.12 * k))
 	elif player.v > 225.0:
 		# chạy gần tốc độ tối đa: vài vệt gió mảnh quanh xe mình
 		for k in range(6):

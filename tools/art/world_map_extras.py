@@ -25,8 +25,13 @@ from scipy import ndimage
 
 import world_map_pixel as px
 
-SPAWN = (131, 206)
-BIKE_START = (186, 214)
+## Bản đồ v6 (5120×2880): 720 px đất mới thêm ở phía bắc; xóm cũ (Màn A–F) dời xuống +720; nhà nhân vật chính
+## dời ra ngã ba kho lúa. STAGE 0 = chỉ dựng tranh (để chọn chỗ), 1 = đủ nội dung thêm.
+STAGE = int(os.environ.get("WM_STAGE", "1"))
+DY = 720
+## Nhà chính ở ngã ba kho lúa (A_nha_chinh_* dời về x≈1427, y≈1460; cửa = NEW_GUIDE_TUONG_TAC_NHA_NV_CHINH).
+SPAWN = (1524, 1600)
+BIKE_START = (1566, 1610)
 OUT_REL = os.path.join("game", "art", "world_map")
 
 # ------------------------------------------------------------------ vị trí (đã chọn trên ảnh bản đồ)
@@ -34,37 +39,57 @@ OUT_REL = os.path.join("game", "art", "world_map")
 ## Xe khô gà của chủ dự án (layer trong 03_Object/NEW_MARKET) – node bản đồ có tên này (world.gd: LAO_NODE).
 LAO_LAYER = "N_lao_ga_kho_xe_kho_ga_la_chanh"
 ## Chỗ đứng mua khô gà: phía trước-trái xe (ngay trước xe là mái sạp N_cho_sap__17 che mất người).
-LAO_STAND = (2968, 1044)
+LAO_STAND = (2968, 1764)
 ## Hai sân của chủ dự án: layer biển tên trên cổng → khoảng cổng; chặn ngưỡng cổng (không vào sới), chỗ đứng ở cổng.
 ## "interior": khối chặn đặc bên trong tường rào (x, y, w, h) – vách hai bên khán đài chỉ dày 1–2 px, có khe lọt.
 ARENAS = {
-    "arena_lien_tinh": {"sign": "N_san_lien_tinh_cong_bang_ten", "block_h": 24, "stand": (4508, 1080),
-                        "interior": (4316, 850, 356, 216)},
-    "arena_olympic": {"sign": "N_san_olympia_cong_bang_ten", "block_h": 30, "stand": (4938, 1413),
-                      "interior": (4771, 1150, 337, 220)},
+    "arena_lien_tinh": {"sign": "N_san_lien_tinh_cong_bang_ten", "block_h": 24, "stand": (4508, 1800),
+                        "interior": (4316, 1570, 356, 216)},
+    # v6: sân vận động Olympia mới (cổng chính N_olympia_cong_chinh ở giữa mép nam, khách đứng chờ trước cổng)
+    "arena_olympic": {"sign": "N_olympia_cong_chinh", "block_h": 0, "stand": (4130, 2552),
+                      "interior": (3760, 2170, 740, 300)},
 }
 ## Sạp riêng (góc trên-trái ảnh 56×50 → đáy +50): chỗ trống đông bắc cũ giờ là xe khô gà của chủ dự án → chia ra
 ## các khoảng trống còn lại của sân chợ phía đông (vị trí ưu tiên; build dò chỗ trống gần nhất, không đè vật của tranh).
 SPECIAL_STALLS = {
-    "market_chicken": (3098, 921),
-    "market_eggs": (3098, 996),
-    "market_food": (2784, 940),
-    "market_gear": (2800, 1120),
+    # v6: chợ vẽ kín sạp → sạp riêng xếp dọc dải trống mép đông sân chợ
+    # (gà giống, trứng, đồ nghề giờ là xe meme – MEME_CARTS bên dưới; chỉ còn sạp gạo cám vẽ bằng code)
+    "market_food": (3104, 1750),
 }
+## Xe meme của chủ dự án (D:/GameArt/xe_*.aseprite → tools/art/build_market_carts.py → tools/art/market_carts/):
+## id điểm tương tác → danh sách chỗ ưu tiên (x giữa xe, y đáy bánh xe). Dựng thử bản đủ đồ trang trí hai bên
+## (<id>_full.png) ở mọi chỗ ưu tiên trước, chật quá mới dùng bản chỉ có xe + người bán (<id>_core.png).
+## Xe meme (tools/art/build_market_carts.py): bản đủ Deco hai bên nếu vừa, không thì bản chỉ xe; được che dây điện, NPC lẻ bị che thì ẩn.
+MEME_CART_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "market_carts")
+MEME_CARTS = {  # (tâm khung x, đáy bánh xe y) ưu tiên – dò bằng tools: chỗ trống thật trong chợ rất ít
+    "market_produce": [(2470, 1470), (2520, 1476), (2484, 1740)],   # bến chợ, sát kênh: bán rau, bán cá
+    "market_seeds": [(2485, 1612), (2485, 1745), (2861, 1775)],     # lối dọc bên trái, gần xe thu mua
+    # Mèo Gồng: chỗ cũ (2740, 1520) đè lên mặt đường đầu chợ (mèo đứng giữa đường) → vào trong sân chợ, cạnh dãy dù
+    # phía tây xe Lão Gà Khô (chỗ trống thật duy nhất trong sân, dò bằng _meme_fits + không đè mặt đường)
+    "market_gear": [(2868, 1772), (2832, 1730)],
+    "market_chicken": [(3035, 1555), (3010, 1530)],                 # cạnh quán hủ tiếu
+    "market_eggs": [(3112, 1715), (3104, 1610), (3120, 1680)],      # cạnh xe Lão Gà Khô
+}
+MEME_CART_FRAMES = 8
+MEME_FOOT_H = 16       # hàng đáy xe/bánh xe tính là chân (chặn đi + phải trống khi đặt)
+MEME_SEARCH = 48       # dò chỗ trống quanh chỗ ưu tiên (± px)
+MEME_AREA = (1990, 640 + 720, 3260, 1260 + 720)  # vùng chợ tính chỗ trống cho xe meme
 ## Sạp chép thêm: (x, y) góc trên-trái của sạp (48×44, như N_cho_sap) + layer nguồn.
 ## (Các chỗ (2904, 1052), (2784, 948), (2816, 1146) nhường cho sạp riêng; (2904, 1052) giờ là lối trước xe khô gà.)
-EXTRA_STALLS = [
-    (2178, 949, "N_cho_sap__03"), (2178, 1037, "N_cho_sap__06"), (2178, 1123, "N_cho_sap__10"),
-]
+EXTRA_STALLS = []  # v6: chợ đã đủ sạp
+## Chỗ thử thêm khi dải mép đông hết chỗ (lối giữa hai sân chợ, mép bắc, mép nam).
+STALL_FALLBACK = [(3030, 1890), (2460, 1880), (2470, 1530), (2930, 1530), (2050, 1890), (3104, 1520)]
 ## Bảng chỉ đường: (id, x, y gốc cột) – đặt trên cỏ sát mép đường ở các ngã ba chính.
 SIGNPOSTS = [
-    ("sign_village", 1296, 186),     # đầu đường làng phía bắc, nơi bản đồ cũ nối sang khu mới
-    ("sign_south_road", 1300, 552),  # đường dừa bờ nam nối sang khu mới
-    ("sign_market_nw", 1986, 794),   # góc tây bắc chợ Bình Kê
-    ("sign_market_se", 3186, 1246),  # góc đông nam chợ
-    ("sign_bridge", 3648, 540),      # đầu cầu bê tông qua sông chính (bờ nam)
-    ("sign_east", 4272, 1064),       # ngã tư phía đông (bãi cỏ góc tây nam Sân gà Liên tỉnh) – hướng hai sân gà
-    ("sign_thpt", 3975, 345),        # đường trường THPT
+    ("sign_village", 1300, 906),     # đầu đường làng phía bắc, nơi xóm cũ nối sang khu mới
+    ("sign_south_road", 1300, 1272), # đường dừa bờ nam nối sang khu mới
+    ("sign_market_nw", 1986, 1514),  # góc tây bắc chợ Bình Kê
+    ("sign_market_se", 3186, 1966),  # góc đông nam chợ
+    ("sign_bridge", 3648, 1260),     # đầu cầu bê tông qua sông chính (bờ nam)
+    ("sign_east", 4272, 1784),       # ngã tư phía đông – hướng hai sân gà
+    ("sign_thpt", 3975, 1065),       # đường trường THPT
+    ("sign_kho_lua", 1352, 1640),    # ngã ba kho lúa (nhà mình)
+    ("sign_north", 1300, 560),       # đường bắc: ao tôm, ruộng muối, chùa Khmer
 ]
 
 
@@ -218,14 +243,12 @@ def build(ctx):
     rng = random.Random(20261117)
     _roads(ctx, ex)
     _owner_cart(ctx, ex)
-    _owner_arenas(ctx, ex)
-    _market(ctx, ex, rng)
-    _quay(ctx, ex, rng)
-    _signposts(ctx, ex)
+    if STAGE >= 1:
+        _owner_arenas(ctx, ex)
+        _market(ctx, ex, rng)
+        _signposts(ctx, ex)
     _shoppers(ctx, ex, rng)
     _thpt_and_npcs(ctx, ex)
-    # Sửa tranh: khạp nước (thành phần của N_cay_vat_X2_Y1) nằm lơ lửng giữa sông cạnh nhà sàn x≈1590 → bỏ.
-    ex.clear_zones.append((1578, 539, 1603, 565))
     # vùng dọn: bỏ va chạm cũ (nhà/cây/NPC đã ẩn) nhưng giữ nước
     water = ctx.raw & _water_mask(ctx)
     for z in ex.clear_zones:
@@ -260,15 +283,16 @@ def _roads(ctx, ex):
         if name in ctx.by_name:
             ex.road_mask |= ctx.L.mask(ctx.by_name[name])
     # khúc đường làng bản đồ cũ (nằm trong co_nen nên không có layer riêng): y≈200–243, x 0–640
-    ex.road_mask[200:244, 0:640] = True
+    ex.road_mask[200 + DY:244 + DY, 0:640] = True
 
 
 # ================================================================== xe khô gà + hai sân gà của chủ dự án
 
-def occupancy(ctx, area):
+def occupancy(ctx, area, skip=None):
     """Mặt nạ "có vật" (frame 0) trong vùng area = (x0, y0, x1, y1): mọi layer 03_Object/04_Above không bị ẩn
-    (trừ giao thông) + va chạm của tranh. Dùng để đặt đồ thêm vào chỗ thật sự trống."""
-    key = tuple(area)
+    (trừ giao thông) + va chạm của tranh. Dùng để đặt đồ thêm vào chỗ thật sự trống.
+    skip(name) → True: bỏ qua layer đó (vd. dây điện, NPC đứng lẻ sẽ bị ẩn nếu bị che)."""
+    key = (tuple(area), skip)
     cache = getattr(ctx, "_occ_cache", {})
     if key in cache:
         return cache[key]
@@ -277,6 +301,8 @@ def occupancy(ctx, area):
     hidden = getattr(ctx, "hidden", set())
     for row in ctx.rows:
         if row["top"] not in ("03_Object", "04_Above") or row["name"] in hidden:
+            continue
+        if skip is not None and skip(row["name"]):
             continue
         fr = row["frames"][0]
         if fr is None:
@@ -371,7 +397,7 @@ def _owner_arenas(ctx, ex):
                                                  "stand": list(stand)}
 
 
-def _stall_spot(ctx, ex, pref, occ, radius=40):
+def _stall_spot(ctx, ex, pref, occ, radius=72):
     """Góc trên-trái sạp riêng (56×50 + chỗ đứng mua 16 px phía trước) gần pref nhất, không đè vật/va chạm."""
     px0, py0 = pref
     for r in range(0, radius + 1, 2):
@@ -512,6 +538,132 @@ def _stall_goods(a, kind, rng):
         px.hline(a, 22, 33, 26, px.STEEL[3])
 
 
+def _meme_strip(cid, variant):
+    """Dải 8 frame → (ảnh từng frame đã cắt theo khung hợp, (lệch x, lệch y) của khung hợp trong khung 256×128,
+    mặt nạ alpha hợp)."""
+    path = os.path.join(MEME_CART_DIR, "%s_%s.png" % (cid, variant))
+    strip = np.asarray(Image.open(path).convert("RGBA"))
+    fw = strip.shape[1] // MEME_CART_FRAMES
+    frames = [strip[:, k * fw:(k + 1) * fw] for k in range(MEME_CART_FRAMES)]
+    union = np.zeros(frames[0].shape[:2], bool)
+    for f in frames:
+        union |= f[..., 3] > 0
+    ys, xs = np.nonzero(union)
+    y0, y1, x0, x1 = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+    return [f[y0:y1, x0:x1].copy() for f in frames], (x0, y0), union[y0:y1, x0:x1]
+
+
+def _meme_fits(ctx, ex, occ, mask, x, y):
+    """Xe (mặt nạ mask, góc trên-trái x, y) đặt được không: hàng chân (MEME_FOOT_H đáy, nở 2 px) không đè vật/va chạm;
+    phần trên không đè vật của tranh (được phép che nền đường/mặt nước phía sau)."""
+    h, w = mask.shape
+    if x < 2 or y < 2 or x + w + 2 > ctx.W or y + h + 14 > ctx.H:
+        return False
+    foot = np.zeros_like(mask)
+    foot[-MEME_FOOT_H:] = mask[-MEME_FOOT_H:]
+    foot = ndimage.binary_dilation(foot, iterations=2)
+    region_occ = occ[y:y + h, x:x + w]
+    region_blk = ex.block_mask[y:y + h, x:x + w]
+    if (foot & (region_occ | region_blk)).any():
+        return False
+    objs = region_occ & ~ctx.raw[y:y + h, x:x + w]
+    upper = mask.copy()
+    upper[-MEME_FOOT_H:] = False
+    if (upper & (objs | region_blk)).any():
+        return False
+    # lối đứng mua phía trước xe (giữa bánh xe, 12 px dưới đáy) phải trống
+    cx = x + w // 2
+    if ctx.raw[y + h + 2:y + h + 14, cx - 8:cx + 8].any() or ex.block_mask[y + h + 2:y + h + 14, cx - 8:cx + 8].any():
+        return False
+    return True
+
+
+def _meme_skip(name):
+    """Layer xe meme được phép che: dây điện (04_Above, vẽ đè lên xe) và NPC đứng lẻ của tranh (sẽ bị ẩn)."""
+    return "day_dien" in name or name.startswith("N_npc_")
+
+
+def _meme_hide_npcs(ctx, ex, mask, x, y):
+    """Ẩn NPC lẻ của tranh mà xe (đặt ở x, y) che lên – người bán meme thế chỗ."""
+    h, w = mask.shape
+    grown = ndimage.binary_dilation(mask, iterations=3)
+    out = []
+    for row in ctx.rows:
+        name = row["name"]
+        if not name.startswith("N_npc_") or name in ex.hide or name in getattr(ctx, "hidden", set()):
+            continue
+        fr = row["frames"][0]
+        if fr is None or fr[1] >= x + w or fr[2] >= y + h:
+            continue
+        img = ctx.L.image(row, fr[0], fr[3])
+        if fr[1] + img.width <= x or fr[2] + img.height <= y:
+            continue
+        a = np.asarray(img)[..., 3] > 0
+        xa, ya, xb, yb = max(fr[1], x), max(fr[2], y), min(fr[1] + img.width, x + w), min(fr[2] + img.height, y + h)
+        if (a[ya - fr[2]:yb - fr[2], xa - fr[1]:xb - fr[1]] & grown[ya - y:yb - y, xa - x:xb - x]).any():
+            ex.hide.add(name)
+            out.append(name)
+    ctx.hidden = set(getattr(ctx, "hidden", set())) | ex.hide
+    return out
+
+
+def _meme_carts(ctx, ex, occ):
+    """Năm xe meme (đồ nghề, thu mua nông sản, hạt giống, gà giống, trứng) – node động 8 frame lặp trong 96 frame
+    bản đồ (80 ms/frame, như xe khô gà). Chặn gốc xe, điểm tương tác trước xe, ghi info["meme_carts"]."""
+    ex.info["meme_carts"] = {}
+    occ = occupancy(ctx, MEME_AREA, _meme_skip).copy()
+    for k, (cid, prefs) in enumerate(MEME_CARTS.items()):
+        placed = None
+        for variant in ("full", "core"):
+            frames, (ox, oy), mask = _meme_strip(cid, variant)
+            h, w = mask.shape
+            # toạ độ ưu tiên là tâm khung 256 (x=128) và đáy bánh xe (y≈126 trong khung)
+            for (px0, py0) in prefs:
+                bx = px0 - 128 + ox
+                by = py0 - 126 + oy
+                best = None
+                for r in range(0, MEME_SEARCH + 1, 2):
+                    for dy in range(-r, r + 1, 2):
+                        for dx in range(-r, r + 1, 2):
+                            if max(abs(dx), abs(dy)) != r:
+                                continue
+                            if _meme_fits(ctx, ex, occ, mask, bx + dx, by + dy):
+                                best = (bx + dx, by + dy)
+                                break
+                        if best:
+                            break
+                    if best:
+                        break
+                if best:
+                    placed = (variant, frames, mask, best, (ox, oy))
+                    break
+            if placed:
+                break
+        if placed is None:
+            raise SystemExit("không còn chỗ trống cho xe meme %s" % cid)
+        variant, frames, mask, (x, y), (ox, oy) = placed
+        h, w = mask.shape
+        seq = [(i + 3 * k) % MEME_CART_FRAMES for i in range(96)]
+        name = "X_xe_meme_" + cid
+        add_node(ctx, ex, name, frames, seq, (x, y))
+        hidden_npcs = _meme_hide_npcs(ctx, ex, mask, x, y)
+        occ[y:y + h, x:x + w] |= ndimage.binary_dilation(mask, iterations=2)  # xe sau không đè thân xe trước
+        # va chạm: dải đáy liền dưới thân xe (cột có xe trong 8 hàng đáy) + gốc đồ trang trí hai bên
+        foot = mask[-MEME_FOOT_H:]
+        cols = np.nonzero(foot[-8:].any(axis=0))[0]
+        block_alpha(ex, np.dstack([np.zeros_like(foot, np.uint8)] * 3 + [foot.astype(np.uint8) * 255]), x, y + h - MEME_FOOT_H)
+        block_rect(ex, x + int(cols.min()), y + h - 10, int(cols.max() - cols.min()) + 1, 10)
+        ex.clear_zones.append((x, y + h - MEME_FOOT_H - 2, x + w, y + h + 2))
+        cx = x + 128 - ox  # tâm khung 256 trên bản đồ
+        stand = _stand_spot(ctx, ex, (cx, y + h + 10))
+        head = [cx, y + 20 - oy + 4]
+        ex.info["stalls"][cid] = {"pos": list(stand), "rect": [x, y, w, h]}
+        ex.info["places"][cid] = {"pos": list(stand)}
+        ex.info["check_points"][cid] = list(stand)
+        ex.info["meme_carts"][cid] = {"node": name, "variant": variant, "box": [x, y, x + w, y + h], "door": list(stand),
+                                      "head": head, "hidden_npcs": hidden_npcs}
+
+
 def _market(ctx, ex, rng):
     covers = _covers(ctx)
     # sạp chép thêm
@@ -523,13 +675,22 @@ def _market(ctx, ex, rng):
         block_rect(ex, sx, sy + 18, 48, 26)
         ex.clear_zones.append((sx - 2, sy - 6, sx + 50, sy + 46))
     # NPC đứng chỗ sạp thêm → ẩn
-    for name in ("N_npc_di_cho_02", "N_npc_di_cho_12"):
+    for name in (("N_npc_di_cho_02", "N_npc_di_cho_12") if EXTRA_STALLS else ()):
         ex.hide.add(name)
     ctx.hidden = set(getattr(ctx, "hidden", set())) | ex.hide
     # sạp riêng có tương tác: dò chỗ trống gần vị trí ưu tiên (không đè vật/người của tranh)
-    occ = occupancy(ctx, (1990, 640, 3200, 1260))
+    occ = occupancy(ctx, (1990, 640 + DY, 3200, 1260 + DY))
+    _meme_carts(ctx, ex, occ)
     for kind, pref in SPECIAL_STALLS.items():
-        sx, sy = _stall_spot(ctx, ex, pref, occ)
+        sx = sy = None
+        for p in [pref] + STALL_FALLBACK:
+            try:
+                sx, sy = _stall_spot(ctx, ex, p, occ)
+                break
+            except SystemExit:
+                continue
+        if sx is None:
+            raise SystemExit("không còn chỗ trống cho sạp %s" % kind)
         frames, seq = _special_stall(ctx, kind, rng)
         add_node(ctx, ex, "X_" + kind, frames, shifted(seq, len(kind) * 7), (sx, sy))
         block_rect(ex, sx + 2, sy + 22, 52, 28)
@@ -544,6 +705,8 @@ def _market(ctx, ex, rng):
         (2590, 892), (2716, 896), (2468, 960), (2105, 930),
         (2450, 1214), (2690, 1214), (3110, 1196),
     ]
+    if DY:
+        buyers = []  # v6: tranh đã có người đi chợ
     for k, (bx, by) in enumerate(buyers):
         name = NPC_POOL[(k * 7) % len(NPC_POOL)]
         imgs, seq = npc_images(ctx, name)
@@ -558,6 +721,8 @@ def _market(ctx, ex, rng):
     # thúng, sọt, bao hàng sát hông sạp
     goods = [(2075, 984), (2153, 1072), (2231, 984), (2309, 1160), (2385, 1072), (2605, 1088), (2693, 1182),
              (2869, 1088), (2957, 1182), (3045, 1088), (2470, 1110), (3140, 1110), (2060, 1225), (3150, 1000)]
+    if DY:
+        goods = []
     for k, (gx, gy) in enumerate(goods):
         img = _goods_pile(k)
         if _overlaps_blocked(ex, ctx, gx, gy - 6, img.shape[1], 6):
@@ -651,11 +816,15 @@ SIGN_TARGETS = {
     "sign_bridge": ["thpt", "market", "arena_lien_tinh"],
     "sign_east": ["arena_lien_tinh", "arena_olympic", "thpt"],
     "sign_thpt": ["thpt", "market", "home"],
+    "sign_kho_lua": ["home", "market", "school"],
+    "sign_north": ["ao_tom", "ruong_muoi", "chua_khmer"],
 }
 ## Toạ độ sơ bộ của các điểm đến (chỉ để quyết định mũi tên trái/phải trên tấm bảng vẽ).
 APPROX_TARGETS = {
-    "home": (131, 196), "market": (2600, 1000), "arena_lien_tinh": (4508, 1080), "arena_olympic": (4938, 1413),
-    "school": (899, 740), "cat_shop": (2968, 1044), "thpt": (4540, 312),
+    "home": (1524, 1590), "market": (2600, 1720), "arena_lien_tinh": (4508, 1800), "arena_olympic": (4130, 2552),
+    "school": (899, 1460), "cat_shop": (2968, 1764), "thpt": (4540, 1032), "chua_khmer": (4540, 360),
+    "ruong_muoi": (3660, 360), "ao_tom": (1780, 380), "chua": (3240, 2500), "mieu_truong_con": (1300, 2350),
+    "ruong_rau": (130, 880),
 }
 
 
@@ -726,7 +895,7 @@ SHOPPER_SRC = ["N_npc_di_cho", "N_npc_di_cho_03", "N_npc_di_cho_05", "N_npc_di_c
                "N_npc_pho_bac_05", "N_npc_dan_cu_moi_05"]
 SHOP_CELL = (24, 46)
 ## Khối chợ: hai sân chợ + đường giữa + đường trước chợ + kè chợ nổi (lối chỉ đặt ở chỗ trống).
-MARKET_AREAS = [(2010, 668, 3176, 1238)]
+MARKET_AREAS = [(2010, 668 + DY, 3176, 1238 + DY)]
 
 
 def _walk_frames(arr):
@@ -844,7 +1013,7 @@ NEIGHBOURS = {
 
 def _thpt_and_npcs(ctx, ex):
     # cổng THPT: điểm đánh dấu NEW_GUIDE_TUONG_TAC_E_THPT của tác giả (06_Guide, ẩn) tại (4502, 304) 77×11
-    gx, gy, gw, gh = _guide_rect(ctx, "NEW_GUIDE_TUONG_TAC_E_THPT") or (4502, 304, 77, 11)
+    gx, gy, gw, gh = _guide_rect(ctx, "NEW_GUIDE_TUONG_TAC_E_THPT") or (4502, 304 + DY, 77, 11)
     ex.info["places"]["thpt"] = {"pos": [gx + gw // 2, gy + gh // 2 + 4]}
     ex.info["check_points"]["thpt_gate"] = [gx + gw // 2, gy + gh // 2 + 4]
     for pid, layer in NEIGHBOURS.items():

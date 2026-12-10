@@ -57,7 +57,7 @@ static func hatch_mutation_chance(extra_biotech: int, rare_egg: bool) -> float:
 	return minf(0.75, 0.10 + 0.10 * float(maxi(extra_biotech, 0)) + (0.10 if rare_egg else 0.0))
 
 
-## Tỷ lệ "Trứng lạ" nở ra giống hiếm (Gà Đông Tảo); còn lại chia đều nòi/tre.
+## Tỷ lệ "Trứng lạ" nở ra giống hiếm (rarity rare: Đông Tảo, gà ác); còn lại chia đều các giống thường/khá hiếm.
 ## PLACEHOLDER: 20% + 8%/Biotech thêm, tối đa 60%.
 static func rare_breed_chance(extra_biotech: int) -> float:
 	return minf(0.60, 0.20 + 0.08 * float(maxi(extra_biotech, 0)))

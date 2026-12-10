@@ -128,8 +128,8 @@ static func talk_count(npc: String) -> int:
 	return int(talks.get(npc, 0))
 
 
-static func has(unlock: String) -> bool:
-	return unlocks.has(unlock)
+static func has(unlock_id: String) -> bool:
+	return unlocks.has(unlock_id)
 
 
 static func unlock(key: String) -> bool:

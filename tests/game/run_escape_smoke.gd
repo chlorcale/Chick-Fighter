@@ -5,7 +5,7 @@ extends SceneTree
 ## - autopilot giỏi (1.0) thoát ở độ khó 0 / 0.5 / 1 trên nhiều seed; lơ mơ (0.0) bị tóm; trung bình (0.5) có
 ##   lúc thắng ở độ khó thấp;
 ## - dạng Dictionary kết quả; bỏ chạy (Esc) ở bảng hướng dẫn và giữa chừng (2 lần Esc);
-## - thao tác bơm tay: nhảy / trượt / chạy nước rút / thăng bằng / sải tay;
+## - thao tác bơm tay: nhảy / cúi / đổi làn; luật tim (vấp mất tim → công an áp sát, hồi tim, hết tim bị tóm);
 ## - một lượt chạy thật theo frame (await run()) tới khi thoát; camera cũ được trả lại, cây sạch sau queue_free();
 ## - cắt cảnh chạy hết (auto_advance) trong 20–45 s, bỏ qua bằng Esc, tự giải phóng.
 ## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/game/run_escape_smoke.gd
@@ -141,9 +141,9 @@ func _run_all() -> void:
 	var gd := _make(0.3, 77, 1.0, {"name": "Ô Mun", "breed": 2})
 	var rd: Dictionary = gd.simulate(200.0)
 	var keys_ok: bool = true
-	for key in ["escaped", "caught", "cancelled", "time", "stumbles", "stage_reached"]:
+	for key in ["escaped", "caught", "cancelled", "time", "stumbles", "stage_reached", "hearts"]:
 		keys_ok = keys_ok and rd.has(key)
-	_check(keys_ok, "result has escaped/caught/cancelled/time/stumbles/stage_reached")
+	_check(keys_ok, "result has escaped/caught/cancelled/time/stumbles/stage_reached/hearts")
 	_check(rd["escaped"] is bool and rd["caught"] is bool and rd["cancelled"] is bool and rd["time"] is float
 		and rd["stumbles"] is int and rd["stage_reached"] is int, "result value types (bool, bool, bool, float, int, int)")
 	_check(bool(rd["escaped"]) and int(rd["stage_reached"]) == 2 and not bool(rd["caught"]), "Đông Tảo variant escapes, reached stage 2")
@@ -178,6 +178,7 @@ func _run_all() -> void:
 	for i in range(int(2.2 * 60.0)):
 		gi.call("_tick", 1.0 / 60.0)
 	_check(int(gi.phase) == EscapeGame.Phase.RUN, "countdown hands over to the run")
+	(gi.get("_obstacles") as Array).clear()   # đường trống để thử thao tác + luật tim
 	gi.press(&"jump")
 	gi.call("_tick", 1.0 / 60.0)
 	_check(float(gi.get("_alt")) > 0.0, "press(jump) leaves the ground")
@@ -186,39 +187,47 @@ func _run_all() -> void:
 	_check(float(gi.get("_alt")) == 0.0, "lands again after ~0.6 s")
 	gi.press(&"slide")
 	gi.call("_tick", 1.0 / 60.0)
-	_check(float(gi.get("_slide")) > 0.0, "press(slide) starts a slide")
-	for i in range(60):
+	_check(float(gi.get("_slide")) > 0.0, "press(slide) starts a duck")
+	for i in range(50):
 		gi.call("_tick", 1.0 / 60.0)
-	gi.hold(&"sprint", true)
-	for i in range(60):
+	_check(float(gi.get("_slide")) == 0.0, "a tap ducks for a fixed beat (no holding needed)")
+	for i in range(120):
 		gi.call("_tick", 1.0 / 60.0)
-	_check(float(gi.get("_v")) > EscapeGame.RUN_V + 20.0 and float(gi.get("_stamina")) < 1.0, "hold(sprint) speeds up and drains stamina (v %.0f)" % float(gi.get("_v")))
-	gi.hold(&"sprint", false)
-	# Thăng bằng trên cầu: đặt người lên đầu cầu, gõ phải đẩy kim sang phải.
-	var bridge: Vector2 = gi.course["bridge"]
-	gi.set("_x", bridge.x + 2.0)
-	gi.set("_police_x", bridge.x - 200.0)
-	gi.call("_tick", 1.0 / 60.0)
-	_check(bool(gi.get("_on_bridge")), "on the monkey bridge")
-	var before: float = float(gi.get("_balance_v"))
-	gi.press(&"right")
-	gi.call("_tick", 1.0 / 60.0)
-	_check(float(gi.get("_balance_v")) > before + 0.3, "press(right) pushes the balance to the right")
+	_check(absf(float(gi.get("_v")) - EscapeGame.RUN_V) < 1.0, "runs at a steady speed by itself")
+	var gap_full: float = float(gi.get("_x")) - float(gi.get("_police_x"))
+	_check(gap_full > 60.0 and gap_full < 150.0, "police stay on screen behind the hero with 3 hearts (gap %.0f)" % gap_full)
+	gi.call("_lose_heart")
+	_check(int(gi.get("_hearts")) == 2 and float(gi.get("_invuln")) > 0.0, "a stumble costs 1 heart and gives brief invulnerability")
+	for i in range(90):
+		gi.call("_tick", 1.0 / 60.0)
+	var gap_hurt: float = float(gi.get("_x")) - float(gi.get("_police_x"))
+	_check(gap_hurt < gap_full - 20.0, "police close in after a stumble (gap %.0f → %.0f)" % [gap_full, gap_hurt])
+	for k in range(EscapeGame.REGEN_STREAK):
+		gi.call("_on_clear", Vector2.ZERO, false)
+	_check(int(gi.get("_hearts")) == 3, "%d clean obstacles in a row win a heart back" % EscapeGame.REGEN_STREAK)
+	for k in range(3):
+		gi.call("_lose_heart")
+	_check(int(gi.phase) == EscapeGame.Phase.CAUGHT, "no hearts left → caught")
 	gi.free()
 	var gs := _make(0.0, 3, 1.0)
 	gs.autopilot = false
 	gs.set("_running", true)
 	gs.call("_start_swim", false)
+	(gs.get("_obstacles") as Array).clear()
 	var y0: float = float(gs.get("_y"))
-	gs.hold(&"up", true)
+	gs.press(&"up")
 	for i in range(20):
 		gs.call("_tick", 1.0 / 60.0)
-	gs.hold(&"up", false)
-	_check(float(gs.get("_y")) < y0 - 10.0, "hold(up) swims up")
-	var stam: float = float(gs.get("_stamina"))
-	gs.press(&"stroke")
+	_check(int(gs.get("_lane")) == 0 and float(gs.get("_y")) < y0 - 10.0, "press(up) swims one lane up")
+	gs.press(&"up")
 	gs.call("_tick", 1.0 / 60.0)
-	_check(float(gs.get("_stroke")) > 0.0 and float(gs.get("_stamina")) < stam, "press(stroke) bursts and costs stamina")
+	_check(int(gs.get("_lane")) == 0, "top lane is the limit")
+	gs.press(&"down")
+	gs.press(&"down")
+	for i in range(30):
+		gs.call("_tick", 1.0 / 60.0)
+	_check(int(gs.get("_lane")) == 2 and absf(float(gs.get("_y")) - EscapeGame.LANES2[2]) < 1.0, "press(down) ×2 reaches the bottom lane")
+	_check(float(gs.get("_v")) > EscapeGame.SWIM_V - 1.0, "swims forward by itself")
 	gs.free()
 
 	# ---------------------------------------------------------------- lượt chạy thật theo frame
@@ -291,6 +300,7 @@ func _run_all() -> void:
 	await process_frame
 	(load("res://game/escape/escape_art.gd") as Script).call("clear_cache")
 	(load("res://game/escape/escape_sfx.gd") as Script).call("clear_cache")
+	(load("res://game/escape/escape_backdrop.gd") as Script).call("clear_cache")
 	# Cache tĩnh của script dùng chung (font hộp thoại, tiếng Sfx) – xoá để thoát sạch, không báo rò rỉ.
 	DialogBox._font_cache.clear()
 	Sfx._streams.clear()

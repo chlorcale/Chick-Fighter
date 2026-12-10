@@ -38,9 +38,14 @@ func _physics_process(_delta: float) -> bool:
 	var pre: Node = _find(func(n: Node) -> bool: return n is PreBattle)
 	var result: Node = _find(func(n: Node) -> bool: return n is ResultScreen)
 	var director: BattleDirector = _find(func(n: Node) -> bool: return n is BattleDirector) as BattleDirector
+	var starter: StarterSelect = _find(func(n: Node) -> bool: return n is StarterSelect) as StarterSelect
 
 	if title != null:
 		title._picked.emit("new")
+	elif starter != null and not starter._done:
+		_check(starter.breeds.size() >= 3 and starter.selected_breed() == BreedCatalog.GA_NOI,
+			"starter screen lists the breeds (%d), Gà nòi first" % starter.breeds.size())
+		starter._confirm()
 	elif dialog._mode == 3:
 		dialog._named.emit("")
 	elif cut != null:

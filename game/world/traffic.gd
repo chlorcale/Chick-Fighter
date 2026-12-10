@@ -88,21 +88,10 @@ const BOAT_EMITTERS: int = 3
 ## Thân xe máy chặn chân người chơi (tính từ điểm bánh chạm đất).
 const BIKE_BODY: Rect2 = Rect2(-30, -4, 60, 6)
 
-## Tim sông chính từ cầu bê tông (x 3618) về tây qua chợ nổi tới x≈1836 (A* trên water.png, cách bờ ≥ 16 px, đơn giản
-## hoá + làm mượt; tính lúc làm bằng Python từ water.png – xem báo cáo). Thứ tự = chạy về tây.
-const MARKET_CENTER: PackedVector2Array = [
-	Vector2(3618.0, 430.0), Vector2(3388.5, 435.5), Vector2(3373.5, 438.5), Vector2(3321.5, 442.5), Vector2(3306.8, 446.5),
-	Vector2(3280.5, 449.8), Vector2(3256.0, 457.5), Vector2(3242.2, 459.2), Vector2(3214.5, 470.5), Vector2(3201.0, 474.2),
-	Vector2(3185.0, 476.8), Vector2(3145.5, 478.0), Vector2(3126.5, 474.8), Vector2(3109.5, 468.2), Vector2(3094.5, 458.5),
-	Vector2(3081.5, 445.5), Vector2(3056.5, 435.8), Vector2(3019.5, 429.2), Vector2(2970.5, 426.0), Vector2(2832.5, 426.8),
-	Vector2(2804.5, 429.8), Vector2(2770.2, 430.5), Vector2(2736.2, 436.5), Vector2(2638.2, 439.5), Vector2(2618.0, 443.0),
-	Vector2(2588.5, 445.5), Vector2(2541.0, 446.0), Vector2(2519.5, 444.8), Vector2(2502.5, 442.2), Vector2(2490.0, 438.5),
-	Vector2(2466.8, 426.5), Vector2(2445.2, 420.8), Vector2(2430.0, 410.0), Vector2(2408.2, 390.5), Vector2(2397.5, 385.0),
-	Vector2(2368.8, 382.5), Vector2(2315.0, 382.0), Vector2(2289.2, 385.2), Vector2(2267.8, 391.8), Vector2(2250.5, 401.5),
-	Vector2(2237.5, 414.5), Vector2(2220.8, 424.2), Vector2(2200.2, 430.8), Vector2(2176.0, 434.0), Vector2(2109.2, 436.2),
-	Vector2(2079.8, 445.2), Vector2(2047.8, 446.8), Vector2(2040.0, 449.5), Vector2(2003.5, 454.5), Vector2(1929.0, 481.5),
-	Vector2(1893.2, 485.2), Vector2(1836.5, 486.0),
-]
+## Tim sông chính từ cuối river_main_west (cầu bê tông x≈3618) về tây qua chợ nổi tới x≈1836: tính lúc dựng bản đồ
+## (tools/art/world_map_boats.py, A* trên water.png cách bờ ≥ 16 px) → traffic.json "market_center". Bản cũ là hằng số
+## toạ độ bản đồ trước v6 (chưa cộng 720) nên vỏ lãi chạy trên đường/nhà phía bắc.
+var market_center: PackedVector2Array = PackedVector2Array()
 const MARKET_LANE: float = 12.0
 ## Vỏ lãi thêm cho đoạn sông chính mới (tranh không có) – giữ mật độ gần như đoạn sông đông.
 const EXTRA_SPAWNS: Array[Dictionary] = [
@@ -229,6 +218,9 @@ func build() -> void:
 	for b in data.get("bridges", []):
 		var r: Array = b["rect"]
 		_bridges.append([Rect2(r[0], r[1], r[2], r[3]), bool(b["player_boat_passes"])])
+	market_center = PackedVector2Array()
+	for p in data.get("market_center", []):
+		market_center.append(Vector2(p[0], p[1]))
 	for r in data["routes"]:
 		var pts := PackedVector2Array()
 		for p in r["points"]:
@@ -240,9 +232,9 @@ func build() -> void:
 			String(r["next"]) if r.get("next") != null else "")
 	_add_river_links()
 	for id in routes:
-		var route: Route = routes[id]
-		if route.next != "" and routes.has(route.next):
-			(routes[route.next] as Route).prev = id
+		var rt: Route = routes[id]
+		if rt.next != "" and routes.has(rt.next):
+			(routes[rt.next] as Route).prev = id
 	var spawns: Array = []
 	spawns.append_array(data["spawns"])
 	spawns.append_array(EXTRA_SPAWNS)
@@ -254,25 +246,25 @@ func build() -> void:
 
 
 func _add_route(id: String, kind: String, pts: PackedVector2Array, edge_start: bool, edge_end: bool, next: String) -> Route:
-	var route := Route.new()
-	route.id = id
-	route.kind = kind
-	route.pts = pts
-	route.next = next
-	route.edge_start = edge_start
-	route.edge_end = edge_end
-	route.cum = PackedFloat32Array([0.0])
+	var rt := Route.new()
+	rt.id = id
+	rt.kind = kind
+	rt.pts = pts
+	rt.next = next
+	rt.edge_start = edge_start
+	rt.edge_end = edge_end
+	rt.cum = PackedFloat32Array([0.0])
 	for i in range(1, pts.size()):
-		route.cum.append(route.cum[i - 1] + pts[i - 1].distance_to(pts[i]))
-	route.length = route.cum[route.cum.size() - 1]
+		rt.cum.append(rt.cum[i - 1] + pts[i - 1].distance_to(pts[i]))
+	rt.length = rt.cum[rt.cum.size() - 1]
 	# Giới hạn tốc độ mỗi 8 px: cầu và khúc cua.
-	var n: int = int(route.length / CAP_STEP) + 1
-	route.caps.resize(n)
+	var n: int = int(rt.length / CAP_STEP) + 1
+	rt.caps.resize(n)
 	for i in range(n):
 		var s: float = float(i) * CAP_STEP
-		var p: Vector2 = route.pos_at(s)
-		var a: Vector2 = route.pos_at(s - 24.0)
-		var b: Vector2 = route.pos_at(s + 24.0)
+		var p: Vector2 = rt.pos_at(s)
+		var a: Vector2 = rt.pos_at(s - 24.0)
+		var b: Vector2 = rt.pos_at(s + 24.0)
 		var cap: float = 1.0
 		if a.distance_to(p) > 4.0 and p.distance_to(b) > 4.0:
 			var turn: float = absf((p - a).angle_to(b - p))
@@ -280,18 +272,18 @@ func _add_route(id: String, kind: String, pts: PackedVector2Array, edge_start: b
 		for bridge in _bridges:
 			if (bridge[0] as Rect2).grow(6.0).has_point(p):
 				cap = minf(cap, BRIDGE_SLOW)
-		route.caps[i] = cap
-	routes[id] = route
-	return route
+		rt.caps[i] = cap
+	routes[id] = rt
+	return rt
 
 
 ## Nối các khúc sông bị đứt trong tranh (xem chú thích đầu file).
 func _add_river_links() -> void:
-	if not routes.has("river_main_west") or not routes.has("river_main_east"):
+	if not routes.has("river_main_west") or not routes.has("river_main_east") or market_center.size() < 2:
 		return
-	var west_pts: PackedVector2Array = _offset_line(MARKET_CENTER, MARKET_LANE)
+	var west_pts: PackedVector2Array = _offset_line(market_center, MARKET_LANE)
 	west_pts[0] = (routes["river_main_west"] as Route).pts[(routes["river_main_west"] as Route).pts.size() - 1]
-	var center_east := PackedVector2Array(MARKET_CENTER)
+	var center_east := PackedVector2Array(market_center)
 	center_east.reverse()
 	var east_pts: PackedVector2Array = _offset_line(center_east, MARKET_LANE)
 	east_pts.append((routes["river_main_east"] as Route).pts[0])
@@ -327,10 +319,10 @@ static func _uturn(a: PackedVector2Array, b: PackedVector2Array) -> PackedVector
 func _origin_of(route_id: String) -> String:
 	var id: String = route_id
 	for i in range(8):
-		var route: Route = routes[id]
-		if route.edge_start or route.prev == "":
+		var rt: Route = routes[id]
+		if rt.edge_start or rt.prev == "":
 			return id
-		id = route.prev
+		id = rt.prev
 	return route_id
 
 
@@ -590,10 +582,10 @@ func _leader(v: Veh) -> Array:
 
 
 func _advance(v: Veh, delta: float, obstacles: Array) -> void:
-	var route: Route = routes[v.route]
+	var rt: Route = routes[v.route]
 	var accel: float = BIKE_ACCEL if v.kind == "bike" else BOAT_ACCEL
 	var brake: float = BIKE_BRAKE if v.kind == "bike" else BOAT_BRAKE
-	var target: float = v.base * route.cap_at(v.s + v.front * 0.5)
+	var target: float = v.base * rt.cap_at(v.s + v.front * 0.5)
 	# Giữ khoảng cách với xe trước.
 	if v.lead != null:
 		var other: Veh = v.lead
@@ -796,9 +788,9 @@ func _resolve_overlaps(full: bool = true) -> void:
 func _gap_to(v: Veh, o: Veh) -> float:
 	if o.route == v.route:
 		return o.s - v.s if o.s >= v.s else INF
-	var route: Route = routes[v.route]
-	var acc: float = route.length - v.s
-	var id: String = route.next
+	var rt: Route = routes[v.route]
+	var acc: float = rt.length - v.s
+	var id: String = rt.next
 	for hop in range(2):
 		if id == "" or not routes.has(id):
 			return INF
@@ -826,11 +818,11 @@ func _route_point(route_id: String, s: float) -> Vector2:
 	var id: String = route_id
 	var rest: float = s
 	for i in range(4):
-		var route: Route = routes[id]
-		if rest <= route.length or route.next == "" or not routes.has(route.next):
-			return route.pos_at(rest)
-		rest -= route.length
-		id = route.next
+		var rt: Route = routes[id]
+		if rest <= rt.length or rt.next == "" or not routes.has(rt.next):
+			return rt.pos_at(rest)
+		rest -= rt.length
+		id = rt.next
 	return (routes[id] as Route).pos_at(rest)
 
 
@@ -932,18 +924,18 @@ func _update_overlays() -> void:
 			boats.append(v)
 	for entry in _overlays:
 		var rect: Rect2 = entry[0]
-		var show: bool = boat_rect.size != Vector2.ZERO and boat_rect.intersects(rect)
-		if not show:
+		var shown: bool = boat_rect.size != Vector2.ZERO and boat_rect.intersects(rect)
+		if not shown:
 			for v in boats:
 				if absf(v.pos.x - rect.get_center().x) < rect.size.x * 0.5 + 160.0 \
 						and v.pos.y > rect.position.y and v.pos.y < rect.end.y + 4.0:
-					show = true
+					shown = true
 					break
-		if (entry[1] as Node2D).visible != show:
+		if (entry[1] as Node2D).visible != shown:
 			for node_name in entry[2]:
-				world.map_view.call("set_node_z", node_name, 2 if show else 0)
-		(entry[1] as Node2D).visible = show
-		any_shown = any_shown or show
+				world.map_view.call("set_node_z", node_name, 2 if shown else 0)
+		(entry[1] as Node2D).visible = shown
+		any_shown = any_shown or shown
 	# Người đứng trên mặt cầu vẽ trên lớp mặt cầu.
 	var player: Node2D = world.player
 	var on_deck: bool = false
@@ -1035,7 +1027,10 @@ func race_bike_rects() -> Dictionary:
 		var live: bool = v.active and v.near
 		if not live and v.rider == "":
 			continue
-		out[v.racer_key] = (v.actor.call("frame_rect") as Rect2) if live else null
+		if live:
+			out[v.racer_key] = v.actor.call("frame_rect") as Rect2
+		else:
+			out[v.racer_key] = null
 	return out
 
 

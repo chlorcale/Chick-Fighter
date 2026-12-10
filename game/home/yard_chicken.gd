@@ -1,9 +1,11 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## MỘT CON GÀ THẢ SÂN (gà thật của người chơi, GameState.chickens[index]) trong NHÀ & SÂN GÀ. Gốc toạ độ = chân chạm đất
 ## (y-sort trong "Actors" cùng người chơi, người nhà, đồ đạc).
 ## Hình: sheet gà nhỏ vẽ ở đúng mật độ điểm ảnh của nhà (game/art/home/yard/<v>_sheet.png – tools/art/build_rooster_walk.py
-## thu nhỏ giữ nét từ rooster fight.aseprite / dongtao_fight_combo.aseprite; v = noi / tre / dongtao). Đổi màu lông y như
+## thu nhỏ giữ nét từ rooster fight.aseprite / dongtao_fight_combo.aseprite / sheet trận bộ giống mới; v = noi / tre /
+## dongtao / tre_vang / choi / trui / tre_trang / ac – xem BREED_VARIANTS). Đổi màu lông y như
 ## trong trận: vật liệu FighterView.material_for_side(side) (rooster.gdshader), chỉ thay mặt nạ bộ phận + lớp trang bị
 ## bằng bản nhỏ cùng bố cục (yard/<v>_mask.png, yard/gear/<v>_<món>.png).
 ## Hành vi ban ngày: đứng (idle), đi dạo (walk = run_right phát chậm), mổ đất (peck), cào đất (scratch = bước lùi + đất
@@ -30,7 +32,11 @@ const WALK_ANIM_SPEED: float = 0.55
 const LOOK_RADIUS: float = 20.0
 const LOOK_RELEASE: float = 30.0
 ## Bóng đổ (bán kính ngang theo giống).
-const SHADOW_RX: Dictionary = {"noi": 6.0, "tre": 5.0, "dongtao": 7.0}
+const SHADOW_RX: Dictionary = {"noi": 6.0, "tre": 5.0, "dongtao": 7.0, "tre_vang": 5.0, "choi": 6.0, "trui": 6.0,
+	"tre_trang": 5.0, "ac": 6.0}
+## Giống (BreedCatalog id) → sheet sân. Bộ giống 2026-12 dựng từ sheet trận (build_rooster_walk.py --kits-only);
+## gà nòi giữ sheet "noi" cũ, gà tre vàng dùng sheet đuôi dài mới ("tre" cũ chỉ còn làm dự phòng).
+const BREED_VARIANTS: Dictionary = {0: "noi", 1: "tre_vang", 2: "dongtao", 3: "choi", 4: "trui", 5: "tre_trang", 6: "ac"}
 const SHADOW_COLOR: Color = Color(0.22, 0.13, 0.08, 0.32)
 
 static var _meta_cache: Dictionary = {}
@@ -80,7 +86,11 @@ var _gear_items: Array[StringName] = []
 static func variant_for(p_side: Dictionary) -> String:
 	if Moves.kit_for_side(p_side) == Moves.KIT_DONGTAO:
 		return "dongtao"
-	return "tre" if int(p_side.get("breed", 0)) == 1 else "noi"
+	var b: int = int(p_side.get("breed", 0))
+	var v: String = String(BREED_VARIANTS.get(b, "noi"))
+	if not FileAccess.file_exists(YARD_DIR + v + ".json"):
+		return "tre" if b == 1 else "noi"     # sheet sân bộ mới chưa dựng: hình gà nòi/gà tre cũ
+	return v
 
 
 static func meta_for(v: String) -> Dictionary:

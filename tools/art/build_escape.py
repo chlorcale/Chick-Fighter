@@ -797,7 +797,9 @@ def main():
 	back = hero_back_frames()
 	back_keys = ["wash0", "wash1", "wash2", "point", "stand"]
 	save(strip([back[k] for k in back_keys]), "hero_back.png")
-	save(police_sheet(), "police.png")
+	# bản vẽ lại chi tiết (build_escape_police.py) thay cho police_sheet() cũ ở trên
+	import build_escape_police
+	save(build_escape_police.police_sheet(), "police.png")
 	# Gà nhỏ: ô chung kích thước cho cả hai biến thể.
 	rw = max(i["sit"].width for i in roosters.values()) + 2
 	rh = max(i["sit"].height for i in roosters.values()) + 2

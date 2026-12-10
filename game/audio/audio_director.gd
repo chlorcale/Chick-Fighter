@@ -1,9 +1,15 @@
 class_name AudioDirector
 extends Node
 
-## Đạo diễn âm thanh: nhạc nền (crossfade), jingle (ép nhỏ nhạc), ambience nhiều lớp,
+## Đạo diễn âm thanh: nhạc nền (crossfade + playlist xoay vòng), jingle (ép nhỏ nhạc), ambience nhiều lớp,
 ## SFX one-shot, tiếng xe Dream của người chơi và emitter 2D cho vật thể di chuyển.
 ## File WAV sinh bởi tools/audio/generate_audio.py, nằm trong res://game/audio/.
+## Nhạc nền: music(track) nhận tên track LOGIC (title, village, memory, battle, final, race); mỗi track là một
+## playlist (PLAYLISTS) các bài. Bài của chủ dự án (tools/audio/import_owner_music.py): Về miền Tây, Áo mới Cà Mau,
+## Sóc Sờ Bai Sóc Trăng, Bạc Liêu hoài cổ; nhạc đua xe 8-bit (tools/audio/chiptune_race.py). Playlist nhiều bài tự
+## crossfade sang bài kế khi bài đang chơi sắp hết; quay lại một track thì chơi tiếp đúng chỗ đã dừng (không phát lại
+## từ đầu mỗi lần đổi cảnh). Thiếu hết file của playlist → dùng music_<track>.wav cũ.
+## Đè nhạc: bỏ <bài>_custom.ogg/.wav/.mp3 cạnh bài gốc (vd. music_race_custom.ogg) → được ưu tiên.
 ## Một instance duy nhất (main.gd thêm vào cây); mọi hàm static là no-op an toàn khi chưa có instance.
 ## Bus "Music", "Ambience", "Sfx" được tạo lúc chạy bằng AudioServer (không sửa project.godot).
 
@@ -12,7 +18,21 @@ const BUS_MUSIC := &"Music"
 const BUS_AMB := &"Ambience"
 const BUS_SFX := &"Sfx"
 const LAYERS: Array[StringName] = [&"birds", &"leaves", &"river", &"crickets", &"crowd", &"village"]
-const TRACKS: Array[StringName] = [&"village", &"title", &"memory", &"battle", &"final"]
+const TRACKS: Array[StringName] = [&"village", &"title", &"memory", &"battle", &"final", &"race"]
+## Track logic → các bài (tên file không đuôi trong DIR). "village" từ buổi Tối dùng "village_night".
+const PLAYLISTS: Dictionary = {
+	&"title": ["music_ve_mien_tay"],
+	&"village": ["music_ao_moi_ca_mau", "music_soc_so_bai_soc_trang", "music_ve_mien_tay"],
+	&"village_night": ["music_bac_lieu_hoai_co", "music_ve_mien_tay"],
+	&"memory": ["music_bac_lieu_hoai_co"],
+	&"battle": ["music_battle"],
+	&"final": ["music_final"],
+	&"race": ["music_race"],
+}
+const MUSIC_EXTS: Array[String] = ["ogg", "wav", "mp3"]
+const CUSTOM_SUFFIX := "_custom"
+const SONG_XFADE := 3.0 # giây crossfade giữa hai bài trong playlist
+const RESUME_TAIL := 8.0 # còn ít hơn chừng này giây thì không chơi tiếp mà sang bài kế
 const SFX_POOL := 12
 const DUCK_LEVEL := 0.3
 const LAYER_RATE := 2.0 # tốc độ mặc định (đơn vị gain/giây) cho ambience_layer gọi mỗi frame
@@ -27,6 +47,7 @@ static var instance: AudioDirector
 static var _cache: Dictionary = {} # tên file → AudioStream (hoặc null nếu thiếu)
 static var _variants: Dictionary = {} # tên sfx ngắn → Array[AudioStream]
 static var _mult: Array[float] = [1.0, 1.0, 1.0] # hệ số người chơi (music, ambience, sfx)
+static var _music_paths: Dictionary = {} # tên bài → đường dẫn res:// thật (đã xét _custom), "" nếu thiếu
 
 
 ## Một kênh có gain được làm mượt trong _process.
@@ -36,6 +57,9 @@ class Chan:
 	var target: float = 0.0
 	var rate: float = 1.0
 	var tag: StringName = &""
+	var song: String = "" # bài nhạc đang nạp (kênh nhạc)
+	var finished: bool = false # bài đã chơi hết (sang bài kế) → không lưu chỗ để chơi tiếp
+	var last_pos: float = 0.0
 
 	func _init(p: AudioStreamPlayer) -> void:
 		player = p
@@ -43,6 +67,9 @@ class Chan:
 
 var _music: Array[Chan] = []
 var _music_track: StringName = &""
+var _last_track: StringName = &"" # track khác rỗng gần nhất (để trả lại sau màn đua…)
+var _resume: Dictionary = {} # tên bài → vị trí (giây) lúc bị tắt giữa chừng
+var _last_song: Dictionary = {} # khoá playlist → bài chơi gần nhất
 var _jingle: AudioStreamPlayer
 var _duck: float = 1.0
 var _duck_time: float = 0.0
@@ -87,6 +114,7 @@ func _exit_tree() -> void:
 		# nhả cache để không giữ tài nguyên khi thoát game (emitter đang sống vẫn giữ stream của nó)
 		_cache.clear()
 		_variants.clear()
+		_music_paths.clear()
 
 
 # ===================================================================== API tĩnh
@@ -94,6 +122,16 @@ func _exit_tree() -> void:
 static func music(track: StringName, fade: float = 1.2) -> void:
 	if is_instance_valid(instance):
 		instance._play_music(track, fade)
+
+
+## Track logic đang chơi (&"" = im).
+static func current_music() -> StringName:
+	return instance._music_track if is_instance_valid(instance) else &""
+
+
+## Track logic khác rỗng gần nhất (vd. "village" dù vừa tắt nhạc trước màn đua); &"" nếu chưa có.
+static func last_music() -> StringName:
+	return instance._last_track if is_instance_valid(instance) else &""
 
 
 static func jingle(jingle_name: StringName) -> void:
@@ -176,8 +214,41 @@ static func _load(file: String, loop: bool) -> AudioStream:
 	return stream
 
 
-## Bật loop forward (0 → hết file) nếu import chưa bật (file có chunk smpl nên thường đã bật sẵn).
+## Đường dẫn thật của một bài: <bài>_custom.(ogg|wav|mp3) nếu có, rồi <bài>.(wav|ogg|mp3); "" nếu thiếu.
+static func _music_path(song: String) -> String:
+	if _music_paths.has(song):
+		return _music_paths[song]
+	var found := ""
+	for path in [song + CUSTOM_SUFFIX + ".ogg", song + CUSTOM_SUFFIX + ".wav", song + CUSTOM_SUFFIX + ".mp3",
+			song + ".wav", song + ".ogg", song + ".mp3"]:
+		if ResourceLoader.exists(DIR + path):
+			found = DIR + path
+			break
+	_music_paths[song] = found
+	return found
+
+
+static func _music_stream(song: String) -> AudioStream:
+	var path := _music_path(song)
+	if path == "":
+		return null
+	if _cache.has(path):
+		return _cache[path]
+	var stream := load(path) as AudioStream
+	if stream != null:
+		_ensure_loop(stream)
+	_cache[path] = stream
+	return stream
+
+
+## Bật loop (WAV: forward 0 → hết file nếu import chưa bật – file có chunk smpl nên thường đã bật sẵn).
 static func _ensure_loop(stream: AudioStream) -> void:
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+		return
+	if stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+		return
 	var wav := stream as AudioStreamWAV
 	if wav == null or wav.loop_mode == AudioStreamWAV.LOOP_FORWARD:
 		return
@@ -235,14 +306,63 @@ func _play_music(track: StringName, fade: float) -> void:
 		return
 	var rate := 1.0 / maxf(fade, 0.01)
 	_music_track = track
-	var stream: AudioStream = null
-	if track != &"":
-		stream = _load("music_" + String(track), true)
-	# kênh đang chơi đúng bài này (vừa bị fade out) → kéo lên lại, không phát lại từ đầu
+	if track == &"":
+		for c in _music:
+			c.target = 0.0
+			c.rate = rate
+		return
+	_last_track = track
+	_switch_song(_pick_song(track), rate, true)
+
+
+## Khoá playlist của track (village về tối → village_night).
+func _playlist_key(track: StringName) -> StringName:
+	if track == &"village" and _is_night():
+		return &"village_night"
+	return track
+
+
+static func _is_night() -> bool:
+	return GameState.period() >= GameState.Period.TOI
+
+
+## Các bài có file của track; không có bài nào → music_<track> (bộ nhạc cũ).
+func _playlist(track: StringName) -> Array[String]:
+	var out: Array[String] = []
+	for song in PLAYLISTS.get(_playlist_key(track), []):
+		if _music_path(String(song)) != "":
+			out.append(String(song))
+	if out.is_empty() and track != &"":
+		out.append("music_" + String(track))
+	return out
+
+
+## Bài để bắt đầu track: bài lần trước nếu còn dở (chơi tiếp), không thì bài kế trong vòng.
+func _pick_song(track: StringName) -> String:
+	var list := _playlist(track)
+	var last: String = String(_last_song.get(_playlist_key(track), ""))
+	if last == "" or not list.has(last):
+		return list[0]
 	for c in _music:
-		if track != &"" and c.tag == track and c.player.playing:
+		if c.song == last and c.player.playing:
+			return last # còn đang vang (vừa fade out) → kéo lên lại
+	if _resume.has(last):
+		var stream := _music_stream(last)
+		if stream != null and float(_resume[last]) < stream.get_length() - RESUME_TAIL:
+			return last
+	return list[(list.find(last) + 1) % list.size()]
+
+
+## Crossfade sang bài song (gắn tag = track hiện tại). resume: chơi tiếp chỗ đã dừng nếu có.
+func _switch_song(song: String, rate: float, resume: bool) -> void:
+	_last_song[_playlist_key(_music_track)] = song
+	# kênh đang chơi đúng bài này (vừa bị fade out, hoặc track khác dùng chung bài) → kéo lên lại, không phát từ đầu
+	for c in _music:
+		if c.song == song and c.player.playing:
 			c.target = 1.0
 			c.rate = rate
+			c.tag = _music_track
+			c.finished = false
 			for other in _music:
 				if other != c:
 					other.target = 0.0
@@ -251,18 +371,68 @@ func _play_music(track: StringName, fade: float) -> void:
 	for c in _music:
 		c.target = 0.0
 		c.rate = rate
+	var stream := _music_stream(song)
 	if stream == null:
 		return
 	# chọn kênh nhỏ hơn để thay bài mới
 	var free: Chan = _music[0] if _music[0].gain <= _music[1].gain else _music[1]
+	_remember(free)
 	free.player.stop()
 	free.player.stream = stream
-	free.tag = track
+	free.tag = _music_track
+	free.song = song
+	free.finished = false
 	free.gain = 0.0
 	free.target = 1.0
 	free.rate = rate
 	free.player.volume_db = -80.0
-	free.player.play()
+	var from := 0.0
+	if resume and _resume.has(song):
+		from = float(_resume[song])
+		if from >= stream.get_length() - RESUME_TAIL:
+			from = 0.0
+	_resume.erase(song)
+	free.last_pos = from
+	free.player.play(from)
+
+
+## Lưu chỗ đang chơi của kênh (trước khi dừng) để lần sau chơi tiếp.
+func _remember(c: Chan) -> void:
+	if c.song == "" or not c.player.playing:
+		return
+	if c.finished:
+		_resume.erase(c.song)
+	else:
+		_resume[c.song] = c.player.get_playback_position()
+
+
+## Bài đang chơi sắp hết (hoặc vừa quay vòng) → crossfade sang bài kế trong playlist;
+## đổi playlist (ngày ↔ đêm) cũng chờ hết bài đang chơi mới đổi.
+func _update_playlist() -> void:
+	if _music_track == &"":
+		return
+	var active: Chan = null
+	for c in _music:
+		if c.tag == _music_track and c.target > 0.0 and c.player.playing:
+			active = c
+	if active == null or active.player.stream == null:
+		return
+	var length := active.player.stream.get_length()
+	var pos := active.player.get_playback_position()
+	var wrapped := pos + 1.0 < active.last_pos
+	active.last_pos = pos
+	if length <= SONG_XFADE * 2.0 or (pos < length - SONG_XFADE and not wrapped):
+		return
+	var list := _playlist(_music_track)
+	if list.size() <= 1 and list.has(active.song):
+		return # một bài: tự loop
+	var idx := list.find(active.song)
+	var next: String = list[(idx + 1) % list.size()] if idx >= 0 else list[0]
+	if next == active.song:
+		return
+	active.finished = true
+	_resume.erase(next)
+	_switch_song(next, 1.0 / SONG_XFADE, false)
 
 
 func _play_jingle(jingle_name: StringName) -> void:
@@ -321,6 +491,7 @@ func _process(delta: float) -> void:
 	_duck_time = maxf(_duck_time - delta, 0.0)
 	var duck_target := DUCK_LEVEL if _duck_time > 0.0 else 1.0
 	_duck = move_toward(_duck, duck_target, delta * (5.0 if duck_target < _duck else 0.8))
+	_update_playlist()
 	for c in _music:
 		_step(c, delta, _duck)
 	for layer in LAYERS:
@@ -334,8 +505,10 @@ func _step(c: Chan, delta: float, mul: float) -> void:
 	c.gain = move_toward(c.gain, c.target, c.rate * delta)
 	c.player.volume_db = linear_to_db(maxf(c.gain * mul, 0.0001))
 	if c.target <= 0.0 and c.gain <= 0.0:
+		_remember(c)
 		c.player.stop()
 		c.tag = &""
+		c.song = ""
 
 
 func _process_engine(delta: float) -> void:

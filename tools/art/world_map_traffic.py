@@ -45,25 +45,27 @@ OLD_BOATS = {
                               "foam": ["song_vo_lai_1_bot_nuoc"], "splash": "song_vo_lai_1_mui_dap_nuoc"},
     "song_vo_lai_2": {"shadow": "song_vo_lai_2_bong", "wake": "song_vo_lai_2_vet_song", "foam": ["song_vo_lai_2_bot_nuoc"]},
 }
-NEW_BIKE_RE = re.compile(r"^N_xe_may_(T1|T2|T3|xom_chai)(?:_(tay|dong))?_(\d+)$")
+NEW_BIKE_RE = re.compile(r"^N_(?:bac_)?xe_may_(T0|T1|T2|T3|xom_chai)(?:_(tay|dong))?_(\d+)$")
 NEW_BOAT_RE = re.compile(r"^N_vo_lai_song_(chinh|nam)_(tay|dong)_(\d+)$")
-ROUTE_BASE = {"T1": "road_T1", "T2": "road_T2", "T3": "road_T3", "xom_chai": "road_xom_chai",
+ROUTE_BASE = {"T0": "road_T0", "T1": "road_T1", "T2": "road_T2", "T3": "road_T3", "xom_chai": "road_xom_chai",
               "chinh": "river_main", "nam": "river_south"}
 ## Cầu bắc qua đường thuỷ: cao (thuyền chui qua được) / thấp (chặn thuyền người chơi).
-HIGH_BRIDGES = ["N_cau_be_tong_song_chinh", "N_cau_pho_chinh_kenh_xang", "N_cau_T3_kenh_xang", "N_cau_T3_rach_vuon",
+HIGH_BRIDGES = ["N_cau_be_tong_song_chinh", "N_cau_day_vang_binh_ke_mat_cau", "N_cau_be_tong_song_nam_H2",
+                "N_cau_go_song_chinh_dong", "N_cau_go_song_nam_H10b", "N_cau_pho_chinh_kenh_xang", "N_cau_T3_kenh_xang", "N_cau_T3_rach_vuon",
                 "N_cau_pho_chinh_rach_nho", "N_cau_T3_rach_nho", "N_cau_S8_rach_nho", "D_cau_xi_mang_mat"]
-LOW_BRIDGES = ["N_cau_go_qua_song", "N_cau_khi_song_nam", "N_cau_khi_rach_nho", "N_cau_ao_sen", "N_cau_ao_x1",
+LOW_BRIDGES = ["N_cau_go_qua_song", "N_cau_khi_rach_nho", "N_cau_ao_sen", "N_cau_ao_x1",
                "N_cau_ban_nha_may", "N_cau_van_muong__01", "N_cau_van_muong__02", "N_cau_van_muong__03",
                "N_cau_van_muong__04"]
 ## Bến/cầu tàu chìa ra nước (chặn thuyền, chỗ lên xuống thuyền).
 PIERS = ["N_ben_do_bac", "N_ben_do_nam", "N_cho_cau_go_cap_ghe_1", "N_cho_cau_go_cap_ghe_2", "N_ben_kenh_xang_S8",
-         "N_ben_hem_H10b", "N_ben_hem_H2", "N_ben_do_song_nam_bac", "N_ben_do_song_nam_nam", "N_ben_tau_du_lich",
+         "N_cau_tau_tiem_ca", "N_cau_van_nha_be__01", "N_cau_van_nha_be__02", "N_cau_van_nha_be__03", "N_ben_do_song_nam_bac", "N_ben_do_song_nam_nam", "N_ben_tau_du_lich",
          "N_ben_tau_du_lich_loi", "A_cau_van_ben_ghe", "A_cau_van_noi_dai", "C_cau_tau_ben_do", "D_cau_tau_ghe_du_lich",
          "C_ca_tra_cau_van"]
 ## Cầu/bến của bản đồ cũ không có layer riêng (đã có trong OPEN_RECTS cũ): cầu khỉ tre, cầu ván bến đò, cầu cá tra.
-OLD_LOW_RECTS = [(626, 770, 90, 36), (448, 262, 24, 129), (448, 469, 24, 52), (18, 728, 110, 13)]
+## (bản đồ v6: xóm cũ dời xuống 720 px)
+OLD_LOW_RECTS = [(x, y + 720, w, h) for (x, y, w, h) in [(626, 770, 90, 36), (448, 262, 24, 129), (448, 469, 24, 52), (18, 728, 110, 13)]]
 ## Mặt đường cho xe (roads.png): đường bê tông/đất + đường làng cũ + cầu bê tông.
-ROAD_LAYERS = ["N_duong_be_tong", "N_duong_dat", "duong_lang_noi_dai_B", "duong_dua_be_tong", "duong_doc_F",
+ROAD_LAYERS = ["N_bac_duong_be_tong", "N_bac_duong_dat", "N_duong_be_tong", "N_duong_dat", "duong_lang_noi_dai_B", "duong_dua_be_tong", "duong_doc_F",
                "duong_dat_ra_ruong", "D_cau_xi_mang_mat", "N_cau_pho_chinh_kenh_xang", "N_cau_T3_kenh_xang",
                "N_cau_T3_rach_vuon", "N_cau_pho_chinh_rach_nho", "N_cau_T3_rach_nho", "N_cau_S8_rach_nho",
                "N_cau_be_tong_song_chinh"]
@@ -75,13 +77,15 @@ DOCKS = [
     ("dock_floating_market_east", "N_cho_cau_go_cap_ghe_2", "Cầu gỗ cập ghe phía đông kè chợ nổi"),
     ("dock_tour_pier", "N_ben_tau_du_lich", "Bến tàu du lịch (bờ bắc sông chính, đối diện chợ nổi)"),
     ("dock_main_ferry_south", "N_ben_do_nam", "Bến đò bờ nam sông chính (x≈1727)"),
-    ("dock_south_river", "N_ben_hem_H10b", "Bến hẻm H10b (bờ bắc sông phía nam)"),
+    ("dock_fish_shop", "N_cau_tau_tiem_ca", "Cầu tàu tiệm cá (bờ nam sông chính, phía đông – dưới đồi đá)"),
     ("dock_south_ferry", "N_ben_do_song_nam_bac", "Bến đò sông phía nam, bờ bắc"),
-    ("dock_east_south_river", "N_ben_hem_H2", "Bến hẻm H2 (bờ bắc sông phía nam, phía đông – gần Sân gà Olympia)"),
 ]
 BOAT_CLEAR = 6       # thuyền người chơi cách bờ/vật ít nhất (px) khi chọn điểm nước của bến
 RDP_TOL = 2.0
 NPC_EXCLUDE = re.compile(r"^(N_ga__|N_vit__|N_ga_dau_|NV_cho_|NV_meo_)")
+## Người bỏ hẳn khỏi bản đồ (không vẽ, không thành người đi bộ): cầu thủ/trọng tài/khán giả sân bóng – đứng giữa
+## sân trống trông lạc lõng và khi thành người đi bộ thì đi lung tung trên sân (chủ dự án yêu cầu bỏ).
+REMOVED_NPC_RE = re.compile(r"^N_npc_(cau_thu_|trong_tai_bong_da|khan_gia_san_bong)")
 
 
 def log(*a):
@@ -158,7 +162,39 @@ def hull_anchor(arr, kind, direction, hull_len):
         # thuyền bốc đầu nghiêng: lấy đáy thân ở giữa thân (không lấy đuôi chìm sâu nhất)
         mid = (c0 + c1) // 2
         rows = np.nonzero(a[:, max(mid - 3, 0):mid + 4].any(axis=1))[0]
-        return (c0 + c1) / 2.0, float(rows.max())
+        if len(rows) == 0:  # khung thuyền bị cắt hẹp (v7) → lấy đáy cả thân đang thấy
+            rows = np.nonzero(a[:, c0:c1 + 1].any(axis=1))[0]
+        if len(rows) == 0:
+            rows = np.nonzero(a.any(axis=1))[0]
+        y = float(rows.max())
+        # vỏ lãi v7 bốc đầu rất cao: đáy giữa thân cao hơn đuôi (chỗ thân chạm nước) ~20 px → thuyền vẽ lún xuống phía
+        # bờ nam. Mặt nước không được cao quá đáy đuôi 8 px: đuôi = 30% thân phía sau, cột thân đặc ≥ 6 điểm.
+        n = c1 - c0 + 1
+        s0, s1 = (c0, c0 + int(n * 0.3)) if direction == "east" else (c1 - int(n * 0.3), c1 + 1)
+        # chỉ điểm thân đặc: bỏ bóng nước xanh thẫm và bọt trắng dưới đuôi (khung v7 có bọt kéo dài 5–6 px dưới đuôi)
+        rgb = arr[..., :3].astype(np.int16)
+        dark = (rgb[..., 2] > rgb[..., 0] + 40) & (rgb[..., 0] < 70)
+        foam = rgb.sum(axis=2) >= 690
+        solid = a & ~dark & ~foam
+        # vùng đuôi tính trên cột thân đặc (≥ 6 điểm), cắt đối xứng qua tâm thân – khung v7 bị tẩy/cắt hẹp có thân đặc
+        # ngắn hơn hull_len nhiều, đuôi thật nằm trong đoạn đó (tests/game/run_traffic_smoke.gd _stern_offset đo y hệt)
+        cols6 = np.nonzero(solid.sum(axis=0) >= 6)[0]
+        if len(cols6):
+            lo, hi = int(cols6.min()), int(cols6.max())
+            ax2 = int(c0 + c1)   # = int(2 × tâm thân)
+            if direction == "east":
+                lo = max(lo, ax2 - hi)
+            else:
+                hi = min(hi, ax2 - lo)
+            span = hi - lo + 1
+            if span > 0:
+                s0, s1 = (lo, lo + int(span * 0.3)) if direction == "east" else (hi - int(span * 0.3), hi + 1)
+        thick = solid[:, s0:s1].sum(axis=0) >= 6
+        if thick.any():
+            sub = solid[:, s0:s1][:, thick]
+            stern = float(max(np.nonzero(sub[:, k])[0].max() for k in range(sub.shape[1])))
+            y = min(max(y, stern - 8.0), stern)   # và không thấp hơn đáy đuôi (khung chúi mũi, đuôi vểnh)
+        return (c0 + c1) / 2.0, y
     else:
         cols = np.nonzero(a.sum(axis=0) >= 4)[0]
         if len(cols) == 0:
@@ -310,6 +346,10 @@ class Track:
         self.dx_sign = 1 if sum(s[0] for s in good) > 0 else -1
         self.direction = "east" if self.dx_sign > 0 else "west"
         self.speed = round(median(math.hypot(*s) for s in good) * 1000.0 / frame_ms, 1)
+        if kind == "boat":
+            self.replaced = self._replace_damaged(hull_len)
+        else:
+            self.replaced = 0
         # mốc chạm đất: ảnh cùng cỡ (bánh xe quay) → một mốc chung (không rung); khác cỡ (thuyền bốc đầu, tia nước
         # cao thấp) → mốc riêng từng ảnh
         anchors = {u: hull_anchor(arrs[u], kind, self.direction, hull_len) for u in self.full}
@@ -359,6 +399,55 @@ class Track:
         self.order = order
         self.frame_ms = int(round(median(runs) if runs else 1)) * frame_ms
 
+    def _bow(self, arr):
+        """Điểm mũi thuyền (cột đặc xa nhất theo hướng chạy, hàng giữa của cột đó) – không bao giờ bị tẩy trong tranh."""
+        a = arr[..., 3] > 0
+        cols = np.nonzero(a.any(axis=0))[0]
+        c = int(cols.max()) if self.direction == "east" else int(cols.min())
+        rows = np.nonzero(a[:, c])[0]
+        return c, float(rows.mean())
+
+    def _hull_area(self, arr, hull_len):
+        a = arr[..., 3] > 0
+        cols = np.nonzero(a.any(axis=0))[0]
+        if self.direction == "east":
+            c1 = int(cols.max()); c0 = max(c1 - hull_len + 1, 0)
+        else:
+            c0 = int(cols.min()); c1 = min(c0 + hull_len - 1, a.shape[1] - 1)
+        return int(a[:, c0:c1 + 1].sum())
+
+    def _replace_damaged(self, hull_len):
+        """Tranh v7: khi vỏ lãi luồn dưới cầu/cây, hoạ sĩ tẩy luôn phần thân bị che trong cel → ảnh "đầy đủ" mà thân
+        thủng/cụt. Game vẽ ảnh đó ở chỗ khác (không có cầu che) → thuyền bị khuyết. Ảnh có diện tích thân < 88% trung vị
+        được thay bằng ảnh lành gần nhất trong chuỗi khung (khớp theo mũi thuyền)."""
+        if len(self.full) < 3:
+            return 0
+        areas = {u: self._hull_area(self.arrs[u], hull_len) for u in self.full}
+        med = median(areas.values())
+        bad = {u for u in self.full if areas[u] < 0.88 * med}
+        if not bad or len(bad) == len(self.full):
+            return 0
+        seq = [p[0] if p is not None else None for p in self.pose]
+        n = len(seq)
+        fixed = 0
+        for i, p in enumerate(self.pose):
+            if p is None or p[0] not in bad:
+                continue
+            sub = None
+            for k in range(1, n):
+                for j in (i - k, i + k):
+                    q = seq[j % n]
+                    if q is not None and q not in bad:
+                        sub = q
+                        break
+                if sub is not None:
+                    break
+            bx, by = self._bow(self.arrs[p[0]])
+            sx, sy = self._bow(self.arrs[sub])
+            self.pose[i] = (sub, p[1] + bx - sx, p[2] + int(round(by - sy)))
+            fixed += 1
+        self.full = [u for u in self.full if u not in bad]
+        return fixed
     def full_arrays(self):
         return [self.arrs[u] for u in self.order]
 
@@ -411,6 +500,8 @@ def build(rows, by_name, L, out_dir, frame_ms, foot, reach, blocked, raw, import
         t = Track(L, s["row"], s["kind"], frame_ms, hull_len)
         tracks[t.name] = t
         s["track"] = t
+        if t.replaced:
+            log("  %s: %d khung thân thuyền bị tẩy (luồn dưới cầu) → thay bằng ảnh lành" % (t.name, t.replaced))
     att_tracks = {}
 
     def att(name):
@@ -669,7 +760,7 @@ def build(rows, by_name, L, out_dir, frame_ms, foot, reach, blocked, raw, import
     for name in ROAD_LAYERS:
         if name in by_name:
             roads |= L.mask(by_name[name])
-    roads[200:244, 0:640] = True  # khúc đường làng bản đồ cũ (nằm trong co_nen, không có layer riêng)
+    roads[200 + 720:244 + 720, 0:640] = True  # khúc đường làng bản đồ cũ (nằm trong co_nen, không có layer riêng; v6 +720)
     for fname, m in (("water.png", nav_water), ("roads.png", roads)):
         path = os.path.join(out_dir, fname)
         Image.fromarray(m.astype(np.uint8), "L").save(path, optimize=True)
@@ -787,6 +878,9 @@ STORY_NPCS = {"N_npc_ba_Lan_ban_com", "N_npc_chu_quan_vong", "N_npc_danh_co_tuon
               "N_npc_chu_vuon_kieng", "NV_co_ban_ve_so", "NV_rapper_mc_dau_truong", "NV_ba_lo_canh_cong_dau_truong",
               "NV_xam_tay_nhay_o_quan", "NV_ao_ngua_o_san_dinh", "NV_ong_cau_ca", "N_npc_mc_olympia"}
 KEEP_ROLES = {"vendor", "spectator", "arena_staff", "customer", "guard", "teacher"}
+# Người tạo dáng/đứng chỗ hẹp của tranh v7: khách chụp hình trên lối ván đầm sen (ván rộng 12 px, lưới người đi bộ 8 px
+# không có ô nào) → đứng yên như tranh.
+POSERS = {"N_bac_npc_khach_chup_hinh"}
 WALK_ROLES = {"shopper", "passerby", "resident", "student"}
 
 
@@ -804,7 +898,7 @@ def build_people(rows, L, out_dir, hidden, frame_ms):
     for row in rows:
         name = row["name"]
         is_npc = (row["gp"].endswith("NEW_NPC") and "_npc_" in name) or (name.startswith("NV_") and not name.endswith("_bong"))
-        if not is_npc or NPC_EXCLUDE.match(name) or row["top"] != "03_Object":
+        if not is_npc or NPC_EXCLUDE.match(name) or REMOVED_NPC_RE.match(name) or row["top"] != "03_Object":
             continue
         frames = [fr for fr in row["frames"] if fr is not None]
         if not frames:
@@ -821,7 +915,7 @@ def build_people(rows, L, out_dir, hidden, frame_ms):
         xs = [p[0] for p in positions]
         walks = len(positions) > 3 and (max(xs) - min(xs)) > 8
         role = _role(name)
-        keep_static = name in STORY_NPCS or role in KEEP_ROLES or name in hidden
+        keep_static = name in STORY_NPCS or name in POSERS or role in KEEP_ROLES or name in hidden
         people.append({
             "id": name, "pos": [fr0[1] + w // 2, fr0[2] + h - 1], "topleft": [fr0[1], fr0[2]], "size": [w, h],
             "regions": regions, "frame_count": len(us), "facing": "down",

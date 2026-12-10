@@ -21,7 +21,8 @@ uniform vec4 flash_color : source_color = vec4(1.0);
 uniform float flash = 0.0;
 
 // Lớp trang bị (GDD 5.3) – sheet cùng bố cục ô với sheet gà (tools/art/build_gear.py), lấy mẫu bằng đúng UV.
-// Thứ tự vẽ: Thân → Cựa → Đầu → Mào → Giáp → Cánh → Vũ khí. Mào chỉ hiện ở chỗ đồ ô Đầu không che;
+// Mỗi lớp được dựng sẵn CHỈ ở pixel mà bộ phận của nó không bị bộ phận khác che (cánh che đầu, chân gần che chân xa…),
+// nên thứ tự vẽ theo thứ tự layer của art: Thân → Giáp → Cánh → Cựa → Đầu → Mào → Vũ khí. Mào chỉ hiện ở chỗ đồ ô Đầu không che;
 // pixel khoá magenta (255,0,255) của lớp Mào = xoá phần mào gốc (Mào cắt gọn).
 // Cựa + vũ khí có ánh kim lướt qua (glint) trên các pixel sáng.
 uniform bool use_gear = false;
@@ -119,34 +120,10 @@ void fragment() {
 	float alpha = c.a;
 	if (use_gear) {
 		vec4 head = has_head ? texture(gear_head, UV) : vec4(0.0);
-		if (has_comb) {
-			vec4 cb = texture(gear_comb, UV);
-			if (cb.a > 0.5 && cb.r > 0.99 && cb.g < 0.01 && cb.b > 0.99) {
-				alpha = 0.0; // mào bị cắt gọn
-				cb = vec4(0.0);
-			}
-			if (head.a > 0.5) {
-				cb = vec4(0.0);
-			}
-			if (has_spur) {
-				vec4 sp = texture(gear_spur, UV);
-				sp.rgb += glint(sp.rgb, UV / TEXTURE_PIXEL_SIZE);
-				rgb = mix(rgb, sp.rgb * tint.rgb, sp.a);
-				alpha = max(alpha, sp.a * tint.a);
-			}
-			rgb = mix(rgb, head.rgb * tint.rgb, head.a);
-			alpha = max(alpha, head.a * tint.a);
-			rgb = mix(rgb, cb.rgb * tint.rgb, cb.a);
-			alpha = max(alpha, cb.a * tint.a);
-		} else {
-			if (has_spur) {
-				vec4 sp = texture(gear_spur, UV);
-				sp.rgb += glint(sp.rgb, UV / TEXTURE_PIXEL_SIZE);
-				rgb = mix(rgb, sp.rgb * tint.rgb, sp.a);
-				alpha = max(alpha, sp.a * tint.a);
-			}
-			rgb = mix(rgb, head.rgb * tint.rgb, head.a);
-			alpha = max(alpha, head.a * tint.a);
+		vec4 cb = has_comb ? texture(gear_comb, UV) : vec4(0.0);
+		if (cb.a > 0.5 && cb.r > 0.99 && cb.g < 0.01 && cb.b > 0.99) {
+			alpha = 0.0; // mào bị cắt gọn: xoá phần mào gốc (đồ khác vẫn vẽ đè nếu có)
+			cb = vec4(0.0);
 		}
 		if (has_armor) {
 			vec4 ar = texture(gear_armor, UV);
@@ -158,6 +135,19 @@ void fragment() {
 			rgb = mix(rgb, wg.rgb * tint.rgb, wg.a);
 			alpha = max(alpha, wg.a * tint.a);
 		}
+		if (has_spur) {
+			vec4 sp = texture(gear_spur, UV);
+			sp.rgb += glint(sp.rgb, UV / TEXTURE_PIXEL_SIZE);
+			rgb = mix(rgb, sp.rgb * tint.rgb, sp.a);
+			alpha = max(alpha, sp.a * tint.a);
+		}
+		if (head.a > 0.5) {
+			cb = vec4(0.0);
+		}
+		rgb = mix(rgb, head.rgb * tint.rgb, head.a);
+		alpha = max(alpha, head.a * tint.a);
+		rgb = mix(rgb, cb.rgb * tint.rgb, cb.a);
+		alpha = max(alpha, cb.a * tint.a);
 		if (has_weapon) {
 			vec4 wp = texture(gear_weapon, UV);
 			wp.rgb += glint(wp.rgb, UV / TEXTURE_PIXEL_SIZE);

@@ -31,7 +31,7 @@ const BRANCH_ORDER: Array[StringName] = [&"story", &"fight", &"life", &"explore"
 const LIST: Array[Dictionary] = [
 	# ---------------------------------------------------------------- Cốt truyện
 	{"id": &"story_chicken", "branch": &"story", "parent": &"", "icon": &"chicken", "title": "Chiến kê đầu đời",
-		"desc": "Nhận con gà nòi đầu tiên từ tay Chú Tư.", "hint": "Ra sân đình gặp Chú Tư."},
+		"desc": "Nhận con chiến kê đầu tiên từ tay Chú Tư.", "hint": "Ra sân đình gặp Chú Tư."},
 	{"id": &"story_tutorial", "branch": &"story", "parent": &"story_chicken", "icon": &"sword", "title": "Học trò Chú Tư",
 		"desc": "Thắng trận đấu tập với gà của Chú Tư.", "hint": "Đấu tập với Chú Tư."},
 	{"id": &"story_teo", "branch": &"story", "parent": &"story_tutorial", "icon": &"fight", "title": "Giao hữu với Tèo",

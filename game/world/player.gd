@@ -31,6 +31,9 @@ const FOOT_IN_FRAME: Vector2 = Vector2(32, 58)
 const WALK_SPEED: float = 80.0 # px/s
 const BIKE_SPEED: float = 210.0
 const FOOT_HALF_WIDTH: int = 5
+## Né góc (px): vướng mép vật trong phạm vi này thì tự trượt ngang để lách qua.
+const SLIDE_MAX: int = 6
+const SLIDE_MAX_RIDING: int = 8
 const FOOT_HEIGHT: int = 5
 
 ## [khung đầu, số khung, thời lượng mỗi khung (s)] theo tag + thời lượng khung trong file Aseprite
@@ -75,6 +78,10 @@ var _wobble_phase: float = 0.0
 var _duck: bool = false
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_bike_pos: Vector2 = Vector2.ZERO
+## Đèn pha xe về đêm (NightLights): chùm sáng nón trước xe + bóng đèn ở đầu xe.
+var _hl_beam: Sprite2D
+var _hl_lamp: Sprite2D
+const NightLights := preload("res://game/world/night_lights.gd")
 
 
 func _ready() -> void:
@@ -100,7 +107,66 @@ func _ready() -> void:
 	_bike.centered = false
 	_bike.visible = false
 	add_child(_bike)
+	_hl_beam = Sprite2D.new()
+	_hl_beam.texture = NightLights.headlight_texture()
+	_hl_beam.material = NightLights.add_material()
+	_hl_beam.centered = false
+	_hl_beam.offset = Vector2(0, -24)
+	_hl_beam.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_hl_beam.visible = false
+	add_child(_hl_beam)
+	move_child(_hl_beam, 1)   # dưới thân xe, trên khói
+	_hl_lamp = Sprite2D.new()
+	_hl_lamp.texture = NightLights.glow_texture()
+	_hl_lamp.material = NightLights.add_material()
+	_hl_lamp.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_hl_lamp.visible = false
+	add_child(_hl_lamp)
 	_apply_frame()
+
+
+## Đèn pha xe máy của người chơi về đêm: hướng theo hướng nhìn; bóng đèn ở đầu xe.
+func _update_headlight() -> void:
+	var lv: float = NightLights.level if riding else 0.0
+	var on: bool = lv > 0.05 and visible
+	_hl_beam.visible = on
+	_hl_lamp.visible = on
+	if not on:
+		return
+	var dir: Vector2i = facing
+	match _anim:
+		"walk_left":
+			dir = Vector2i(-1, 0)
+		"walk_right":
+			dir = Vector2i(1, 0)
+		"walk_up":
+			dir = Vector2i(0, -1)
+		"walk_down", "idle":
+			if _anim == "walk_down" or (facing.y >= 0 and facing.x == 0):
+				dir = Vector2i(0, 1)
+	var lamp: Vector2
+	var beam: Vector2
+	if dir.x != 0:
+		lamp = Vector2(31.0 * dir.x, -34.0)
+		beam = Vector2(33.0 * dir.x, -2.0)
+		_hl_beam.rotation = 0.0
+		_hl_beam.scale = Vector2(1.6 * dir.x, 0.75)
+	elif dir.y < 0:
+		lamp = Vector2(0, -42.0)
+		beam = Vector2(0, -40.0)
+		_hl_beam.rotation = -PI * 0.5
+		_hl_beam.scale = Vector2(1.4, 0.75)
+	else:
+		lamp = Vector2(0, -26.0)
+		beam = Vector2(0, -1.0)
+		_hl_beam.rotation = PI * 0.5
+		_hl_beam.scale = Vector2(1.5, 0.8)
+	_hl_lamp.position = lamp + (_bike.position - _base_bike_pos)
+	_hl_lamp.scale = Vector2(0.32, 0.32)
+	_hl_lamp.self_modulate = NightLights._scaled(1.15 * lv)
+	_hl_beam.position = beam
+	_hl_beam.self_modulate = NightLights._scaled(0.85 * lv)
+	# đi lên: chùm sáng phía trước (trên) xe – vẽ sau thân xe sẽ đè người; giữ dưới thân bằng thứ tự con
 
 
 func set_riding(value: bool) -> void:
@@ -132,10 +198,17 @@ func _physics_process(delta: float) -> void:
 		for i in range(steps):
 			var next: Vector2 = position + Vector2(step)
 			if _blocked_at(next):
-				break
+				# Né góc: vướng mép vật (gốc cây, góc tường, cột) thì trượt ngang 1 px về phía còn trống gần nhất
+				# (≤ SLIDE_MAX px) để lách qua thay vì đứng khựng lại.
+				var nudge: Vector2 = _slide_dir(step)
+				if nudge == Vector2.ZERO:
+					break
+				position += nudge
+				continue
 			position = next
 	_advance_anim(delta)
 	_update_bike_fx(delta, direction_index >= 0)
+	_update_headlight()
 	if riding:
 		Audio.engine(true, 1.0 if direction_index >= 0 else 0.0) # tiếng máy theo tay ga
 
@@ -222,12 +295,35 @@ func _read_direction() -> int:
 	return _held_order.back() if not _held_order.is_empty() else -1
 
 
+## Hướng trượt 1 px vuông góc với step để lách qua mép vật cản: thử lệch k = 1..SLIDE_MAX px mỗi bên, bên nào có
+## lối (đường trượt ngang không vướng + bước tới sau khi lệch không vướng) với k nhỏ nhất thì trượt về bên đó.
+func _slide_dir(step: Vector2i) -> Vector2:
+	var perp := Vector2(absf(float(step.y)), absf(float(step.x)))
+	var max_k: int = SLIDE_MAX_RIDING if riding else SLIDE_MAX
+	for k in range(1, max_k + 1):
+		for sgn in [-1.0, 1.0]:
+			var side: Vector2 = perp * sgn
+			var ok: bool = true
+			for j in range(1, k + 1):
+				if _blocked_at(position + side * float(j)):
+					ok = false
+					break
+			if ok and not _blocked_at(position + side * float(k) + Vector2(step)):
+				return side
+	return Vector2.ZERO
+
+
 func _blocked_at(feet: Vector2) -> bool:
 	var half: int = FOOT_HALF_WIDTH + (3 if riding else 0)
 	var x: int = int(feet.x)
 	var y: int = int(feet.y)
-	for yy in range(y - FOOT_HEIGHT, y + 1, 2):
-		for xx in [x - half, x - 2, x, x + 2, x + half - 1]:
+	# Xét ĐỦ mọi pixel của khung chân (x−half … x+half−1) × (y−FOOT_HEIGHT … y−1): lấy mẫu thưa trước đây lọt qua
+	# hàng rào/cọc mảnh 1–2 px (rào trường THPT khi chạy xe…). tools/art/build_world_map.py foot_blocked() làm y hệt.
+	if world.has_method("area_blocked"):
+		return world.area_blocked(x - half, y - FOOT_HEIGHT, half * 2, FOOT_HEIGHT)
+	# cảnh khác dùng chung WorldPlayer (nhà chính, nhà bên cạnh…) chỉ có is_blocked(x, y)
+	for yy in range(y - FOOT_HEIGHT, y):
+		for xx in range(x - half, x + half):
 			if world.is_blocked(xx, yy):
 				return true
 	return false

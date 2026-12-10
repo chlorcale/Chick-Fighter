@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Vỏ lãi của người chơi (lái lấy). World giữ một chiếc: lên ở bến (traffic.json "docks") hoặc chỗ đã neo, xuống ở bến
 ## hoặc bờ đất sát nước bất kỳ.

@@ -34,6 +34,8 @@ var _step: int = 0
 var _dir: Director
 var _emitter: AudioStreamPlayer2D
 var _t_free: int = 0
+## Thời điểm (ms) vào bước hiện tại – các bước chờ fade dùng thời gian thật (headless chạy ~150 fps, 90 frame < 1,2 s fade).
+var _t_step: int = 0
 
 
 func _check(condition: bool, label: String) -> void:
@@ -112,7 +114,7 @@ func _process(_delta: float) -> bool:
 			Director.music(&"village")
 			_next()
 		1:
-			if _frames < 90:
+			if _frames < 90 or Time.get_ticks_msec() - _t_step < 1600:
 				return false
 			var playing := _music_playing()
 			_check(playing.size() == 1 and playing[0].tag == &"village", "music village plays")
@@ -128,7 +130,7 @@ func _process(_delta: float) -> bool:
 		2:
 			if _frames == 10:
 				_check(_music_playing().size() == 2, "crossfade: both tracks audible during fade")
-			if _frames < 60:
+			if _frames < 60 or Time.get_ticks_msec() - _t_step < 800:
 				return false
 			var playing := _music_playing()
 			_check(playing.size() == 1 and playing[0].tag == &"battle", "crossfade to battle finished, old track stopped")
@@ -145,7 +147,7 @@ func _process(_delta: float) -> bool:
 			Director.ambience({&"birds": 0.8, &"leaves": 0.5, &"river": 0.2}, 0.5)
 			_next()
 		4:
-			if _frames < 90:
+			if _frames < 90 or Time.get_ticks_msec() - _t_step < 1600:
 				return false
 			_check(_music_playing().is_empty(), "music(&\"\") fades out and stops")
 			var amb: Dictionary = _dir._layers
@@ -273,3 +275,4 @@ func _count_sfx_playing() -> int:
 func _next() -> void:
 	_step += 1
 	_frames = 0
+	_t_step = Time.get_ticks_msec()

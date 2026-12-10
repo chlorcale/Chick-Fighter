@@ -18,7 +18,6 @@ var _info: String = ""
 var _hatching: int = -1         # ô lò đang nở (vẽ hoạt ảnh)
 var _hatch_t: float = 0.0
 var _chick: Node2D
-var _shells: Array = []
 
 
 func _ready() -> void:
@@ -120,7 +119,7 @@ func _place_menu() -> void:
 		var detail: String = "Ấp %d ngày. Tỷ lệ gà con có sẵn 1 đột biến: %d%%." % [int(info2["incubate_days"]),
 			int(round(chance * 100.0))]
 		if int(info2.get("breed", 0)) < 0:
-			detail += " Tỷ lệ ra Gà Đông Tảo: %d%%." % int(round(Mutations.rare_breed_chance(extra) * 100.0))
+			detail += " Tỷ lệ ra giống hiếm (%s): %d%%." % [rare_breed_names(), int(round(Mutations.rare_breed_chance(extra) * 100.0))]
 		detail += "\nBiotech bỏ thêm (trên mức tối thiểu) làm trứng dễ đột biến hơn."
 		amounts.append(opt(StringName(str(n)), "Bỏ %d Biotech" % n, detail, n > GameState.biotech,
 			"Hổng đủ Biotech (đang có %d)." % GameState.biotech))
@@ -149,10 +148,10 @@ func _hatch(i: int) -> void:
 	Audio.sfx(&"brick", -10.0, 1.6)
 	await hold(hatch_time)
 	var suggestion: String = Breeds.random_name(GameState.rng)
-	var name: String = suggestion
+	var item_name: String = suggestion
 	if dialog != null:
-		name = await dialog.ask_name("", "Gà con mới nở, lông tơ vàng ươm! Đặt tên cho nó nghen:", suggestion)
-	var idx: int = GameState.hatch(i, name)
+		item_name = await dialog.ask_name("", "Gà con mới nở, lông tơ vàng ươm! Đặt tên cho nó nghen:", suggestion)
+	var idx: int = GameState.hatch(i, item_name)
 	_hatching = -1
 	if idx < 0:
 		message(GameState.last_error, BAD)
@@ -210,7 +209,7 @@ func _draw_left(b: Control) -> void:
 				crack = k
 			elif left <= 0:
 				rot = sin(_time * 8.0) * 0.12
-			_draw_egg(b, Vector2(cx, shelf_y - 30), rot, crack, int(info.get("breed", 0)) != 0 and int(info.get("breed", 0)) != 1)
+			_draw_egg(b, Vector2(cx, shelf_y - 30), rot, crack, int(info.get("breed", 0)))
 			var label: String = "Tới ngày nở!" if left <= 0 else "Còn %d ngày" % left
 			text(Vector2(cx - 84, shelf_y + 52), String(info["name"]), FS, TEXT, true, HORIZONTAL_ALIGNMENT_CENTER, 168)
 			bar(Rect2(cx - 78, shelf_y + 62, 156, 28), float(total - left) / float(total),
@@ -241,19 +240,60 @@ func _draw_nest(b: Control, c: Vector2) -> void:
 		b.draw_line(Vector2(x, c.y - 6), Vector2(x + 6, c.y + 6), Color(0.69, 0.6, 0.3), 2.0)
 
 
-func _draw_egg(b: Control, c: Vector2, rot: float, crack: float, speckled: bool) -> void:
-	b.draw_set_transform(c + Vector2(0, 8), rot, Vector2.ONE)
+## Dáng trứng theo giống (breed −1 = Trứng lạ): màu vỏ, viền, đốm (alpha 0 = trơn), cỡ (gà tre nhỏ, Đông Tảo to).
+## home_scene.gd dùng "tint" để nhuộm hình trứng trên kệ lò ấp.
+static func egg_look(breed: int) -> Dictionary:
+	match breed:
+		1:   # tre vàng: nhỏ, kem vàng
+			return {"shell": Color(0.98, 0.92, 0.72), "edge": Color(0.78, 0.64, 0.38), "spot": Color(0, 0, 0, 0), "size": 0.82,
+				"tint": Color(1.0, 0.95, 0.78)}
+		2:   # Đông Tảo: to, nâu hồng, lấm tấm
+			return {"shell": Color(0.9, 0.76, 0.62), "edge": Color(0.66, 0.5, 0.36), "spot": Color(0.55, 0.36, 0.2), "size": 1.12,
+				"tint": Color(0.95, 0.82, 0.7)}
+		3:   # chọi: nâu đất, đốm đỏ sẫm
+			return {"shell": Color(0.88, 0.7, 0.52), "edge": Color(0.62, 0.44, 0.28), "spot": Color(0.6, 0.22, 0.14), "size": 1.0,
+				"tint": Color(0.94, 0.78, 0.62)}
+		4:   # trụi lông: trắng hồng
+			return {"shell": Color(0.98, 0.86, 0.84), "edge": Color(0.78, 0.6, 0.58), "spot": Color(0, 0, 0, 0), "size": 0.95,
+				"tint": Color(1.0, 0.88, 0.88)}
+		5:   # tre trắng: nhỏ, trắng tinh
+			return {"shell": Color(1.0, 1.0, 0.97), "edge": Color(0.7, 0.72, 0.74), "spot": Color(0, 0, 0, 0), "size": 0.82,
+				"tint": Color(1.0, 1.0, 1.0)}
+		6:   # gà ác: xám xanh, đốm đen
+			return {"shell": Color(0.74, 0.8, 0.82), "edge": Color(0.42, 0.5, 0.54), "spot": Color(0.18, 0.2, 0.24), "size": 0.95,
+				"tint": Color(0.78, 0.86, 0.9)}
+		-1:  # Trứng lạ: tím nhạt, đốm vàng
+			return {"shell": Color(0.86, 0.8, 0.96), "edge": Color(0.56, 0.46, 0.7), "spot": Color(0.95, 0.75, 0.2), "size": 1.05,
+				"tint": Color(0.9, 0.84, 1.0)}
+	return {"shell": Color(0.96, 0.91, 0.8), "edge": Color(0.72, 0.63, 0.44), "spot": Color(0, 0, 0, 0), "size": 1.0,
+		"tint": Color(1, 1, 1)}
+
+
+## "Gà Đông Tảo, Gà ác cao bồi" – các giống "rare" mà Trứng lạ có thể nở ra.
+static func rare_breed_names() -> String:
+	var names: PackedStringArray = []
+	for b in Breeds.ORDER:
+		if StringName(Breeds.info(b).get("rarity", &"common")) == &"rare":
+			names.append(Breeds.display_name(b))
+	return ", ".join(names)
+
+
+func _draw_egg(b: Control, c: Vector2, rot: float, crack: float, breed: int = 0) -> void:
+	var look: Dictionary = egg_look(breed)
+	var k: float = float(look["size"])
+	b.draw_set_transform(c + Vector2(0, 8), rot, Vector2(k, k))
 	var pts := PackedVector2Array()
-	for k in range(24):
-		var a: float = TAU * float(k) / 24.0
+	for i in range(24):
+		var a: float = TAU * float(i) / 24.0
 		var ry: float = 30.0 if sin(a) < 0.0 else 24.0
 		pts.append(Vector2(cos(a) * 22.0, sin(a) * ry - 8.0))
-	b.draw_colored_polygon(pts, Color(0.96, 0.91, 0.8))
-	b.draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.72, 0.63, 0.44), 2.0)
+	b.draw_colored_polygon(pts, look["shell"])
+	b.draw_polyline(pts + PackedVector2Array([pts[0]]), look["edge"], 2.0)
 	b.draw_circle(Vector2(-8, -22), 4.0, Color(1, 1, 1, 0.7))
-	if speckled:
-		for p in [Vector2(6, -14), Vector2(-4, 2), Vector2(10, 6), Vector2(-12, -4)]:
-			b.draw_circle(p, 2.5, Color(0.55, 0.36, 0.2))
+	var spot: Color = look["spot"]
+	if spot.a > 0.0:
+		for p in [Vector2(6, -14), Vector2(-4, 2), Vector2(10, 6), Vector2(-12, -4), Vector2(2, -26)]:
+			b.draw_circle(p, 2.5, spot)
 	if crack > 0.3:
 		var zig := PackedVector2Array([Vector2(-20, -8), Vector2(-12, -14), Vector2(-4, -6), Vector2(4, -14),
 			Vector2(12, -6), Vector2(20, -12)])
@@ -269,7 +309,7 @@ func _draw_mid(b: Control) -> void:
 	var x: float = MID.position.x
 	b.draw_rect(Rect2(MID.position + Vector2(0, -4), Vector2(MID.size.x, 350)), PANEL2)
 	text(Vector2(x + 12, MID.position.y + 26), "Biotech làm gì?", FS, GOLD, true)
-	var info: String = _info if _info != "" else ("Mỗi trứng cần một mức Biotech tối thiểu để ấp. Bỏ thêm Biotech thì gà con dễ có sẵn một đột biến (luôn có lợi có hại), Trứng lạ dễ ra giống hiếm Gà Đông Tảo.\n\nĐang có %d Biotech · %d Technology (10 Technology đổi 1 Biotech)." % [GameState.biotech, GameState.technology])
+	var info: String = _info if _info != "" else ("Mỗi trứng cần một mức Biotech tối thiểu để ấp. Bỏ thêm Biotech thì gà con dễ có sẵn một đột biến (luôn có lợi có hại), Trứng lạ dễ ra giống hiếm (%s).\n\nĐang có %d Biotech · %d Technology (10 Technology đổi 1 Biotech)." % [rare_breed_names(), GameState.biotech, GameState.technology])
 	wrap_text(Vector2(x + 12, MID.position.y + 40), info, MID.size.x - 24, FS, TEXT, 10)
 	var y: float = MID.position.y + 382
 	text(Vector2(x + 12, y), "Trứng trong kho", FS, GOLD, true)

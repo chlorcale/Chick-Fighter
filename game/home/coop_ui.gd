@@ -2,7 +2,7 @@ extends "res://game/home/home_panel.gd"
 
 ## Bảng chăm gà (mở ở bội gà bằng E): chân dung động, tên, giống + passive, cấp/EXP/cap, Thể trạng + tâm trạng,
 ## thành tích, thân thiết, bảng chỉ số (đồ đạc/đột biến tô màu), và các việc: chọn gà chiến, cho ăn, vuốt ve / tắm /
-## phơi nắng, tập luyện, trang bị 6 ô, đột biến (Biotech), đổi tên, bán gà, làm Khô Gà.
+## phơi nắng / phun nước (phát đoạn phim phun nước kèm tiếng gốc phủ lên bảng), tập luyện, trang bị 6 ô, đột biến (Biotech), đổi tên, bán gà, làm Khô Gà.
 ## Dùng: var ui = CoopUI.new(); ui.dialog = dialog; add_child(ui); var r: Dictionary = await ui.run(index); ui.queue_free()
 ## Kết quả: {"changed": bool (đàn gà đổi: bán/Khô Gà), "day_over": bool (luyện quá 23:00)}.
 
@@ -18,6 +18,10 @@ const STAT_ROWS: Array = [["hp", "HP"], ["atk", "ATK"], ["def", "DEF"], ["spd", 
 	["crit", "Chí mạng"]]
 const PORTRAIT_BOX: Rect2 = Rect2(28, 82, 360, 170)
 const PORTRAIT_SCALE: float = 1.6
+## Đoạn phim "Phun nước": cắt nguyên hình + tiếng từ video YouTube Shorts Owner gửi (8y9HbYE7yYM), Ogg Theora/Vorbis.
+const SPRAY_VIDEO: String = "res://game/art/home/phun_nuoc.ogv"
+## Khung phim nằm gọn trong FRAME (chừa lề), giữ đúng tỉ lệ ảnh gốc.
+const VIDEO_BOX: Rect2 = Rect2(40, 40, 1072, 568)
 
 var index: int = 0
 var _portrait: Node2D
@@ -30,6 +34,8 @@ var _confirm_text: String = ""
 var _fx: Array = []          # hạt lúa / tim bay: [pos, vel, life, kind]
 var _result: Dictionary = {"changed": false, "day_over": false}
 var _last_main: int = 0
+var _video_layer: Control = null
+var _video_skip: bool = false
 
 
 func _ready() -> void:
@@ -64,6 +70,8 @@ func run(start_index: int) -> Dictionary:
 				await _feed_menu()
 			&"pet", &"bath", &"sun":
 				_care(id)
+			&"spray":
+				await _spray()
 			&"train":
 				await _train()
 				if bool(_result["day_over"]):
@@ -183,8 +191,110 @@ func _care(kind: StringName) -> void:
 		return
 	_play(&"happy")
 	_spawn_fx(&"heart", 5)
+	if kind == &"spray":
+		_spawn_fx(&"drop", 16)
 	message("%s (+%d%% Thể trạng, thân thiết %s)" % [String(r["text"]), int(round(float(r["condition"]))),
 		HomeState.bond_hearts(int(_c()["id"]))], GOOD)
+
+
+## Phun nước: phát đoạn phim phun nước (hình + tiếng gốc) phủ lên bảng, phim hết (hoặc bấm E/Esc bỏ qua) mới tính công.
+func _spray() -> void:
+	var reason: String = HomeState.care_block_reason(index, &"spray")
+	if reason != "":
+		message(reason, BAD)
+		return
+	await _play_spray_video()
+	_care(&"spray")
+
+
+func _play_spray_video() -> void:
+	var stream: VideoStream = load(SPRAY_VIDEO) as VideoStream if ResourceLoader.exists(SPRAY_VIDEO) else null
+	if stream == null:
+		push_warning("Thiếu phim phun nước: " + SPRAY_VIDEO)
+		return
+	busy_anim = true
+	_video_skip = false
+	var lyr := Control.new()
+	lyr.name = "SprayVideo"
+	lyr.size = REF_SIZE
+	lyr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var shade := ColorRect.new()
+	shade.color = Color(0.02, 0.01, 0.0, 0.88)
+	shade.position = FRAME.position
+	shade.size = FRAME.size
+	lyr.add_child(shade)
+	var border := ColorRect.new()
+	border.color = BORDER
+	lyr.add_child(border)
+	var vp := VideoStreamPlayer.new()
+	vp.name = "Player"
+	vp.stream = stream
+	vp.expand = true
+	vp.bus = Audio._bus_or_master(Audio.BUS_SFX)
+	lyr.add_child(vp)
+	var hint := Label.new()
+	hint.text = "E / Esc: bỏ qua"
+	hint.add_theme_font_override("font", font())
+	hint.add_theme_font_size_override("font_size", FS_SMALL)
+	hint.add_theme_color_override("font_color", DIM)
+	lyr.add_child(hint)
+	add_child(lyr)
+	_video_layer = lyr
+	# tắt nhạc nền / tiếng môi trường để nghe tiếng gốc của phim
+	var muted: Dictionary = {}
+	for bus in [Audio.BUS_MUSIC, Audio.BUS_AMB]:
+		var bi: int = AudioServer.get_bus_index(bus)
+		if bi >= 0:
+			muted[bi] = AudioServer.is_bus_mute(bi)
+			AudioServer.set_bus_mute(bi, true)
+	vp.play()
+	_fit_video(vp, border, hint)
+	var limit: float = vp.get_stream_length()
+	if limit <= 0.0:
+		limit = 30.0
+	var t: float = 0.0
+	while vp.is_playing() and not _video_skip and t < limit + 1.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		_fit_video(vp, border, hint)
+	vp.stop()
+	for bi in muted:
+		AudioServer.set_bus_mute(int(bi), bool(muted[bi]))
+	_video_layer = null
+	lyr.queue_free()
+	busy_anim = false
+
+
+## Đặt khung phim giữa VIDEO_BOX theo tỉ lệ ảnh thật (Shorts dọc 9:16 nếu chưa đọc được khung hình).
+func _fit_video(vp: VideoStreamPlayer, border: ColorRect, hint: Label) -> void:
+	var tex: Texture2D = vp.get_video_texture()
+	var src: Vector2 = tex.get_size() if tex != null and tex.get_width() > 0 else Vector2(9, 16)
+	var k: float = minf(VIDEO_BOX.size.x / src.x, VIDEO_BOX.size.y / src.y)
+	var sz: Vector2 = (src * k).floor()
+	vp.size = sz
+	vp.position = (VIDEO_BOX.position + (VIDEO_BOX.size - sz) * 0.5).floor()
+	border.position = vp.position - Vector2(3, 3)
+	border.size = sz + Vector2(6, 6)
+	hint.position = vp.position + Vector2(sz.x + 14, sz.y - 24)
+
+
+func video_playing() -> bool:
+	return is_instance_valid(_video_layer)
+
+
+func skip_video() -> void:
+	_video_skip = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if video_playing() and event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.physical_keycode in [KEY_E, KEY_J, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER,
+				KEY_ESCAPE, KEY_BACKSPACE]:
+			get_viewport().set_input_as_handled()
+			skip_video()
+		return
+	super._unhandled_input(event)
 
 
 func _train() -> void:
@@ -222,6 +332,14 @@ func _equip_menu() -> void:
 			if owned > 0:
 				label += "  (+%d trong kho)" % owned
 			var detail: String = String(Items.get_item(cur)["text"]) if cur != &"" else "Chưa gắn gì. Đồ mua ở tiệm Cô Ba, chợ, xe khô gà Lão Gà Khô."
+			if not Breeds.can_equip_slot(int(_c()["breed"]), slot):
+				# Gà ác đội mũ cao bồi: ô Mào khoá (save cũ lỡ gắn thì vẫn vô được để tháo về kho).
+				var why: String = GameState.slot_blocked_text(int(_c()["breed"]), slot)
+				label = "%s: không gắn được" % Items.SLOT_NAMES[slot]
+				if cur != &"":
+					label += " (đang gắn %s – tháo ra)" % Items.display_name(cur)
+				opts.append(opt(slot, label, why, cur == &"", why))
+				continue
 			opts.append(opt(slot, label, detail))
 		opts.append(opt(&"back", "Xong", ""))
 		_preview = {}
@@ -236,8 +354,12 @@ func _equip_menu() -> void:
 func _equip_slot(slot: StringName) -> void:
 	var cur: StringName = GameState.equipped(index, slot)
 	var ids: Array[StringName] = []
+	var blocked: bool = not Breeds.can_equip_slot(int(_c()["breed"]), slot)
+	if blocked and cur == &"":
+		message(GameState.slot_blocked_text(int(_c()["breed"]), slot), BAD)
+		return
 	for id in Items.items_for_slot(slot):
-		if GameState.item_count(id) > 0:
+		if GameState.item_count(id) > 0 and not blocked:
 			ids.append(id)
 	ids.sort_custom(func(a: StringName, b: StringName) -> bool:
 		return float(Items.get_item(a)["price"]) < float(Items.get_item(b)["price"]))
@@ -307,12 +429,12 @@ func _mutate_menu() -> void:
 				String(Mutations.info(m)["text"]), why != "", why))
 		opts.append(opt(&"back", "Xong", ""))
 		var hover := func(i: int) -> void:
-			var id: StringName = StringName(opts[i]["id"])
-			if Mutations.has(id) and not (_c()["mutations"] as Array).has(id):
+			var opt_id: StringName = StringName(opts[i]["id"])
+			if Mutations.has(opt_id) and not (_c()["mutations"] as Array).has(opt_id):
 				var c: Dictionary = _c().duplicate(true)
-				(c["mutations"] as Array).append(id)
+				(c["mutations"] as Array).append(opt_id)
 				_preview = GameState.stats_of(c)
-				_preview_label = "Đột biến %s" % Mutations.display_name(id)
+				_preview_label = "Đột biến %s" % Mutations.display_name(opt_id)
 			else:
 				_preview = {}
 		subtitle = "Technology %d · Biotech %d" % [GameState.technology, GameState.biotech]
@@ -379,14 +501,14 @@ func _sell() -> void:
 	_confirm_text = ""
 	if ok != 0:
 		return
-	var name: String = String(c["name"])
+	var item_name: String = String(c["name"])
 	var got: int = GameState.sell_chicken(index)
 	if got < 0:
 		message(GameState.last_error, BAD)
 		return
 	_result["changed"] = true
 	Audio.sfx(&"coin", -3.0)
-	message("Bán %s được %s. Ráng kiếm con khác đá tiếp nghen." % [name, GameState.money_text(got)], GOOD)
+	message("Bán %s được %s. Ráng kiếm con khác đá tiếp nghen." % [item_name, GameState.money_text(got)], GOOD)
 	index = clampi(index, 0, GameState.chickens.size() - 1)
 	_last_main = 0
 
@@ -401,7 +523,7 @@ func _kho_ga() -> void:
 	_confirm_text = ""
 	if ok != 0:
 		return
-	var name: String = String(c["name"])
+	var item_name: String = String(c["name"])
 	var got: float = GameState.convert_to_kho_ga(index)
 	if got <= 0.0:
 		message(GameState.last_error, BAD)
@@ -413,7 +535,7 @@ func _kho_ga() -> void:
 	if dialog != null:
 		visible = false
 		await dialog.say([
-			["", "%s được tiễn lên đường trong danh dự… rồi về lại trong một bịch Khô Gà thơm lừng (+%s kg)." % [name, _kg_text(got)]],
+			["", "%s được tiễn lên đường trong danh dự… rồi về lại trong một bịch Khô Gà thơm lừng (+%s kg)." % [item_name, _kg_text(got)]],
 			["Ba", "Thôi, nó cũng sống trọn một đời chiến kê rồi con. Lão Gà Khô ngoài chợ chắc vừa khóc vừa cười mà làm khô gà lá chanh cho nó à nghen."],
 		])
 		visible = true
@@ -492,6 +614,8 @@ func _draw_left(b: Control) -> void:
 				b.draw_rect(Rect2(p, Vector2(4, 3)), Color(0.95, 0.8, 0.3, a))
 			&"heart":
 				text(p, "♥", FS, Color(1.0, 0.45, 0.55, a), true)
+			&"drop":
+				b.draw_rect(Rect2(p, Vector2(3, 5)), Color(0.55, 0.82, 1.0, a))
 			_:
 				text(p, "✦", FS, Color(0.7, 0.95, 1.0, a), true)
 	if index == GameState.active:

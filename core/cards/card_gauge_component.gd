@@ -1,5 +1,6 @@
 class_name CardGaugeComponent
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Card Gauge is separate from M10 SpecialGauge.
 ## GDD baseline: maximum 5, starts at 5, regenerates 1 point every 240 ticks.

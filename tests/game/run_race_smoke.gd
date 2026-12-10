@@ -23,13 +23,11 @@ var _choice: int = 0
 var _challenged: String = ""
 var _follow: String = ""
 var _follow_dir: int = 0
-var _follow_ok: bool = true
 var _pre_pos: Vector2
 var _money: int = 0
 var _skill: float = 1.0
 var _give_up: bool = false
 var _race_seen: bool = false
-var _phase_note: String = ""
 
 
 func _check(condition: bool, label: String) -> void:

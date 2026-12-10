@@ -46,9 +46,13 @@ sys.path.insert(0, HERE)
 import world_map_extras  # noqa: E402
 import world_map_traffic  # noqa: E402
 import world_map_fixes  # noqa: E402
+import world_map_swimmers  # noqa: E402
+import world_map_boats  # noqa: E402
+import world_map_night  # noqa: E402
+import build_illustrated_map  # noqa: E402
 
 ROOT_DEFAULT = os.path.abspath(os.path.join(HERE, "..", ".."))
-ART_DEFAULT = "D:/GameArt/Chick_Fighter_World_Map_Expanded.aseprite"
+ART_DEFAULT = "D:/GameArt/Chick_Fighter_World_Map_Expanded_v7.aseprite"
 ASEPRITE_DEFAULT = "D:/aseprite/build/bin/aseprite.exe"
 OUT_REL = os.path.join("game", "art", "world_map")
 
@@ -79,7 +83,7 @@ REQUIRED_NAMES = [
     "NV_khan_gia_1", "NV_khan_gia_2", "NV_khan_gia_3", "NV_khan_gia_4", "NV_non_den_jean_goi_dien",
     "NV_ong_cau_ca", "NV_rapper_mc_dau_truong", "NV_vest_ca_vat_do_o_san_den", "NV_xam_tay_nhay_o_quan",
     "NV_meo_tam_the", "N_lao_ga_kho_xe_kho_ga_la_chanh", "song_do_ngang", "song_do_ngang_gon",
-    "N_san_lien_tinh_khan_dai", "N_san_olympia_khan_dai",
+    "N_san_lien_tinh_khan_dai",
 ]
 ## Không được còn trong bản đồ (giao thông đã tách sang traffic.json; nội dung tự vẽ cũ đã thay bằng tranh của chủ dự án).
 FORBIDDEN_NAMES = ["A_xe_may_con_tay_do", "A_xe_may_cho_ga", "C_xe_may_cho_dua", "C_xe_may_con_tay_den",
@@ -106,8 +110,12 @@ OPEN_LAYERS = [
     "N_cho_cau_go_cap_ghe_1", "N_cho_cau_go_cap_ghe_2",  # cầu gỗ cập ghe ở kè chợ
     "N_cau_ban_nha_may", "N_ben_kenh_xang_S8",
     "N_cau_van_muong__01", "N_cau_van_muong__02", "N_cau_van_muong__03", "N_cau_van_muong__04",
-    "N_cau_khi_rach_nho", "N_cau_ao_sen", "N_ben_hem_H10b", "N_ben_hem_H2",
-    "N_cau_khi_song_nam",           # cầu khỉ qua sông phía nam (x≈2986)
+    "N_cau_khi_rach_nho", "N_cau_ao_sen",
+    # v7: cầu mới thay bến hẻm/cầu khỉ cũ – cầu gỗ sông chính phía đông, cầu tàu tiệm cá, cầu dây văng Vàm Bình Kê,
+    # cầu gỗ H10b + cầu bê tông H2 qua sông phía nam, cầu ván nhà bè xóm chài
+    "N_cau_go_song_chinh_dong", "N_cau_tau_tiem_ca", "N_cau_day_vang_binh_ke_mat_cau",
+    "N_cau_go_song_nam_H10b", "N_cau_be_tong_song_nam_H2",
+    "N_cau_van_nha_be__01", "N_cau_van_nha_be__02", "N_cau_van_nha_be__03",
     "N_ben_do_song_nam_bac", "N_ben_do_song_nam_nam",
     "N_ben_tau_du_lich", "N_ben_tau_du_lich_loi", "N_cho_bac_xuong_song__01",
 ]
@@ -125,12 +133,38 @@ EXTRA_BLOCKERS = [
     (1280, 0, 3840, 6),
 ]
 ## Ô mở lối (x, y, w, h): bản đồ cũ (World.OPEN_RECTS cũ) – cầu bê tông, cầu khỉ tre, cầu ván bến đò, cầu cá tra.
+# Công trình lớn chặn trọn hình (alpha, lấp lỗ): ô chặn vẽ tay trong 05_Collision của tranh chỉ là hình chữ nhật, hụt
+# vòm tường cong phía trước + hai đầu bầu dục của đấu trường Olympia → người chơi đi lên được chân tường/khán đài.
+STRUCTURE_LAYERS = ["N_olympia_tuong_vom", "N_olympia_khan_dai_truoc", "N_olympia_co_vanh", "N_olympia_khan_dai_sau",
+                    "N_olympia_mai_vom_sau"]
+# Sân chùa Khmer (v7): hàng rào trước chỉ chạy x=4318…4761, hai bên sân lát chỉ có bụi nhỏ (đi xuyên được) → đi vòng
+# đầu rào vào sân. Thêm tường ẩn dọc hai mép sân lát (từ mép trên bản đồ tới hàng rào) – vào sân chỉ qua cổng chùa.
+V7_BLOCKERS = [(4312, 0, 8, 350), (4757, 0, 8, 350)]
+# Lối ván qua đầm sen phía bắc tới chòi (vẽ trong N_bac_dam_sen__01, 05_Collision phủ kín cả đầm) – có NPC khách chụp
+# hình đứng trên ván → mở lối đi bộ 12 px (mép trong viền ván).
+V7_OPEN_RECTS = [(3187, 186, 12, 168)]
+
 OPEN_RECTS = [
     (632, 558, 92, 44), (626, 770, 90, 36), (448, 262, 24, 129), (448, 469, 24, 52), (18, 728, 110, 13),
-    # Cầu khỉ qua sông phía nam (N_cau_khi_song_nam): layer chỉ là cây tre 4–12 px, bị tán cây + NPC qua cầu
-    # đè va chạm → mở một lối 16 px từ bờ bắc tới đường đất bờ nam (lối duy nhất sang xóm chài phía nam).
-    (2980, 1866, 16, 172),
+    # (v7: cầu khỉ phía nam đã thay bằng cầu dây văng N_cau_day_vang_binh_ke_mat_cau – mở theo layer)
 ]
+
+# ---- bản đồ v6 (5120×2880): xóm cũ dời xuống DY; ô chặn/mở lối của bản đồ cũ dời theo. Ô chặn nhà chính/hàng rào cũ
+# (Màn A, x<300, y<200 cũ) bỏ vì nhà đã dời ra ngã ba kho lúa (va chạm nằm trong layer 05_Collision của tranh).
+DY = world_map_extras.DY
+_OLD_HOME = (0, 0, 300, 200)
+
+
+def _old_home(r):
+    x, y, w, h = r
+    return x + w <= _OLD_HOME[2] and y + h <= _OLD_HOME[3] and y > 0
+
+
+EXTRA_BLOCKERS = [(x, y + DY, w, h) for (x, y, w, h) in EXTRA_BLOCKERS if x < 1280 and not _old_home((x, y, w, h))]
+EXTRA_BLOCKERS.append((0, 0, 5120, 6))
+EXTRA_BLOCKERS += V7_BLOCKERS
+OPEN_RECTS = [(x, y + DY, w, h) if x < 1280 else (x, y + DY, w, h) for (x, y, w, h) in OPEN_RECTS]
+OPEN_RECTS += V7_OPEN_RECTS
 
 
 def log(*a):
@@ -143,12 +177,12 @@ def log(*a):
 # ------------------------------------------------------------------ xuất từ Aseprite
 
 def export(aseprite, art, out):
-    for sub in ("", "coll", "guide"):
+    for sub in ("", "coll", "guide", "night"):
         os.makedirs(os.path.join(out, sub), exist_ok=True)
-    for sub in ("", "coll", "guide"):
+    for sub in ("", "coll", "guide", "night"):
         d = os.path.join(out, sub)
         for name in os.listdir(d):
-            if name.endswith(".png") or name.endswith(".tsv") or name == "size.txt":
+            if name.endswith(".png") or name.endswith(".tsv") or name in ("size.txt", "glow.txt"):
                 os.remove(os.path.join(d, name))
     lua = os.path.join(HERE, "export_world_layers.lua")
     t = time.time()
@@ -729,13 +763,22 @@ def find_duplicates(rows, L):
 
 # ------------------------------------------------------------------ va chạm, lưới đi, kiểm tra
 
+## Layer va chạm được bản mới của chủ dự án thay thế (bản mới vẽ lại toàn bộ – bản cũ còn hiện trong file nhưng
+## không còn đúng: v7 khoét cù lao/cầu mới khỏi nước). Có bản mới thì bỏ bản cũ.
+SUPERSEDED_COLLISION = {"N_coll_song_kenh": "N_v7_coll_song_kenh"}
+
+
 def raw_collision(src, W, H):
     mask = np.zeros((H, W), bool)
     names = []
     with open(os.path.join(src, "coll.tsv"), encoding="utf8") as f:
-        for line in f:
-            parts = line.rstrip("\n").split("\t")
+        lines = [line.rstrip("\n").split("\t") for line in f]
+    present = {p[2] for p in lines if len(p) >= 5 and p[3] != "-1"}
+    if lines:
+        for parts in lines:
             if len(parts) < 5 or parts[3] == "-1":
+                continue
+            if SUPERSEDED_COLLISION.get(parts[2]) in present:
                 continue
             idx, x, y = int(parts[0]), int(parts[3]), int(parts[4])
             a = np.asarray(Image.open(os.path.join(src, "coll", "C%02d.png" % idx)).convert("RGBA"))[..., 3] > 0
@@ -747,23 +790,62 @@ def raw_collision(src, W, H):
     return mask, names
 
 
+## Cây cỏ nhỏ người chơi đi/chạy xe xuyên qua (chủ dự án: "đâm vào cây cỏ nhỏ thì đi qua luôn"): mảng chặn liền nhỏ
+## (≤ VEG_MAX_AREA px) mà phần lớn nằm trên layer cây cỏ (bụi, cỏ, hoa, chuối, dừa nước, tre, khóm…) và gần như không
+## đè lên vật cứng (nhà, tường, rào, xe, ghe, người) → bỏ chặn. Gốc cây to (mảng lớn hơn) vẫn chặn – người chơi
+## trượt vòng qua nhờ WorldPlayer (né góc).
+VEG_MAX_AREA = 150
+VEG_NAME_RE = __import__("re").compile(
+    r"(bui|_co_|_co$|co_dai|hoa|chuoi|dua_nuoc|tre|huyet_du|khom|rau|lua|sen|kieng|cay_vat|cay_nho|la_|_la$|bu_nhin|"
+    r"rom|cay_rom|bong_)")
+VEG_GROUPS = ("NEW_VEGETATION",)
+HARD_NAME_RE = __import__("re").compile(r"(tuong|rao|cong|cot|nha|ghe|xe_|npc|NV_|khan_dai|olympia|cau|ben|ban|sap|lu_|khap)")
+
+
+def free_small_vegetation(blocked, rows, L, skip):
+    H, W = blocked.shape
+    veg = np.zeros((H, W), bool)
+    hard = np.zeros((H, W), bool)
+    for row in rows:
+        if row["top"] != "03_Object" or row["name"] in skip or row["frames"][0] is None:
+            continue
+        name = row["name"]
+        gp_last = row["gp"].split("/")[-1]
+        is_veg = gp_last in VEG_GROUPS or bool(VEG_NAME_RE.search(name))
+        if is_veg and not (gp_last not in VEG_GROUPS and HARD_NAME_RE.search(name)):
+            veg |= L.mask(row)
+        else:
+            hard |= L.mask(row)
+    lab, n = ndimage.label(blocked, structure=np.ones((3, 3), bool))
+    count = freed = 0
+    for k, sl in enumerate(ndimage.find_objects(lab), start=1):
+        if sl is None:
+            continue
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if h * w > VEG_MAX_AREA * 6 or h > 24 or w > 30:
+            continue
+        comp = lab[sl] == k
+        area = int(comp.sum())
+        if area > VEG_MAX_AREA:
+            continue
+        on_veg = int((comp & veg[sl]).sum())
+        on_hard = int((comp & hard[sl]).sum())
+        if on_veg >= area * 0.5 and on_hard <= area * 0.2:
+            blocked[sl][comp] = False
+            count += 1
+            freed += area
+    return count, freed
+
+
 def rect_mask(mask, rect, value):
     x, y, w, h = rect
     mask[max(y, 0):max(y + h, 0), max(x, 0):max(x + w, 0)] = value
 
 
 def foot_blocked(blocked, half):
-    """Đúng như WorldPlayer._blocked_at: chân (x, y) bị chặn nếu một trong các điểm
-    x ∈ {x−half, x−2, x, x+2, x+half−1} × y ∈ {y−5, y−3, y−1} bị chặn (hoặc ngoài bản đồ)."""
-    H, W = blocked.shape
-    pad = 12
-    big = np.ones((H + 2 * pad, W + 2 * pad), bool)
-    big[pad:pad + H, pad:pad + W] = blocked
-    out = np.zeros((H, W), bool)
-    for dy in (-5, -3, -1):
-        for dx in (-half, -2, 0, 2, half - 1):
-            out |= big[pad + dy:pad + dy + H, pad + dx:pad + dx + W]
-    return out
+    """Đúng như WorldPlayer._blocked_at (World.area_blocked): chân (x, y) bị chặn nếu BẤT KỲ pixel nào của khung
+    x−half … x+half−1 × y−5 … y−1 bị chặn (hoặc ngoài bản đồ). (Trước đây player lấy mẫu thưa 5×3 điểm → lọt rào mảnh.)"""
+    return foot_blocked_dense(blocked, half)
 
 
 def foot_blocked_dense(blocked, half):
@@ -855,11 +937,17 @@ def main():
     SEQS_TABLE[0] = seqs.table
     traffic = {r["name"] for r in rows if world_map_traffic.is_traffic(r)}
     log("giao thông tách khỏi bản đồ: %d layer" % len(traffic))
+    swimmers = {r["name"] for r in rows if world_map_swimmers.is_swimmer(r)}
+    # Node bản đồ của cá/vịt vẫn giữ (race_game.gd lấy ảnh E_vit_01…) nhưng game/world/pond_life.gd ẩn đi lúc chơi và
+    # cho từng con bơi trong ao của nó (swimmers.json).
+    log("cá/vịt bơi lúc chơi (ẩn node bản đồ khi chạy): %d layer" % len(swimmers))
     ctx = world_map_extras.Context(rows, by_name, L, raw, packer, seqs, make_node, args.export_dir)
     ctx.hidden = set(dups) | traffic
     packer.tag = "extras"
     extra = world_map_extras.build(ctx)
-    hidden = set(dups) | set(extra.hide) | traffic
+    removed = {r["name"] for r in rows if world_map_traffic.REMOVED_NPC_RE.match(r["name"])}
+    log("bỏ khỏi bản đồ (NPC sân bóng): %d layer" % len(removed))
+    hidden = set(dups) | set(extra.hide) | traffic | removed
     zones = extra.clear_zones
     report = {}
     below = build_flat_role(rows, L, packer, seqs, "below", report, zones, hidden, extra.below_static, extra.below_nodes)
@@ -899,6 +987,7 @@ def main():
                 "atlases": atlases, "seqs": seqs.table, "below": below, "object": objects, "above": above}
     with open(os.path.join(out, "world_layers.json"), "w", encoding="utf8") as f:
         json.dump(manifest, f, separators=(",", ":"), ensure_ascii=False)
+    world_map_night.build(out, args.export_dir, manifest, atlases, log)
     vram = sum(w * h * 4 for w, h in sizes)
     log("VRAM atlas ≈ %.1f MB (%d trang: %s)" % (vram / 1e6, len(sizes), sizes))
 
@@ -912,8 +1001,16 @@ def main():
         blocked &= ~ndimage.binary_fill_holes(L.mask(row))
     for rect in OPEN_RECTS:
         rect_mask(blocked, rect, False)
+    freed = free_small_vegetation(blocked, rows, L, hidden | traffic)
+    log("cây cỏ nhỏ đi xuyên được: %d mảng, %d px" % freed)
     for rect in EXTRA_BLOCKERS:
         rect_mask(blocked, rect, True)
+    for name in STRUCTURE_LAYERS:
+        row = by_name.get(name)
+        if row is None:
+            log("  CẢNH BÁO: không có layer công trình %s" % name)
+            continue
+        blocked |= ndimage.binary_fill_holes(L.mask(row))
     for zone in zones:
         x0, y0, x1, y1 = zone
         blocked[y0:y1, x0:x1] &= ~extra.zone_unblock[y0:y1, x0:x1]
@@ -957,10 +1054,20 @@ def main():
     # ---- giao thông + người đứng (dữ liệu cho hệ thống giao thông / người đi bộ lúc chạy)
     tdata, nav_water, roads = world_map_traffic.build(rows, by_name, L, out, ms, foot, reach, blocked, raw, import_as_image)
     world_map_traffic.build_people(rows, L, out, hidden, ms)
+    world_map_swimmers.build(rows, L, out, ms, log)
     # sửa lỗi sau dựng: nước dưới mọi cầu + rạch bị lá dừa che, vỏ lãi bốc đầu ngồi trên mặt nước, ông câu cá quay mặt ra
     # nước, vỏ lãi người chơi nhìn dọc (tools/art/world_map_fixes.py)
     world_map_fixes.apply(out, log)
+    # v7: vỏ lãi không bao giờ chạy trên bờ/cù lao/cầu tàu (tools/art/world_map_boats.py)
+    bad = world_map_boats.apply(out, rows, by_name, L, log)
+    if bad:
+        raise SystemExit("CÒN %d điểm đường vỏ lãi nằm ngoài nước" % bad)
+    with open(os.path.join(out, "traffic.json"), encoding="utf8") as f:
+        tdata = json.load(f)
+    nav_water = np.array(Image.open(os.path.join(out, "water.png")).convert("L")) > 0
     traffic_audit(tdata, nav_water, roads, preview, audit_dir)
+    # bản đồ minh hoạ cho phím M (vẽ lại từ minimap + nước + đường + cầu) – Godot nhập như texture (như minimap.png)
+    build_illustrated_map.build(out)
     total = sum(os.path.getsize(os.path.join(out, n)) for n in os.listdir(out))
     log("%s: %.1f MB trên đĩa, atlas=%d, below=%d object=%d above=%d, %.1fs" % (
         OUT_REL, total / 1e6, len(atlases), len(below), len(objects), len(above), time.time() - t0))

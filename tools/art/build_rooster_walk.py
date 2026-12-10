@@ -15,9 +15,15 @@
    Tag: idle, walk (run_right), scratch (run_left = bước lùi cào đất), flap (jump: vỗ cánh nhảy), crow (gáy thị uy),
    peck (CÚI MỔ – dựng từ idle khung 1 xoay quanh chân 14°/28°/38°, cả mặt nạ + đồ).
    Đông Tảo (dongtao_fight_combo.aseprite): idle, walk, scratch (= walk), flap (= TAUNT_DamNguc), crow, peck.
+   Bộ giống 2026-12 (v = tre_vang, choi, trui, tre_trang, ac): dựng từ sheet trận đã xuất sẵn
+   game/art/fighters/<kit>_sheet.png + _mask.png + .json (bản sạch, không FX ở idle/walk) – cùng cách thu nhỏ, cùng
+   tỉ lệ 0,375 (gà tre ×0,9). Tag: idle, walk, scratch (= walk_back nếu có, không thì walk), flap (= jump nếu có, không
+   thì tag TAUNT đầu tiên), crow (tag TAUNT đầu tiên), peck (idle khung 1 cúi mổ). Lớp đồ: game/art/gear/<kit>_<món>.png
+   nếu đã có (cùng bố cục ô sheet trận của kit).
 File .aseprite chỉ được đọc, không bao giờ bị sửa.
 
-Chạy:  python tools/art/build_rooster_walk.py              (ghi cả hai phần)
+Chạy:  python tools/art/build_rooster_walk.py              (ghi cả hai phần + bộ giống mới)
+       python tools/art/build_rooster_walk.py --kits-only  (chỉ dựng sân cho bộ giống mới từ game/art/fighters/)
        python tools/art/build_rooster_walk.py --preview DIR (ghi thêm ảnh xem trước phóng to vào DIR)
 """
 from __future__ import annotations
@@ -48,7 +54,11 @@ YARD = os.path.join(ART, "home", "yard")
 CW, CH, COLS = 128, 112, 12
 FOOT = {"rooster": (56, 105), "dongtao": (57, 105)}
 ## Tỉ lệ thu nhỏ: gà nòi cao ~62 px art → ~23 px (ngang gối–hông người cao 57 px); gà tre ×0,9 như trong trận.
-SCALES = {"noi": 0.375, "tre": 0.375 * 0.9, "dongtao": 0.375}
+SCALES = {"noi": 0.375, "tre": 0.375 * 0.9, "dongtao": 0.375,
+          "tre_vang": 0.375 * 0.9, "choi": 0.375, "trui": 0.375, "tre_trang": 0.375 * 0.9, "ac": 0.375}
+## Bộ giống 2026-12: biến thể sân → kit (sheet trận game/art/fighters/<kit>_sheet.png).
+SHEET_KITS = {"noi": "noi", "dongtao": "dongtao", "tre_vang": "tre_vang", "choi": "choi", "trui": "trui", "tre_trang": "tre_trang", "ac": "ac"}
+FIGHTERS = os.path.join(ART, "fighters")
 HIDE_LAYERS = ("00_Shadow", "01_Afterimage", "09_FX")
 OUTLINE_LUMA = 60
 ## Màu mắt trong art gốc (màu, sai số) → 1 điểm mắt tối ở bản nhỏ.
@@ -174,18 +184,18 @@ def owner(n_src: int, n_out: int, s: float, off: float) -> np.ndarray:
 
 
 class Shrinker:
-    def __init__(self, s: float, foot):
+    def __init__(self, s: float, foot, cw: int = CW, ch: int = CH):
         self.s = s
         fx, fy = foot
         self.off_x = float(np.round(fx * s)) - fx * s
         self.off_y = float(np.ceil(fy * s - 1e-6)) - fy * s
-        self.w = int(np.ceil(CW * s + self.off_x))
-        self.h = int(np.ceil(CH * s + self.off_y))
+        self.w = int(np.ceil(cw * s + self.off_x))
+        self.h = int(np.ceil(ch * s + self.off_y))
         self.foot = (int(round(fx * s + self.off_x)), int(round(fy * s + self.off_y)))
-        self.wx = weights(CW, self.w, s, self.off_x)
-        self.wy = weights(CH, self.h, s, self.off_y)
-        self.ox = owner(CW, self.w, s, self.off_x)
-        self.oy = owner(CH, self.h, s, self.off_y)
+        self.wx = weights(cw, self.w, s, self.off_x)
+        self.wy = weights(ch, self.h, s, self.off_y)
+        self.ox = owner(cw, self.w, s, self.off_x)
+        self.oy = owner(ch, self.h, s, self.off_y)
 
     def area(self, a: np.ndarray) -> np.ndarray:
         return self.wy @ a @ self.wx.T
@@ -319,8 +329,87 @@ def plan_dongtao(combo_tmp: str):
     ]
 
 
-def build_variant(v: str, kit: str, plan, preview: str | None):
-    sh = Shrinker(SCALES[v], FOOT[kit])
+class SheetSource:
+    """Khung lấy thẳng từ sheet trận đã xuất (game/art/fighters/<kit>_sheet.png + _mask.png + .json)."""
+
+    def __init__(self, kit: str):
+        self.kit = kit
+        # Đông Tảo (bản v2) vẫn nằm ở game/art/dongtao_* (đường dẫn cũ của kit), các giống khác ở game/art/fighters/.
+        base = FIGHTERS if os.path.exists(os.path.join(FIGHTERS, kit + ".json")) else ART
+        with open(os.path.join(base, kit + ".json"), encoding="utf-8") as fh:
+            self.meta = json.load(fh)
+        self.cw, self.ch = (int(v) for v in self.meta["cell"])
+        self.cols = int(self.meta.get("cols", COLS))
+        self.sheet = np.array(Image.open(os.path.join(base, kit + "_sheet.png")).convert("RGBA"))
+        self.mask = np.array(Image.open(os.path.join(base, kit + "_mask.png")).convert("RGBA")).astype(np.int32)
+
+    def _cell(self, arr: np.ndarray, f: int) -> np.ndarray:
+        i = f - 1
+        x, y = (i % self.cols) * self.cw, (i // self.cols) * self.ch
+        return arr[y:y + self.ch, x:x + self.cw].copy()
+
+    def frame(self, f: int):
+        rgba = self._cell(self.sheet, f)
+        m = self._cell(self.mask, f)
+        roles = (m[:, :, 0] + 16) // 32
+        roles[m[:, :, 3] == 0] = 0
+        roles[rgba[:, :, 3] == 0] = 0
+        return rgba, roles
+
+    def gear_cell(self, item: str, f: int):
+        if getattr(self, "_gear_item", None) != item:      # sheet đồ trận rất to: mở một lần cho mỗi món
+            self._gear_item = item
+            self._gear_img = np.array(Image.open(os.path.join(GEAR, "%s_%s.png" % (self.kit, item))).convert("RGBA"))
+        return self._cell(self._gear_img, f)
+
+    def foot(self):
+        """Điểm chân: lấy "foot" trong game/battle/kits/kit_<kit>.gd nếu có, không thì tâm chân (mã 5) ở đáy idle."""
+        kit_gd = os.path.join(ROOT, "game", "battle", "kits", "kit_%s.gd" % self.kit)
+        if os.path.exists(kit_gd):
+            import re
+            with open(kit_gd, encoding="utf-8") as fh:
+                m = re.search(r'"foot":\s*Vector2\(\s*([\d.]+)\s*,\s*([\d.]+)\s*\)', fh.read())
+            if m:
+                return (float(m.group(1)), float(m.group(2)))
+        if self.kit in FOOT:                                # Đông Tảo: chân ghi trong moves.gd (57, 105)
+            return FOOT[self.kit]
+        rgba, roles = self.frame(int(self.meta["tags"]["idle"][0]))
+        ys, xs = np.nonzero(rgba[:, :, 3] > 0)
+        bottom = int(ys.max()) + 1
+        ly, lx = np.nonzero(roles == 5)
+        near = ly >= bottom - 4
+        fx = float(lx[near].mean()) if near.any() else float(xs.mean())
+        return (round(fx), bottom)
+
+
+def _load(src, f: int):
+    return src.frame(f) if isinstance(src, SheetSource) else load_frame(src, f)
+
+
+def plan_sheet(src: SheetSource):
+    t, d = src.meta["tags"], src.meta["durations"]
+
+    def rng(name):
+        a, b = t[name]
+        return [(src, f, 0.0, f, d[f - 1]) for f in range(a, b + 1)]
+    taunts = [n for n in t if n.startswith("TAUNT")]
+    crow = taunts[0] if taunts else "idle"
+    i1 = int(t["idle"][0])
+    return [
+        ("idle", rng("idle")),
+        ("walk", rng("walk")),
+        ("scratch", rng("walk_back" if "walk_back" in t else "walk")),
+        ("flap", rng("jump" if "jump" in t else crow)),
+        ("crow", rng(crow)),
+        ("peck", [(src, i1, ang, i1, 90) for ang in PECK_ANGLES]),
+    ]
+
+
+def build_variant(v: str, kit: str, plan, preview: str | None, src: SheetSource | None = None):
+    if src is not None:
+        sh = Shrinker(SCALES[v], src.foot(), src.cw, src.ch)
+    else:
+        sh = Shrinker(SCALES[v], FOOT[kit])
     frames = [fr for _, lst in plan for fr in lst]
     n = len(frames)
     rows = (n + COLS - 1) // COLS
@@ -331,11 +420,11 @@ def build_variant(v: str, kit: str, plan, preview: str | None):
     for name, lst in plan:
         tags[name] = [k + 1, k + len(lst)]
         for (tmp, f, ang, _g, ms) in lst:
-            rgba, roles = load_frame(tmp, f)
+            rgba, roles = _load(tmp, f)
             if ang:
                 zone = leg_zone(roles)
                 rgba, roles = bend(rgba, roles, ang, zone, hip_of(roles))
-            small, sroles = sh.shrink(rgba, roles, eye=EYE[kit], selout=True)
+            small, sroles = sh.shrink(rgba, roles, eye=EYE.get(kit), selout=True)
             x, y = (k % COLS) * sh.w, (k // COLS) * sh.h
             sheet[y:y + sh.h, x:x + sh.w] = small
             m = np.zeros((sh.h, sh.w, 4), dtype=np.uint8)
@@ -351,15 +440,21 @@ def build_variant(v: str, kit: str, plan, preview: str | None):
     Image.fromarray(sheet, "RGBA").save(os.path.join(YARD, v + "_sheet.png"), optimize=True)
     Image.fromarray(mask, "RGBA").save(os.path.join(YARD, v + "_mask.png"), optimize=True)
     items = gear_items(kit)
-    for item in items:
+    for item in list(items):
         g = np.zeros_like(sheet)
         cache = {}
+        try:
+            (src.gear_cell(item, 1) if src is not None else gear_cell(kit, item, 1))
+        except (OSError, ValueError) as e:     # ảnh đồ đang được ghi dở (build_gear.py chạy song song) → bỏ qua món này
+            print("  %s: bỏ qua lớp đồ %s (%s)" % (v, item, e))
+            items.remove(item)
+            continue
         for k, (tmp, f, ang, gf, ms) in enumerate(frames):
             key = (gf, ang)
             if key not in cache:
-                cell = gear_cell(kit, item, gf)
+                cell = src.gear_cell(item, gf) if src is not None else gear_cell(kit, item, gf)
                 if ang:
-                    _, r0 = load_frame(tmp, f)
+                    _, r0 = _load(tmp, f)
                     cell = bend(cell, None, ang, leg_zone(r0), hip_of(r0))[0]
                 cache[key] = sh.shrink(cell, None, thr=0.4, outline=True)[0] if cell[:, :, 3].any() \
                     else np.zeros((sh.h, sh.w, 4), dtype=np.uint8)
@@ -405,6 +500,9 @@ def main():
     if "--preview" in sys.argv:
         preview = sys.argv[sys.argv.index("--preview") + 1]
         os.makedirs(preview, exist_ok=True)
+    if "--kits-only" in sys.argv:
+        build_sheet_kits(preview)
+        return
     # 1) sheet đầy đủ rooster_walk_* (cùng định dạng sheet trận)
     tmp = tempfile.mkdtemp(prefix="rooster_walk_")
     try:
@@ -423,12 +521,22 @@ def main():
         export_clean(SRC_ROOSTER_COMBO, rcombo_tmp)
         export_clean(SRC_DONGTAO_COMBO, dcombo_tmp)
         rplan = plan_rooster(walk_tmp, rcombo_tmp)
-        build_variant("noi", "rooster", rplan, preview)
+        # Gà nòi và Đông Tảo (bản vẽ 2026-12) dựng từ sheet trận trong build_sheet_kits(); "tre" cũ giữ art rooster.
         build_variant("tre", "rooster", rplan, preview)
-        build_variant("dongtao", "dongtao", plan_dongtao(dcombo_tmp), preview)
     finally:
         for t in (walk_tmp, rcombo_tmp, dcombo_tmp):
             shutil.rmtree(t, ignore_errors=True)
+    build_sheet_kits(preview)
+
+
+def build_sheet_kits(preview: str | None):
+    """Sân nhà cho bộ giống 2026-12, từ sheet trận đã xuất (không cần Aseprite)."""
+    for v, kit in SHEET_KITS.items():
+        if not any(os.path.exists(os.path.join(d, kit + "_sheet.png")) for d in (FIGHTERS, ART)):
+            print("%s: thiếu game/art/fighters/%s_sheet.png – bỏ qua" % (v, kit))
+            continue
+        src = SheetSource(kit)
+        build_variant(v, kit, plan_sheet(src), preview, src)
 
 
 if __name__ == "__main__":

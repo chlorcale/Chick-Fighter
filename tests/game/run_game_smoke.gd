@@ -1,4 +1,5 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Smoke test lớp game/: khám phá (4 hướng, xe máy, đò qua sông) và bộ chiêu trong trận.
 ## Wave 2 (bước 50+): vũ khí đổi lối đánh, chỉ số/passive đồ, passive giống, đột biến, báo công an (2 kết cục),
@@ -75,9 +76,9 @@ func _physics_process(_delta: float) -> bool:
 				return false
 			var p: WorldPlayer = _world.player
 			_check(not p._blocked_at(World.SPAWN), "spawn is walkable")
-			_check(_world.is_blocked(300, 400), "river is blocked")
-			_check(_world.is_blocked(100, 60), "house is blocked")
-			_check(not _world.is_blocked(660, 580), "canal road bridge is walkable")
+			_check(_world.is_blocked(300, 1120), "river is blocked")  # toạ độ bản đồ v6/v7 (+720)
+			_check(_world.is_blocked(1500, 1578), "home house wall is blocked")
+			_check(not _world.is_blocked(660, 1300), "canal road bridge is walkable")
 			_check(_world.map_view.frame_count == 96 and _world.map_view.frame_ms == 80, "map runs all 96 frames at 80 ms")
 			_check(_world.map_view._animated.size() > 100, "map has animated layers (%d)" % _world.map_view._animated.size())
 			_check(is_equal_approx(p._sprite.scale.x, WorldPlayer.SPRITE_SCALE), "player drawn at NPC scale")
@@ -102,10 +103,10 @@ func _physics_process(_delta: float) -> bool:
 		3:
 			if _frames < 400:
 				return false
-			_check(_world.player.position.y < 285.0, "river bank stops the player (y=%.0f)" % _world.player.position.y)
+			_check(_world.player.position.y < 1690.0, "solid ground south of home stops the player (y=%.0f)" % _world.player.position.y)
 			Input.action_release(&"p1_crouch")
 			# Xe máy: đi nhanh hơn.
-			_world.player.position = Vector2(300, 220)
+			_world.player.position = Vector2(300, 940)
 			_world.mount_bike(true)
 			_start = _world.player.position
 			Input.action_press(&"p1_right")
@@ -131,19 +132,19 @@ func _physics_process(_delta: float) -> bool:
 			_next()
 		# ---------------------------------------------------------------- trận
 		6:
-			# Combo 1: J → J (Đá Nhẹ) → K → L.
+			# Combo 1: J → J (Mổ Đôi – kit gà nòi 2026-12; Đá Nhẹ ở kit rooster cũ) → K → L.
 			if _frames == 2:
 				_setup_duel(450, 560)
 			for pair in [[4, InputBits.LIGHT], [13, InputBits.LIGHT], [22, InputBits.HEAVY], [32, InputBits.SPECIAL]]:
 				_tap(0, int(pair[1]), int(pair[0]), _frames)
 			_max_combo = maxi(_max_combo, _p(0).combo_hits)
-			if _p(0).move.get("id", &"") == &"da_nhe":
+			if _p(0).move.get("id", &"") in [&"da_nhe", &"mo_doi"]:
 				_seen["da_nhe"] = true
 			if _p(1).react == &"te":
 				_seen["te"] = true
 			if _frames == 140:
 				_check(_max_combo >= 4, "J J K L chains into a 4-hit combo (max %d)" % _max_combo)
-				_check(_seen.has("da_nhe"), "second J in a chain becomes Đá Nhẹ")
+				_check(_seen.has("da_nhe"), "second J in a chain becomes Mổ Đôi / Đá Nhẹ")
 				_check(_seen.has("te"), "Đá Cựa Bay knocks down (TE_NgaNgua)")
 				_new_battle(_side(), _side())
 				_next()
@@ -358,7 +359,7 @@ func _dongtao_step() -> bool:
 				_check(d.body.health_max_hp == int(round(float(tank_hp) * BattleDirector.HEALTH_SCALE)),
 					"match HP uses the round health scale (%d)" % d.body.health_max_hp)
 				_check(is_equal_approx(sqrt(3.0 / float(d.stats["weight"])), 0.5), "Đông Tảo takes 50% knockback (weight 12)")
-				_check(_p(1).kit == Moves.KIT_ROOSTER, "default breed keeps the rooster kit")
+				_check(_p(1).kit == Moves.KIT_NOI, "default breed (gà nòi) uses the noi kit")
 				d.source.push_event(InputBits.JUMP, true)
 				d.source.push_event(InputBits.CROUCH, true)
 			if _frames == 30:
@@ -924,8 +925,9 @@ func _wave2_step() -> bool:
 			if _frames == 2:
 				_setup_duel(450, 560)
 				var fast: Dictionary = _director._move_for(k, &"mo_nhanh")
-				_check(int(fast["startup"]) == int(_jab()["startup"]) - 2,
-					"Dao chân: Light startup %d → %d ticks" % [int(_jab()["startup"]), int(fast["startup"])])
+				var base_jab: Dictionary = Moves.get_move(&"mo_nhanh", k.kit)
+				_check(int(fast["startup"]) == int(base_jab["startup"]) - 2,
+					"Dao chân: Light startup %d → %d ticks" % [int(base_jab["startup"]), int(fast["startup"])])
 				_check(int(k.fl.get("light_combo_extra", 0)) == 1, "Dao chân: one extra Light in the chain")
 			for t in [4, 13, 22, 31]:
 				_tap(0, InputBits.LIGHT, t, _frames)

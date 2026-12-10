@@ -1,5 +1,6 @@
 class_name DialogBox
 extends CanvasLayer
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Hộp thoại kiểu sổ gỗ cổ (UISkin): khung gỗ có đinh tán + ruột giấy dó, bảng tên ván gỗ nhô trên khung,
 ## khung chân dung viền đồng, chữ chạy có tiếng "bíp" nhẹ, dấu ▼ nhún nhảy khi chờ bấm, lựa chọn có mũi tên chỉ.
@@ -7,6 +8,10 @@ extends CanvasLayer
 ## Lựa chọn: danh sách cuộn theo cửa sổ (tối đa MAX_VISIBLE_OPTIONS dòng, có ▲/▼ khi còn nữa),
 ## hộp thoại nới lên trên khi cần nên lựa chọn đang chọn luôn nằm trong khung.
 ## Font: make_font() – font pixel riêng của game (game/fonts/chick_body.ttf, chick_bold.ttf; tools/art/build_font.py).
+## Esc: thoát hội thoại (khỏi phải chọn "Thôi"): say() bỏ các câu còn lại; choose() trả về lựa chọn huỷ – lựa chọn cuối
+## mở đầu bằng "Thôi…", "Dạ thôi…", "Để…", "Chưa…" (find_cancel_option) hoặc cancel_index do nơi gọi đưa; không có
+## lựa chọn huỷ (vd. câu đố) thì Esc không làm gì; ask_name() giữ tên mặc định. Esc bị nuốt (_input) nên không lọt
+## xuống màn chơi / bảng tạm dừng trong cùng khung hình.
 
 signal _advanced
 signal _chosen(index: int)
@@ -30,6 +35,9 @@ const PORTRAITS: Dictionary = {
 	"Hai Bến Tre": "crowd_2", "Ba Cà Mau": "fisher", "Năm Châu Đốc": "crowd_4", "Sáu Vĩnh Long": "crowd_5",
 	"Tám Cần Thơ": "crowd_1", "Chín Sài Gòn": "crowd_3", "Mười Đồng Tháp": "crowd_2", "Út Hà Tiên": "fisher",
 	"Ông Bảy Bạc Liêu": "crowd_5", "Thầy Cửu": "temple_man",
+	# năm xe meme ở chợ (game/story/story_shops.gd, tools/art/build_market_carts.py)
+	"Mèo Gồng": "meo_gong", "Doge Trứng": "doge_trung", "Mèo Đen Vỗ Tay": "meo_den_vo_tay", "Chú Walter": "cho_walter",
+	"Mèo Lịch Sự": "meo_lich_su",
 }
 const SPEAKER_COLORS: Dictionary = {
 	"Mẹ": Color(1.0, 0.7, 0.75), "Chú Tư": Color(1.0, 0.8, 0.35), "Tèo": Color(0.6, 0.9, 1.0),
@@ -42,6 +50,8 @@ const SPEAKER_COLORS: Dictionary = {
 	"Cô Diệu": Color(0.95, 0.6, 0.85), "Công an": Color(0.55, 0.8, 0.55), "Chú công an": Color(0.55, 0.8, 0.55),
 	"Tổng đài": Color(0.7, 0.9, 0.9), "Chú Tư (điện thoại)": Color(1.0, 0.8, 0.35), "Mẹo": Color(0.6, 1.0, 0.85),
 	"Ba": Color(0.8, 0.85, 1.0), "Em trai": Color(0.7, 1.0, 0.8),
+	"Mèo Gồng": Color(1.0, 0.55, 0.45), "Doge Trứng": Color(1.0, 0.85, 0.45), "Mèo Đen Vỗ Tay": Color(0.8, 0.75, 1.0),
+	"Chú Walter": Color(0.95, 0.9, 0.8), "Mèo Lịch Sự": Color(0.65, 0.9, 1.0),
 }
 const CHARS_PER_SECOND: float = 55.0
 const FONT_DIR: String = "res://game/fonts/"
@@ -61,6 +71,9 @@ const NARRATION_COLOR: String = "#7a5636"
 const PORTRAIT_AREA: Vector2 = Vector2(132, 150)
 ## Một tiếng bíp mỗi BLIP_EVERY ký tự hiện ra.
 const BLIP_EVERY: int = 3
+const ESC_HINT: String = "Esc: thoát"
+## Lựa chọn CUỐI mở đầu bằng một trong các chữ này (không phân biệt hoa thường) = lựa chọn "Thôi" mà Esc chọn giùm.
+const CANCEL_PREFIXES: Array[String] = ["thôi", "dạ thôi", "dạ, thôi", "để ", "chưa "]
 
 static var _font_cache: Dictionary = {}
 
@@ -91,6 +104,11 @@ var _time: float = 0.0
 var _blip_count: int = 0
 var _row_selected_style: StyleBoxFlat
 var _row_style: StyleBoxEmpty
+## Esc trong say(): bỏ các câu còn lại của lượt thoại đang chạy.
+var _skip_lines: bool = false
+## Lựa chọn Esc trả về trong choose() (−1 = không có, Esc không làm gì).
+var _cancel_index: int = -1
+var _default_name: String = ""
 
 
 ## Font của toàn bộ game: font pixel riêng (chick_body / chick_bold, phóng nguyên lần, không khử răng cưa),
@@ -334,27 +352,35 @@ func _fit_portrait() -> void:
 
 ## lines: mảng [người nói, câu thoại]. Người nói rỗng = lời dẫn.
 func say(lines: Array) -> void:
+	_skip_lines = false
 	for line in lines:
+		if _skip_lines:
+			break # Esc: bỏ các câu còn lại
 		_mode = 1
 		_show_speaker(String(line[0]))
 		_text.text = String(line[1]) if line[0] != "" else "[color=%s]%s[/color]" % [NARRATION_COLOR, String(line[1])]
 		_text.visible_ratio = 0.0
 		_blip_count = 0
-		_hint.text = "[E] tiếp"
+		_hint.text = "[E] tiếp   " + ESC_HINT
 		await _advanced
+	_skip_lines = false
 	_close()
 
 
 ## details (tuỳ chọn): mô tả cho từng lựa chọn, hiện dưới câu hỏi khi lựa chọn đó đang được chọn.
-func choose(speaker: String, prompt: String, options: Array, details: Array = []) -> int:
+## cancel_index: lựa chọn mà Esc trả về; −2 (mặc định) = tự dò (find_cancel_option), −1 = Esc không làm gì.
+func choose(speaker: String, prompt: String, options: Array, details: Array = [], cancel_index: int = -2) -> int:
 	_mode = 2
 	_options = options
 	_details = details
 	_option_index = 0
 	_option_top = 0
 	_body = prompt
+	_cancel_index = find_cancel_option(options) if cancel_index == -2 else cancel_index
+	if _cancel_index >= options.size():
+		_cancel_index = -1
 	_show_speaker(speaker)
-	_hint.text = "[W/S] chọn   [E] xác nhận"
+	_hint.text = "[W/S] chọn   [E] xác nhận" + ("   " + ESC_HINT if _cancel_index >= 0 else "")
 	_text.text = prompt
 	_text.visible_ratio = 1.0
 	_set_choice_layout(true)
@@ -375,7 +401,8 @@ func ask_name(speaker: String, prompt: String, default_name: String) -> String:
 	_text.fit_content = true
 	_text.size_flags_vertical = Control.SIZE_FILL
 	_text.custom_minimum_size.y = 0.0
-	_hint.text = "Gõ tên rồi nhấn Enter"
+	_hint.text = "Gõ tên rồi nhấn Enter   Esc: giữ tên %s" % default_name
+	_default_name = default_name
 	_name_edit.text = default_name
 	_name_edit.visible = true
 	_name_edit.grab_focus()
@@ -387,6 +414,50 @@ func ask_name(speaker: String, prompt: String, default_name: String) -> String:
 	layer = 50
 	value = value.strip_edges()
 	return default_name if value == "" else value
+
+
+## Lựa chọn "Thôi" của một danh sách: lựa chọn CUỐI nếu nó mở đầu bằng CANCEL_PREFIXES, không thì −1.
+static func find_cancel_option(options: Array) -> int:
+	if options.is_empty():
+		return -1
+	var last: String = String(options[options.size() - 1]).strip_edges().to_lower()
+	for prefix in CANCEL_PREFIXES:
+		if last.begins_with(prefix):
+			return options.size() - 1
+	return -1
+
+
+## Esc khi đang thoại: say() đóng luôn (bỏ câu còn lại), choose() trả về lựa chọn huỷ, ask_name() giữ tên mặc định.
+## Trả về false nếu Esc không có tác dụng (choose() không có lựa chọn huỷ, hoặc hộp thoại đang đóng).
+func escape() -> bool:
+	match _mode:
+		1:
+			_skip_lines = true
+			_sfx.play(&"select", -10.0)
+			_advanced.emit()
+			return true
+		2:
+			if _cancel_index < 0 or _cancel_index >= _options.size():
+				return false
+			_option_index = _cancel_index
+			_chosen.emit(_cancel_index)
+			return true
+		3:
+			_named.emit(_default_name)
+			return true
+	return false
+
+
+## Esc nhận ở _input (trước ô nhập tên và trước _unhandled_input của màn chơi / bảng tạm dừng) rồi nuốt luôn.
+func _input(event: InputEvent) -> void:
+	if _mode == 0 or not (event is InputEventKey):
+		return
+	var key := event as InputEventKey
+	if key.physical_keycode != KEY_ESCAPE and key.keycode != KEY_ESCAPE:
+		return
+	get_viewport().set_input_as_handled()
+	if key.pressed and not key.echo:
+		escape()
 
 
 func _close() -> void:
@@ -446,7 +517,7 @@ func _refresh_options() -> void:
 		var selected: bool = i == _option_index
 		row.text = String(_options[i])
 		row.add_theme_color_override("font_color", OPTION_SELECTED_COLOR if selected else OPTION_COLOR)
-		row.add_theme_stylebox_override("normal", _row_selected_style if selected else _row_style)
+		row.add_theme_stylebox_override("normal", (_row_selected_style as StyleBox) if selected else (_row_style as StyleBox))
 	var windowed: bool = count > shown
 	_more_up.visible = windowed
 	_more_down.visible = windowed

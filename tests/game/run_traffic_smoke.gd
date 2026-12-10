@@ -1,5 +1,7 @@
 extends SceneTree
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
+## (Toạ độ bản đồ v6/v7: xóm cũ dời +720 – các mốc cũ của test đã cộng 720.)
 ## Smoke test thế giới sống: giao thông (game/world/traffic.gd), vỏ lãi của người chơi (player_boat.gd), người đi bộ
 ## (pedestrians.gd) trên World thật (không qua main).
 ## - mọi spawn dựng được; xe chạy theo đường, nằm trên mặt đường / mặt nước; không chồng nhau trên cùng đường
@@ -58,6 +60,17 @@ func _check(condition: bool, label: String) -> void:
 	print(("PASS  " if condition else "FAIL  ") + label)
 	if not condition:
 		_failures += 1
+
+
+## Số người walker_candidate (không keep_static) trong people.json – bản đồ v7 có nhiều hơn 79 của v6.
+func _walker_candidates() -> int:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://game/art/world_map/people.json"))
+	var people: Array = data.get("people", []) if typeof(data) == TYPE_DICTIONARY else (data if typeof(data) == TYPE_ARRAY else [])
+	var n: int = 0
+	for p in people:
+		if bool(p.get("walker_candidate", false)) and not bool(p.get("keep_static", false)):
+			n += 1
+	return n
 
 
 func _initialize() -> void:
@@ -195,7 +208,9 @@ func _physics_process(_delta: float) -> bool:
 			_check(_traffic.route("river_main_west").next == "river_market_west" and _traffic.route("river_village_east").next == "uturn_village",
 				"river gaps linked: main river continues west through the floating market, village river turns at the wooden bridge")
 			_check(_world.race_bike_source.is_valid(), "World.race_bike_source hooked to the live traffic")
-			_check(_peds.walkers.size() == 79, "79 walker candidates replaced by live pedestrians (%d)" % _peds.walkers.size())
+			var want_walkers: int = _walker_candidates()
+			_check(want_walkers >= 79 and _peds.walkers.size() == want_walkers,
+				"all %d walker candidates of people.json replaced by live pedestrians (%d)" % [want_walkers, _peds.walkers.size()])
 			var hidden_ok: bool = true
 			for w in _peds.walkers:
 				if _world.map_view.has_node_named(w["id"]):
@@ -210,7 +225,7 @@ func _physics_process(_delta: float) -> bool:
 			_static_checks()
 			for v in _traffic.vehicles:
 				_s0[v.index] = [v.route, v.s, v.active]
-			_place_player(Vector2(2480, 230))
+			_place_player(Vector2(2480, 950))
 			_next()
 		1:
 			# 6 s chạy: mẫu vị trí, không chồng nhau.
@@ -296,7 +311,9 @@ func _physics_process(_delta: float) -> bool:
 		7:
 			if _frames < 120:
 				return false
-			_check(_veh.v > 60.0 and _veh.yielding_to == "", "bike resumes once the player leaves the lane (v=%.0f)" % _veh.v)
+			# (bản đồ v7 đông người đi bộ hơn: xe có thể đang nhường một người đi bộ băng qua – vẫn đúng, miễn không còn chờ người chơi)
+			_check(_veh.yielding_to != "player" and (_veh.v > 60.0 or _veh.yielding_to == "ped"),
+				"bike resumes once the player leaves the lane (v=%.0f, yielding_to=%s)" % [_veh.v, _veh.yielding_to])
 			# Ra mép bản đồ → biến mất → xuất hiện lại ở đầu đường.
 			_put_vehicle(_veh, "road_T3_east", _traffic.route("road_T3_east").length - 0.5)
 			_next()
@@ -418,7 +435,7 @@ func _physics_process(_delta: float) -> bool:
 				return false
 			_check(not _tmp.has("left_water") and _boat.bumps > int(_tmp["bumps"]), "boat cannot enter land (bumps the bank, %d bumps)" % (_boat.bumps - int(_tmp["bumps"])))
 			# Cầu thấp: cầu gỗ qua sông x 1389–1417.
-			var spot: Variant = _find_clear(Vector2(1470, 470), 8, 1440.0, 1620.0)
+			var spot: Variant = _find_clear(Vector2(1470, 1190), 8, 1440.0, 1620.0)
 			_check(spot != null, "found open water just east of the low wooden bridge")
 			if spot != null:
 				_boat.call("place", spot, 8)
@@ -431,7 +448,7 @@ func _physics_process(_delta: float) -> bool:
 			var hull: Rect2 = _boat.call("hull_rect")
 			_check(hull.end.x < 1389.0, "the low wooden bridge no longer blocks: the player boat passes under it (hull right edge x=%.0f)" % hull.end.x)
 			# Cầu cao: cầu bê tông sông chính x 3583–3626.
-			var spot: Variant = _find_clear(Vector2(3720, 440), 8, 3660.0, 3800.0)
+			var spot: Variant = _find_clear(Vector2(3720, 1160), 8, 3660.0, 3800.0)
 			if spot != null:
 				_boat.call("place", spot, 8)
 				_boat.call("set_driving", true)
@@ -485,12 +502,17 @@ func _physics_process(_delta: float) -> bool:
 				"disembark on a plain bank lands on walkable ground connected to the village (%s)" % str(_world.player.position))
 			_check(not _world.ferry_moving and _world.ferry_boat != null, "village ferry untouched")
 			# Người đi bộ: camera ở chợ.
-			_place_player(Vector2(2300, 1300))
+			_place_player(Vector2(2300, 2020))
 			_tmp = {"p0": {}}
 			for w in _peds.walkers:
 				_tmp["p0"][w["index"]] = w["pos"]
 			_next()
 		21:
+			if not _tmp.has("p0"):   # bước trước hết giờ (_timeout nhảy thẳng sang đây) → vẫn dựng mốc vị trí
+				_place_player(Vector2(2300, 2020))
+				_tmp = {"p0": {}}
+				for w in _peds.walkers:
+					_tmp["p0"][w["index"]] = w["pos"]
 			for w in _peds.walkers:
 				if w["near"] and int(w["state"]) != 4:
 					var c: Vector2i = Vector2i(w["pos"]) / 4
@@ -549,7 +571,11 @@ func _physics_process(_delta: float) -> bool:
 		25:
 			if _frames < 90:
 				return false
-			_check(int(_peds.call("outside_count")) == _peds.walkers.size(), "in the morning everyone comes out again")
+			var stuck: Array = []
+			for w in _peds.walkers:
+				if w.get("stuck", false):
+					stuck.append(w["id"])
+			_check(int(_peds.call("outside_count")) == _peds.walkers.size(), "in the morning everyone comes out again (%d/%d out, stuck %s)" % [_peds.call("outside_count"), _peds.walkers.size(), str(stuck)])
 			# World tạm dừng.
 			_world.set_active(false)
 			_tmp = {"veh": [], "peds": [], "boat": _boat.center}
@@ -587,17 +613,17 @@ func _physics_process(_delta: float) -> bool:
 			_check(missing.is_empty(), "walking into every landmark area emits its visit_* event (missing %s)" % str(missing))
 			# Chạy xe lên cầu bê tông sông chính.
 			_world.mount_bike(true)
-			_place_player(Vector2(3604, 300), true)
+			_place_player(Vector2(3604, 1020), true)
 			_next_to(61)
 		61:
 			if _frames == 2:
-				_place_player(Vector2(3604, 430), true)
+				_place_player(Vector2(3604, 1150), true)
 			if _frames < 8:
 				return false
 			_check(_ach.has(&"first_bike") and _ach.has(&"bike_over_bridge"), "first_bike on mount and bike_over_bridge when riding onto a bridge")
 			# Vỏ lãi chui dưới cầu khỉ sông phía nam (cầu thấp – trước đây chặn), chạy về tây.
 			_world.mount_bike(false)
-			var spot: Variant = _find_clear(Vector2(3110, 1930), 8, 3060.0, 3200.0)
+			var spot: Variant = _find_clear(Vector2(3110, 2650), 8, 3060.0, 3200.0)
 			_check(spot != null, "open water east of the south-river monkey bridge")
 			if spot != null:
 				_boat.call("place", spot, 8)
@@ -618,7 +644,7 @@ func _physics_process(_delta: float) -> bool:
 			_check(_ach.has(&"boat_under_bridge") and bool(_tmp["duck"]), "boat_under_bridge emitted and the hero ducks under the deck")
 			# Rạch vườn: từ sông làng chạy thẳng nam qua cầu xi măng (cầu ngang trên kênh dọc).
 			var c: Variant = null
-			for y in range(530, 470, -2):
+			for y in range(1250, 1190, -2):
 				for x in range(660, 690, 2):
 					if _boat.call("footprint_clear", Vector2(x, y), 4):
 						c = Vector2(x, y)
@@ -635,9 +661,9 @@ func _physics_process(_delta: float) -> bool:
 		63:
 			if _frames < 240:
 				return false
-			_check(_boat.center.y > 640.0, "boat drives south under the cement bridge into the canal (y %.0f → %.0f)" % [float(_tmp.get("y0", 0.0)), _boat.center.y])
+			_check(_boat.center.y > 1360.0, "boat drives south under the cement bridge into the canal (y %.0f → %.0f)" % [float(_tmp.get("y0", 0.0)), _boat.center.y])
 			# Chuyến dài: cộng dồn quãng đã chạy (đặt gần ngưỡng rồi chạy thêm trên sông chính).
-			var open_spot: Variant = _find_clear(Vector2(2800, 470), 0, 2700.0, 2900.0)
+			var open_spot: Variant = _find_clear(Vector2(2800, 1190), 0, 2700.0, 2900.0)
 			if open_spot != null:
 				_boat.call("place", open_spot, 0)
 				_boat.call("set_driving", true)
@@ -652,7 +678,7 @@ func _physics_process(_delta: float) -> bool:
 			_world.boating = false
 			_boat.call("set_driving", false)
 			_world.player.can_move = true
-			_place_player(Vector2(131, 206))
+			_place_player(Vector2(131, 926))
 			_next_to(65)
 		65:
 			if _frames < 4:
@@ -785,7 +811,7 @@ func _static_checks() -> void:
 				else:
 					var base: Array = look["anchor"] if d == "east" else look["anchor_west"]
 					a = Vector2(base[0], base[1])
-				var off: int = _stern_offset(atlas_img, Rect2i(r[0], r[1], r[2], r[3]), d == "east") - int(a.y)
+				var off: int = _stern_offset(atlas_img, Rect2i(r[0], r[1], r[2], r[3]), d == "east", a.x) - int(a.y)
 				if off < 0 or off > 11:
 					boat_bad.append("%s/%s/%d:%d" % [id, d, i, off])
 			if look.get("shadow") != null:
@@ -835,11 +861,11 @@ func _static_checks() -> void:
 	_world.player.riding = false
 	_check(walk_count >= 15 and bike_bad.is_empty(), "the motorbike can cross all %d walkable bridges %s" % [walk_count, str(bike_bad)])
 	# --- thuyền: một vùng nước liền qua mọi sông/kênh chính và dưới mọi cầu trên sông
-	var reach: Dictionary = _boat_reach(Vector2(2526, 400))
+	var reach: Dictionary = _boat_reach(Vector2(2526, 1120))
 	var targets: Dictionary = {
-		"village river W end": Vector2(30, 440), "main river E end": Vector2(5090, 460), "floating market": Vector2(2700, 470),
-		"south river W end": Vector2(30, 1935), "south river E end": Vector2(5090, 1865), "kênh xáng": Vector2(3505, 1100),
-		"rạch vườn": Vector2(655, 1200),
+		"village river W end": Vector2(30, 1160), "main river E end": Vector2(5090, 1180), "floating market": Vector2(2700, 1190),
+		"south river W end": Vector2(30, 2655), "south river E end": Vector2(5090, 2585), "kênh xáng": Vector2(3505, 1820),
+		"rạch vườn": Vector2(695, 1900),
 	}
 	for b in MapView.traffic_data().get("bridges", []):
 		if not String(b["id"]).contains("rach_nho") and not String(b["id"]).contains("ao_") and not String(b["id"]).contains("muong") \
@@ -852,8 +878,9 @@ func _static_checks() -> void:
 	_check(miss.is_empty(), "player boat reaches both ends of every river, the canals and under every river bridge (%d targets, missing %s)" % [targets.size(), str(miss)])
 
 
-## Hàng đáy thân (đuôi) trong khung thuyền: cột dày ≥ 6 px ở 30% thân phía đuôi.
-static func _stern_offset(img: Image, r: Rect2i, east: bool) -> int:
+## Hàng đáy thân (đuôi) trong khung thuyền: cột dày ≥ 6 px ở 30% thân phía đuôi. Thân = từ mũi (cột đặc xa nhất theo
+## hướng chạy) tới điểm đối xứng qua mốc x (tâm thân) – bỏ bọt/tia nước phía sau đuôi của vỏ lãi v7.
+static func _stern_offset(img: Image, r: Rect2i, east: bool, anchor_x: float = -1.0) -> int:
 	var thick: Array[int] = []
 	var bottom: Array[int] = []
 	for x in range(r.size.x):
@@ -874,6 +901,11 @@ static func _stern_offset(img: Image, r: Rect2i, east: bool) -> int:
 			if lo < 0:
 				lo = x
 			hi = x
+	if anchor_x >= 0.0 and lo >= 0:
+		if east:
+			lo = maxi(lo, int(2.0 * anchor_x) - hi)
+		else:
+			hi = mini(hi, int(2.0 * anchor_x) - lo)
 	var span: int = hi - lo + 1
 	var best: int = -1
 	var from: int = lo if east else hi - int(span * 0.3)
@@ -920,7 +952,7 @@ func _cross(rect: Rect2i) -> bool:
 
 ## Ô 8 px có tâm thuyền đặt được (nhìn ngang hướng 0 hoặc nhìn dọc hướng 4) nối liền với điểm xuất phát (8 hướng).
 func _boat_reach(start: Vector2) -> Dictionary:
-	var cell: int = 8
+	var cell: int = 4   # thuyền đi liên tục – lưới 8 px bỏ sót khe lạch hẹp (rạch vườn ~20 px)
 	var open: Dictionary = {}
 	var s0 := Vector2i(start / float(cell))
 	var queue: Array[Vector2i] = [s0]
@@ -952,9 +984,9 @@ func _boat_fits(c: Vector2, h: int) -> bool:
 
 
 func _reach_near(reach: Dictionary, p: Vector2) -> bool:
-	var c := Vector2i(p / 8.0)
-	for dy in range(-6, 7):
-		for dx in range(-6, 7):
+	var c := Vector2i(p / 4.0)   # ô 4 px của _boat_reach – trong bán kính ~48 px
+	for dy in range(-12, 13):
+		for dx in range(-12, 13):
 			if reach.has(c + Vector2i(dx, dy)):
 				return true
 	return false
@@ -998,7 +1030,7 @@ func _find_clear(hint: Vector2, h: int, x0: float, x1: float) -> Variant:
 ## Thuyền đậu sát một bờ đất (không gần bến nào) để thử lên bờ.
 func _find_bank_boat() -> Variant:
 	for x in range(3000, 3500, 40):
-		for y in range(340, 560, 4):
+		for y in range(1060, 1280, 4):
 			var c := Vector2(x, y)
 			for h in [0, 8]:
 				if not _boat.call("footprint_clear", c, h):

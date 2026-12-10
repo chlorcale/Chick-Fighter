@@ -40,9 +40,14 @@ static func region(file: String, rect: Rect2i) -> Texture2D:
 	return atlas
 
 
-## Biến thể gà theo giống: 2 = Đông Tảo, còn lại (nòi/tre) dùng gà đỏ.
+## Biến thể gà ôm trong tay theo giống (BreedCatalog id). Chỉ có hai hình tí hon (hero_noi / hero_dongtao, vẽ bằng bảng
+## màu trong tools/art/build_escape.py): Đông Tảo chân to → "dongtao"; mọi giống thân gọn còn lại (nòi, tre vàng, chọi,
+## trụi lông, tre trắng, gà ác) → gà đỏ "noi" (ở cỡ 1 khung ~10 px khác biệt giữa các giống không đọc ra được).
+const BREED_VARIANTS: Dictionary = {0: "noi", 1: "noi", 2: "dongtao", 3: "noi", 4: "noi", 5: "noi", 6: "noi"}
+
+
 static func variant_for(chicken: Dictionary) -> String:
-	return "dongtao" if int(chicken.get("breed", 0)) == 2 else "noi"
+	return String(BREED_VARIANTS.get(int(chicken.get("breed", 0)), "noi"))
 
 
 ## Khung nhân vật nhìn ngang (ôm gà) theo tên trong Sheets.HERO.

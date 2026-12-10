@@ -155,12 +155,12 @@ func add_ground(node: Node2D) -> void:
 
 ## Ẩn/hiện một node của bản đồ theo tên (mọi layer, cả node động lẫn tĩnh).
 ## Node đã ẩn giữ nguyên trạng thái ẩn qua mọi frame.
-func set_node_hidden(node_name: String, hidden: bool) -> void:
+func set_node_hidden(node_name: String, is_hidden: bool) -> void:
 	var item: Dictionary = _by_name.get(node_name, {})
 	if item.is_empty():
 		push_warning("MapView: không có node '%s'" % node_name)
 		return
-	item["hidden"] = hidden
+	item["hidden"] = is_hidden
 	_place_item(item, maxi(_frame, 0))
 
 

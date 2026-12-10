@@ -16,6 +16,7 @@ const HomeState := preload("res://game/home/home_state.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
 const StoryLeagues := preload("res://game/story/story_leagues.gd")
 const Items := preload("res://game/data/items.gd")
+const TradeState := preload("res://game/sim/trade_state.gd")
 const ESCAPE_CUTSCENE := "res://game/escape/escape_cutscene.gd"
 const ESCAPE_GAME := "res://game/escape/escape_game.gd"
 
@@ -43,6 +44,9 @@ func _check(condition: bool, label: String) -> void:
 
 
 func _initialize() -> void:
+	# Trò làm thêm chạy theo giây thật (vd. SalesGame 40 s) mà _do() chờ theo số khung: headless không giới hạn FPS
+	# (máy rảnh >150 fps) thì hết khung trước khi hết giờ → khoá 60 fps cho ổn định.
+	Engine.max_fps = 60
 	GameState.save_path = "user://test_life_game.cfg"
 	Activities.save_path = "user://test_life_world.cfg"
 	HomeState.save_path = "user://test_life_home.cfg"
@@ -220,7 +224,8 @@ func _test_act1_finale() -> void:
 func _test_school() -> void:
 	_goto(0, 7 * 60 + 30, true)
 	_main.call("_refresh_status")
-	_check(StringName(_main.get("world").get("marker_target")) == &"thpt", "Monday morning objective points to THPT («%s»)" % _main.get("world").get("objective_text"))
+	# v6: đi học tự nguyện – mục tiêu buổi sáng không còn ép lên lớp.
+	_check(StringName(_main.get("world").get("marker_target")) != &"thpt", "Monday morning objective no longer forces THPT («%s»)" % _main.get("world").get("objective_text"))
 	var tech: int = GameState.technology
 	var t0: int = GameState.minutes
 	# Lớp học là trang mini-game riêng (quiz_page.gd): autopilot trả lời (đọc current_answer) thay cho hộp thoại.
@@ -311,6 +316,23 @@ func _test_shops() -> void:
 	var price: int = GameState.sell_price(GameState.chickens.size() - 1)
 	await _do(&"market_chicken", ["Bán %s" % String(GameState.chickens[GameState.chickens.size() - 1]["name"]), "Bán"])
 	_check(GameState.chickens.size() == n and GameState.money == before + price, "chicken stall: sell it back (+%d)" % price)
+	# xe meme mới: hạt giống (Chú Walter) và thu mua nông sản + cá (Mèo Lịch Sự)
+	var seeds0: int = TradeState.count(&"hat_rau_muong")
+	before = GameState.money
+	await _do(&"market_seeds", ["Hạt rau muống ×5"])
+	_check(TradeState.count(&"hat_rau_muong") == seeds0 + 5 and before - GameState.money == TradeState.buy_price(&"hat_rau_muong") * 5,
+		"seed cart (Chú Walter): 5 packs of hạt rau muống (paid %d)" % (before - GameState.money))
+	TradeState.add(&"ca_loc", 2)
+	TradeState.add(&"rau_muong", 3)
+	var expect: int = 0
+	for gid in TradeState.owned_ids(false):
+		expect += TradeState.sell_price(gid) * TradeState.count(gid)
+	before = GameState.money
+	await _do(&"market_produce", ["Bán sạch giỏ"])
+	_check(TradeState.total_units() == 0 and GameState.money == before + expect and TradeState.count(&"hat_rau_muong") == seeds0 + 5,
+		"produce cart (Mèo Lịch Sự): sells the whole basket incl. caught cá lóc (+%d), keeps seeds" % (GameState.money - before))
+	await _do(&"market_produce")
+	_check(GameState.money == before + expect, "produce cart: empty basket → just a greeting")
 	GameState.set_time(GameState.day, 19 * 60)
 	before = GameState.money
 	await _do(&"market_gear", ["Cựa đồng"])
@@ -369,6 +391,8 @@ func _test_lien_tinh() -> void:
 	await _do(&"arena_lien_tinh", ["Đăng ký", "Đăng ký luôn"])
 	_check(GameState.league_round(&"lien_tinh") == 0 and GameState.money == 900000, "Liên tỉnh: registered (fee 100.000đ)")
 	_check(StoryLeagues.round_block_reason(&"lien_tinh") != "", "no round on a Friday afternoon")
+	_goto(4, 19 * 60)
+	_check(StoryLeagues.round_block_reason(&"lien_tinh") == "", "v6: Liên tỉnh round playable on a Friday evening (every evening)")
 	_goto(5, 19 * 60)
 	await _do(&"arena_lien_tinh", ["Vào sới"], 4000)
 	var cfg: Dictionary = _main.get("last_battle_config")

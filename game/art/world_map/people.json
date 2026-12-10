@@ -7,11 +7,11 @@
    "id": "NV_xam_tay_nhay_o_quan",
    "pos": [
     471,
-    193
+    913
    ],
    "topleft": [
     459,
-    149
+    869
    ],
    "size": [
     24,
@@ -19,14 +19,14 @@
    ],
    "regions": [
     [
-     981,
-     51,
+     0,
+     198,
      24,
      45
     ],
     [
-     519,
-     99,
+     587,
+     198,
      25,
      44
     ]
@@ -44,11 +44,11 @@
    "id": "NV_ao_ngua_o_san_dinh",
    "pos": [
     838,
-    177
+    897
    ],
    "topleft": [
     829,
-    137
+    857
    ],
    "size": [
     19,
@@ -56,44 +56,44 @@
    ],
    "regions": [
     [
-     814,
-     234,
+     588,
+     376,
      19,
      41
     ],
     [
-     974,
-     234,
+     848,
+     376,
      18,
      41
     ],
     [
-     651,
-     190,
+     975,
+     289,
      18,
      42
     ],
     [
-     670,
-     190,
+     994,
+     289,
      18,
      42
     ],
     [
-     993,
-     234,
+     867,
+     376,
      18,
      41
     ],
     [
-     689,
-     190,
+     0,
+     333,
      18,
      42
     ],
     [
-     708,
-     190,
+     19,
+     333,
      18,
      42
     ]
@@ -111,11 +111,11 @@
    "id": "NV_dam_trang_o_nha_vuon",
    "pos": [
     1150,
-    151
+    871
    ],
    "topleft": [
     1141,
-    107
+    827
    ],
    "size": [
     19,
@@ -123,44 +123,44 @@
    ],
    "regions": [
     [
-     63,
-     99,
+     113,
+     198,
      19,
      45
     ],
     [
-     255,
-     99,
+     305,
+     198,
      17,
      45
     ],
     [
-     273,
-     99,
+     323,
+     198,
      17,
      45
     ],
     [
-     103,
-     99,
+     153,
+     198,
      18,
      45
     ],
     [
-     291,
-     99,
+     341,
+     198,
      17,
      45
     ],
     [
-     309,
-     99,
+     359,
+     198,
      17,
      45
     ],
     [
-     122,
-     99,
+     172,
+     198,
      18,
      45
     ]
@@ -178,11 +178,11 @@
    "id": "NV_non_den_jean_goi_dien",
    "pos": [
     313,
-    251
+    971
    ],
    "topleft": [
     302,
-    209
+    929
    ],
    "size": [
     23,
@@ -190,44 +190,44 @@
    ],
    "regions": [
     [
-     366,
-     145,
+     481,
+     244,
      23,
      43
     ],
     [
-     545,
-     99,
+     638,
+     198,
      23,
      44
     ],
     [
-     569,
-     99,
+     662,
+     198,
      23,
      44
     ],
     [
-     390,
-     145,
+     505,
+     244,
      23,
      43
     ],
     [
-     593,
-     99,
+     686,
+     198,
      23,
      44
     ],
     [
-     414,
-     145,
+     529,
+     244,
      23,
      43
     ],
     [
-     617,
-     99,
+     710,
+     198,
      23,
      44
     ]
@@ -245,11 +245,11 @@
    "id": "NV_ba_lo_canh_cong_dau_truong",
    "pos": [
     966,
-    277
+    997
    ],
    "topleft": [
     957,
-    238
+    958
    ],
    "size": [
     19,
@@ -257,14 +257,14 @@
    ],
    "regions": [
     [
-     321,
-     319,
+     543,
+     460,
      19,
      40
     ],
     [
-     834,
-     234,
+     608,
+     376,
      19,
      41
     ]
@@ -282,11 +282,11 @@
    "id": "NV_rapper_mc_dau_truong",
    "pos": [
     1065,
-    301
+    1021
    ],
    "topleft": [
     1054,
-    260
+    980
    ],
    "size": [
     23,
@@ -294,14 +294,14 @@
    ],
    "regions": [
     [
-     191,
-     190,
+     267,
+     289,
      23,
      42
     ],
     [
-     438,
-     145,
+     553,
+     244,
      23,
      43
     ]
@@ -319,11 +319,11 @@
    "id": "NV_ong_cau_ca",
    "pos": [
     237,
-    272
+    992
    ],
    "topleft": [
     211,
-    231
+    951
    ],
    "size": [
     53,
@@ -331,14 +331,14 @@
    ],
    "regions": [
     [
-     111,
-     190,
+     187,
+     289,
      53,
      42
     ],
     [
-     221,
-     145,
+     336,
+     244,
      53,
      43
     ]
@@ -356,11 +356,11 @@
    "id": "NV_khan_gia_1",
    "pos": [
     936,
-    352
+    1072
    ],
    "topleft": [
     927,
-    312
+    1032
    ],
    "size": [
     19,
@@ -368,14 +368,14 @@
    ],
    "regions": [
     [
-     854,
-     234,
+     628,
+     376,
      19,
      41
     ],
     [
-     165,
-     190,
+     241,
+     289,
      25,
      42
     ]
@@ -393,11 +393,11 @@
    "id": "NV_khan_gia_2",
    "pos": [
     966,
-    352
+    1072
    ],
    "topleft": [
     955,
-    312
+    1032
    ],
    "size": [
     22,
@@ -405,14 +405,14 @@
    ],
    "regions": [
     [
-     327,
-     234,
+     795,
+     333,
      22,
      41
     ],
     [
-     341,
-     319,
+     563,
+     460,
      19,
      40
     ]
@@ -430,11 +430,11 @@
    "id": "NV_khan_gia_3",
    "pos": [
     1082,
-    352
+    1072
    ],
    "topleft": [
     1069,
-    308
+    1028
    ],
    "size": [
     27,
@@ -442,14 +442,14 @@
    ],
    "regions": [
     [
-     729,
-     51,
+     731,
+     150,
      27,
      45
     ],
     [
-     757,
-     51,
+     759,
+     150,
      27,
      45
     ]
@@ -467,11 +467,11 @@
    "id": "NV_khan_gia_4",
    "pos": [
     1108,
-    352
+    1072
    ],
    "topleft": [
     1097,
-    312
+    1032
    ],
    "size": [
     22,
@@ -479,14 +479,14 @@
    ],
    "regions": [
     [
-     350,
-     234,
+     818,
+     333,
      22,
      41
     ],
     [
-     361,
-     319,
+     583,
+     460,
      19,
      40
     ]
@@ -504,11 +504,11 @@
    "id": "NV_co_ban_ve_so",
    "pos": [
     70,
-    585
+    1305
    ],
    "topleft": [
     57,
-    541
+    1261
    ],
    "size": [
     27,
@@ -516,44 +516,44 @@
    ],
    "regions": [
     [
-     785,
-     51,
+     787,
+     150,
      27,
      45
     ],
     [
-     813,
-     51,
+     815,
+     150,
      27,
      45
     ],
     [
-     841,
-     51,
+     843,
+     150,
      27,
      45
     ],
     [
-     869,
-     51,
+     871,
+     150,
      27,
      45
     ],
     [
-     897,
-     51,
+     899,
+     150,
      27,
      45
     ],
     [
-     925,
-     51,
+     927,
+     150,
      27,
      45
     ],
     [
-     953,
-     51,
+     955,
+     150,
      27,
      45
     ]
@@ -571,11 +571,11 @@
    "id": "NV_vest_ca_vat_do_o_san_den",
    "pos": [
     792,
-    1072
+    1792
    ],
    "topleft": [
     783,
-    1030
+    1750
    ],
    "size": [
     19,
@@ -583,44 +583,44 @@
    ],
    "regions": [
     [
-     651,
-     145,
+     850,
+     244,
      19,
      43
     ],
     [
-     725,
-     99,
+     923,
+     198,
      19,
      44
     ],
     [
-     745,
-     99,
+     943,
+     198,
      19,
      44
     ],
     [
-     671,
-     145,
+     870,
+     244,
      19,
      43
     ],
     [
-     691,
-     145,
+     890,
+     244,
      19,
      43
     ],
     [
-     765,
-     99,
+     963,
+     198,
      19,
      44
     ],
     [
-     785,
-     99,
+     983,
+     198,
      19,
      44
     ]
@@ -635,14 +635,310 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_bac_02",
+   "id": "N_bac_npc_diem_dan_02",
    "pos": [
-    2215,
-    197
+    3640,
+    79
    ],
    "topleft": [
-    2202,
-    150
+    3630,
+    38
+   ],
+   "size": [
+    20,
+    42
+   ],
+   "regions": [
+    [
+     291,
+     289,
+     20,
+     42
+    ],
+    [
+     841,
+     333,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_diem_dan",
+   "pos": [
+    3480,
+    90
+   ],
+   "topleft": [
+    3467,
+    42
+   ],
+   "size": [
+    26,
+    49
+   ],
+   "regions": [
+    [
+     675,
+     0,
+     26,
+     49
+    ],
+    [
+     171,
+     53,
+     26,
+     48
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_ganh_muoi",
+   "pos": [
+    3830,
+    97
+   ],
+   "topleft": [
+    3802,
+    48
+   ],
+   "size": [
+    56,
+    50
+   ],
+   "regions": [
+    [
+     93,
+     0,
+     56,
+     50
+    ],
+    [
+     471,
+     0,
+     56,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_thu_hoach_khom",
+   "pos": [
+    4060,
+    109
+   ],
+   "topleft": [
+    4052,
+    69
+   ],
+   "size": [
+    17,
+    41
+   ],
+   "regions": [
+    [
+     684,
+     418,
+     17,
+     41
+    ],
+    [
+     570,
+     333,
+     17,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cho_tom_an_02",
+   "pos": [
+    1922,
+    109
+   ],
+   "topleft": [
+    1909,
+    64
+   ],
+   "size": [
+    26,
+    46
+   ],
+   "regions": [
+    [
+     96,
+     150,
+     26,
+     46
+    ],
+    [
+     0,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cho_tom_an",
+   "pos": [
+    1476,
+    110
+   ],
+   "topleft": [
+    1466,
+    69
+   ],
+   "size": [
+    20,
+    42
+   ],
+   "regions": [
+    [
+     312,
+     289,
+     20,
+     42
+    ],
+    [
+     862,
+     333,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_tha_dieu",
+   "pos": [
+    312,
+    129
+   ],
+   "topleft": [
+    299,
+    90
+   ],
+   "size": [
+    26,
+    40
+   ],
+   "regions": [
+    [
+     936,
+     418,
+     26,
+     40
+    ],
+    [
+     660,
+     333,
+     26,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_khach_chup_hinh",
+   "pos": [
+    3192,
+    244
+   ],
+   "topleft": [
+    3183,
+    205
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     623,
+     460,
+     18,
+     40
+    ],
+    [
+     886,
+     376,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_diem_dan_05",
+   "pos": [
+    3880,
+    259
+   ],
+   "topleft": [
+    3867,
+    212
    ],
    "size": [
     26,
@@ -650,16 +946,1200 @@
    ],
    "regions": [
     [
-     331,
-     0,
+     198,
+     53,
      26,
      48
     ],
     [
-     877,
-     0,
+     27,
+     102,
      26,
      47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_diem_dan_03",
+   "pos": [
+    3760,
+    261
+   ],
+   "topleft": [
+    3747,
+    214
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     225,
+     53,
+     26,
+     48
+    ],
+    [
+     54,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_su_khmer",
+   "pos": [
+    4510,
+    271
+   ],
+   "topleft": [
+    4500,
+    231
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     883,
+     333,
+     20,
+     41
+    ],
+    [
+     81,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_su_khmer_02",
+   "pos": [
+    4600,
+    283
+   ],
+   "topleft": [
+    4592,
+    243
+   ],
+   "size": [
+    17,
+    41
+   ],
+   "regions": [
+    [
+     702,
+     418,
+     17,
+     41
+    ],
+    [
+     114,
+     501,
+     17,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cho_tom_an_03",
+   "pos": [
+    1702,
+    293
+   ],
+   "topleft": [
+    1689,
+    247
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     81,
+     102,
+     26,
+     47
+    ],
+    [
+     123,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_chan_trau",
+   "pos": [
+    366,
+    294
+   ],
+   "topleft": [
+    353,
+    255
+   ],
+   "size": [
+    26,
+    40
+   ],
+   "regions": [
+    [
+     963,
+     418,
+     26,
+     40
+    ],
+    [
+     276,
+     501,
+     26,
+     39
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_thu_hoach_khom_02",
+   "pos": [
+    4190,
+    299
+   ],
+   "topleft": [
+    4177,
+    252
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     252,
+     53,
+     26,
+     48
+    ],
+    [
+     108,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_su_khmer_03",
+   "pos": [
+    4660,
+    304
+   ],
+   "topleft": [
+    4650,
+    265
+   ],
+   "size": [
+    20,
+    40
+   ],
+   "regions": [
+    [
+     102,
+     460,
+     20,
+     40
+    ],
+    [
+     303,
+     501,
+     20,
+     39
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_phat_tu_khmer",
+   "pos": [
+    4440,
+    311
+   ],
+   "topleft": [
+    4431,
+    271
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     905,
+     376,
+     18,
+     41
+    ],
+    [
+     38,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_phat_tu_khmer_02",
+   "pos": [
+    4410,
+    321
+   ],
+   "topleft": [
+    4401,
+    281
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     924,
+     376,
+     18,
+     41
+    ],
+    [
+     57,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_diem_dan_04",
+   "pos": [
+    3540,
+    329
+   ],
+   "topleft": [
+    3531,
+    288
+   ],
+   "size": [
+    19,
+    42
+   ],
+   "regions": [
+    [
+     795,
+     289,
+     19,
+     42
+    ],
+    [
+     648,
+     376,
+     19,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_bat_cua",
+   "pos": [
+    2540,
+    371
+   ],
+   "topleft": [
+    2527,
+    324
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     279,
+     53,
+     26,
+     48
+    ],
+    [
+     135,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_bat_cua_02",
+   "pos": [
+    2760,
+    371
+   ],
+   "topleft": [
+    2747,
+    322
+   ],
+   "size": [
+    26,
+    50
+   ],
+   "regions": [
+    [
+     282,
+     0,
+     26,
+     50
+    ],
+    [
+     702,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_02",
+   "pos": [
+    450,
+    562
+   ],
+   "topleft": [
+    442,
+    528
+   ],
+   "size": [
+    16,
+    35
+   ],
+   "regions": [
+    [
+     734,
+     501,
+     16,
+     35
+    ],
+    [
+     577,
+     501,
+     16,
+     36
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong",
+   "pos": [
+    120,
+    568
+   ],
+   "topleft": [
+    111,
+    529
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     642,
+     460,
+     18,
+     40
+    ],
+    [
+     943,
+     376,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_12",
+   "pos": [
+    3750,
+    570
+   ],
+   "topleft": [
+    3737,
+    524
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     162,
+     102,
+     26,
+     47
+    ],
+    [
+     150,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_03",
+   "pos": [
+    781,
+    572
+   ],
+   "topleft": [
+    772,
+    528
+   ],
+   "size": [
+    18,
+    45
+   ],
+   "regions": [
+    [
+     191,
+     198,
+     18,
+     45
+    ],
+    [
+     20,
+     244,
+     18,
+     44
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_11",
+   "pos": [
+    3420,
+    572
+   ],
+   "topleft": [
+    3411,
+    532
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     962,
+     376,
+     18,
+     41
+    ],
+    [
+     76,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_15",
+   "pos": [
+    4740,
+    571
+   ],
+   "topleft": [
+    4727,
+    525
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     189,
+     102,
+     26,
+     47
+    ],
+    [
+     177,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_08",
+   "pos": [
+    2430,
+    573
+   ],
+   "topleft": [
+    2422,
+    534
+   ],
+   "size": [
+    17,
+    40
+   ],
+   "regions": [
+    [
+     132,
+     501,
+     17,
+     40
+    ],
+    [
+     720,
+     418,
+     17,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cong_nhan_xay_lua",
+   "pos": [
+    2880,
+    576
+   ],
+   "topleft": [
+    2867,
+    530
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     216,
+     102,
+     26,
+     47
+    ],
+    [
+     204,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_05",
+   "pos": [
+    1440,
+    577
+   ],
+   "topleft": [
+    1431,
+    536
+   ],
+   "size": [
+    19,
+    42
+   ],
+   "regions": [
+    [
+     815,
+     289,
+     19,
+     42
+    ],
+    [
+     668,
+     376,
+     19,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_09",
+   "pos": [
+    2760,
+    582
+   ],
+   "topleft": [
+    2750,
+    541
+   ],
+   "size": [
+    20,
+    42
+   ],
+   "regions": [
+    [
+     333,
+     289,
+     20,
+     42
+    ],
+    [
+     904,
+     333,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_14",
+   "pos": [
+    4410,
+    582
+   ],
+   "topleft": [
+    4402,
+    549
+   ],
+   "size": [
+    16,
+    34
+   ],
+   "regions": [
+    [
+     74,
+     542,
+     16,
+     34
+    ],
+    [
+     751,
+     501,
+     16,
+     35
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_04",
+   "pos": [
+    1110,
+    583
+   ],
+   "topleft": [
+    1101,
+    543
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     981,
+     376,
+     18,
+     41
+    ],
+    [
+     661,
+     460,
+     18,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_07",
+   "pos": [
+    2100,
+    583
+   ],
+   "topleft": [
+    2087,
+    538
+   ],
+   "size": [
+    26,
+    46
+   ],
+   "regions": [
+    [
+     231,
+     150,
+     26,
+     46
+    ],
+    [
+     243,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_10",
+   "pos": [
+    3090,
+    585
+   ],
+   "topleft": [
+    3082,
+    551
+   ],
+   "size": [
+    16,
+    35
+   ],
+   "regions": [
+    [
+     768,
+     501,
+     16,
+     35
+    ],
+    [
+     91,
+     542,
+     16,
+     34
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_13",
+   "pos": [
+    4080,
+    586
+   ],
+   "topleft": [
+    4067,
+    538
+   ],
+   "size": [
+    26,
+    49
+   ],
+   "regions": [
+    [
+     729,
+     0,
+     26,
+     49
+    ],
+    [
+     309,
+     0,
+     26,
+     50
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cao_lua",
+   "pos": [
+    240,
+    587
+   ],
+   "topleft": [
+    216,
+    539
+   ],
+   "size": [
+    48,
+    49
+   ],
+   "regions": [
+    [
+     528,
+     0,
+     48,
+     49
+    ],
+    [
+     150,
+     0,
+     43,
+     50
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_dan_dong_06",
+   "pos": [
+    1770,
+    588
+   ],
+   "topleft": [
+    1757,
+    548
+   ],
+   "size": [
+    26,
+    41
+   ],
+   "regions": [
+    [
+     687,
+     333,
+     26,
+     41
+    ],
+    [
+     990,
+     418,
+     26,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cao_lua_03",
+   "pos": [
+    4397,
+    604
+   ],
+   "topleft": [
+    4376,
+    553
+   ],
+   "size": [
+    43,
+    52
+   ],
+   "regions": [
+    [
+     0,
+     0,
+     43,
+     52
+    ],
+    [
+     44,
+     0,
+     48,
+     51
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_bac_npc_cao_lua_02",
+   "pos": [
+    1860,
+    612
+   ],
+   "topleft": [
+    1836,
+    564
+   ],
+   "size": [
+    48,
+    49
+   ],
+   "regions": [
+    [
+     577,
+     0,
+     48,
+     49
+    ],
+    [
+     194,
+     0,
+     43,
+     50
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_pho_bac_03",
+   "pos": [
+    2319,
+    918
+   ],
+   "topleft": [
+    2311,
+    881
+   ],
+   "size": [
+    16,
+    38
+   ],
+   "regions": [
+    [
+     467,
+     501,
+     16,
+     38
+    ],
+    [
+     526,
+     501,
+     16,
+     37
     ]
    ],
    "frame_count": 2,
@@ -674,29 +2154,29 @@
   {
    "id": "N_npc_pho_bac",
    "pos": [
-    2037,
-    198
+    2030,
+    918
    ],
    "topleft": [
-    2029,
-    165
+    2020,
+    879
    ],
    "size": [
-    17,
-    34
+    20,
+    40
    ],
    "regions": [
     [
-     554,
-     360,
-     17,
-     34
+     123,
+     460,
+     20,
+     40
     ],
     [
-     278,
-     360,
-     17,
-     35
+     925,
+     333,
+     20,
+     41
     ]
    ],
    "frame_count": 2,
@@ -709,31 +2189,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_bac_03",
+   "id": "N_npc_pho_bac_02",
    "pos": [
-    2346,
-    197
+    2153,
+    919
    ],
    "topleft": [
-    2337,
-    158
+    2144,
+    877
    ],
    "size": [
     18,
-    40
+    43
    ],
    "regions": [
     [
-     401,
-     319,
+     930,
+     244,
      18,
-     40
+     43
     ],
     [
-     0,
-     277,
+     95,
+     333,
      18,
-     41
+     42
     ]
    ],
    "frame_count": 2,
@@ -748,65 +2228,28 @@
   {
    "id": "N_npc_pho_bac_04",
    "pos": [
-    2483,
-    201
+    2481,
+    920
    ],
    "topleft": [
-    2474,
-    160
+    2468,
+    881
    ],
    "size": [
-    18,
-    42
+    26,
+    40
    ],
    "regions": [
     [
-     727,
-     190,
-     18,
-     42
+     0,
+     460,
+     26,
+     40
     ],
     [
-     751,
-     145,
-     18,
-     43
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "passerby",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_pho_bac_09",
-   "pos": [
-    3242,
-    202
-   ],
-   "topleft": [
-    3233,
-    161
-   ],
-   "size": [
-    18,
-    42
-   ],
-   "regions": [
-    [
-     746,
-     190,
-     18,
-     42
-    ],
-    [
-     19,
-     277,
-     18,
+     714,
+     333,
+     26,
      41
     ]
    ],
@@ -822,66 +2265,29 @@
   {
    "id": "N_npc_pho_bac_10",
    "pos": [
-    3423,
-    205
+    3427,
+    924
    ],
    "topleft": [
-    3413,
-    166
+    3417,
+    883
    ],
    "size": [
     20,
-    40
+    42
    ],
    "regions": [
     [
-     27,
-     319,
+     354,
+     289,
      20,
-     40
+     42
     ],
     [
-     373,
-     234,
+     946,
+     333,
      20,
      41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "passerby",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_pho_bac_07",
-   "pos": [
-    2911,
-    206
-   ],
-   "topleft": [
-    2902,
-    166
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     38,
-     277,
-     18,
-     41
-    ],
-    [
-     420,
-     319,
-     18,
-     40
     ]
    ],
    "frame_count": 2,
@@ -896,29 +2302,29 @@
   {
    "id": "N_npc_pho_bac_05",
    "pos": [
-    2624,
-    208
+    2640,
+    924
    ],
    "topleft": [
-    2611,
-    162
+    2631,
+    884
    ],
    "size": [
-    26,
-    47
+    18,
+    41
    ],
    "regions": [
     [
-     904,
-     0,
-     26,
-     47
+     1000,
+     376,
+     18,
+     41
     ],
     [
-     358,
-     0,
-     26,
-     48
+     680,
+     460,
+     18,
+     40
     ]
    ],
    "frame_count": 2,
@@ -933,12 +2339,12 @@
   {
    "id": "N_npc_pho_bac_08",
    "pos": [
-    3110,
-    208
+    3089,
+    925
    ],
    "topleft": [
-    3102,
-    174
+    3081,
+    891
    ],
    "size": [
     16,
@@ -946,14 +2352,14 @@
    ],
    "regions": [
     [
-     314,
-     360,
+     785,
+     501,
      16,
      35
     ],
     [
-     590,
-     360,
+     108,
+     542,
      16,
      34
     ]
@@ -968,31 +2374,68 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_bac_06",
+   "id": "N_npc_pho_bac_09",
    "pos": [
-    2792,
-    210
+    3258,
+    925
    ],
    "topleft": [
-    2782,
-    170
+    3245,
+    885
    ],
    "size": [
-    20,
+    26,
     41
    ],
    "regions": [
     [
-     394,
-     234,
-     20,
+     741,
+     333,
+     26,
      41
     ],
     [
-     215,
-     190,
-     20,
-     42
+     27,
+     460,
+     26,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "passerby",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_pho_bac_07",
+   "pos": [
+    2979,
+    928
+   ],
+   "topleft": [
+    2966,
+    889
+   ],
+   "size": [
+    26,
+    40
+   ],
+   "regions": [
+    [
+     54,
+     460,
+     26,
+     40
+    ],
+    [
+     768,
+     333,
+     26,
+     41
     ]
    ],
    "frame_count": 2,
@@ -1008,11 +2451,11 @@
    "id": "N_npc_hoc_sinh_THPT_12",
    "pos": [
     4610,
-    210
+    930
    ],
    "topleft": [
     4601,
-    171
+    891
    ],
    "size": [
     18,
@@ -1020,14 +2463,14 @@
    ],
    "regions": [
     [
-     439,
-     319,
+     699,
+     460,
      18,
      40
     ],
     [
-     57,
-     277,
+     0,
+     418,
      18,
      41
     ]
@@ -1042,31 +2485,68 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_bac_11",
+   "id": "N_npc_pho_bac_06",
    "pos": [
-    3563,
-    214
+    2772,
+    932
    ],
    "topleft": [
-    3550,
-    174
+    2763,
+    892
    ],
    "size": [
-    26,
+    18,
     41
    ],
    "regions": [
     [
-     300,
-     234,
-     26,
+     19,
+     418,
+     18,
      41
     ],
     [
-     0,
-     319,
-     26,
+     718,
+     460,
+     18,
      40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "passerby",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_pho_bac_11",
+   "pos": [
+    3555,
+    934
+   ],
+   "topleft": [
+    3546,
+    894
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     38,
+     418,
+     18,
+     41
+    ],
+    [
+     114,
+     333,
+     18,
+     42
     ]
    ],
    "frame_count": 2,
@@ -1082,11 +2562,11 @@
    "id": "N_npc_hoc_sinh_THPT_11",
    "pos": [
     4960,
-    214
+    934
    ],
    "topleft": [
     4950,
-    175
+    895
    ],
    "size": [
     20,
@@ -1094,14 +2574,14 @@
    ],
    "regions": [
     [
-     48,
-     319,
+     144,
+     460,
      20,
      40
     ],
     [
-     980,
-     319,
+     324,
+     501,
      20,
      39
     ]
@@ -1119,11 +2599,11 @@
    "id": "N_npc_giao_vien_THPT",
    "pos": [
     4544,
-    215
+    935
    ],
    "topleft": [
     4535,
-    175
+    895
    ],
    "size": [
     18,
@@ -1131,14 +2611,14 @@
    ],
    "regions": [
     [
-     76,
-     277,
+     57,
+     418,
      18,
      41
     ],
     [
-     765,
-     190,
+     133,
+     333,
      18,
      42
     ]
@@ -1156,11 +2636,11 @@
    "id": "N_npc_hoc_sinh_THPT_06",
    "pos": [
     4440,
-    218
+    938
    ],
    "topleft": [
     4430,
-    178
+    898
    ],
    "size": [
     20,
@@ -1168,53 +2648,16 @@
    ],
    "regions": [
     [
-     415,
-     234,
+     967,
+     333,
      20,
      41
     ],
     [
-     69,
-     319,
+     165,
+     460,
      20,
      40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "student",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_hoc_sinh_THPT_07",
-   "pos": [
-    4640,
-    222
-   ],
-   "topleft": [
-    4631,
-    182
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     95,
-     277,
-     18,
-     41
-    ],
-    [
-     784,
-     190,
-     18,
-     42
     ]
    ],
    "frame_count": 2,
@@ -1229,29 +2672,29 @@
   {
    "id": "N_npc_pho_bac_12",
    "pos": [
-    3696,
-    227
+    3652,
+    942
    ],
    "topleft": [
-    3686,
-    188
+    3643,
+    897
    ],
    "size": [
-    20,
-    40
+    18,
+    46
    ],
    "regions": [
     [
-     90,
-     319,
-     20,
-     40
+     655,
+     150,
+     18,
+     46
     ],
     [
-     436,
-     234,
-     20,
-     41
+     47,
+     150,
+     18,
+     47
     ]
    ],
    "frame_count": 2,
@@ -1264,31 +2707,68 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_ganh_hang_rong",
+   "id": "N_npc_hoc_sinh_THPT_07",
    "pos": [
-    2700,
-    233
+    4640,
+    942
    ],
    "topleft": [
-    2672,
-    187
+    4631,
+    902
    ],
    "size": [
-    56,
-    47
+    18,
+    41
    ],
    "regions": [
     [
-     763,
-     0,
-     56,
-     47
+     76,
+     418,
+     18,
+     41
     ],
     [
-     432,
-     51,
+     152,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "student",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_ganh_hang_rong",
+   "pos": [
+    2700,
+    954
+   ],
+   "topleft": [
+    2672,
+    907
+   ],
+   "size": [
+    56,
+    48
+   ],
+   "regions": [
+    [
+     0,
+     53,
      56,
-     46
+     48
+    ],
+    [
+     819,
+     53,
+     56,
+     47
     ]
    ],
    "frame_count": 2,
@@ -1303,29 +2783,29 @@
   {
    "id": "N_npc_cao_lua",
    "pos": [
-    1469,
-    236
+    1470,
+    956
    ],
    "topleft": [
-    1450,
-    193
+    1446,
+    908
    ],
    "size": [
-    39,
-    44
+    48,
+    49
    ],
    "regions": [
     [
-     479,
-     99,
-     39,
-     44
+     626,
+     0,
+     48,
+     49
     ],
     [
-     321,
-     145,
-     44,
-     43
+     238,
+     0,
+     43,
+     50
     ]
    ],
    "frame_count": 2,
@@ -1341,11 +2821,11 @@
    "id": "N_npc_hoc_sinh_THPT_09",
    "pos": [
     4120,
-    248
+    968
    ],
    "topleft": [
     4111,
-    209
+    929
    ],
    "size": [
     18,
@@ -1353,14 +2833,14 @@
    ],
    "regions": [
     [
-     458,
-     319,
+     737,
+     460,
      18,
      40
     ],
     [
-     114,
-     277,
+     95,
+     418,
      18,
      41
     ]
@@ -1378,11 +2858,11 @@
    "id": "N_npc_hoc_sinh_THPT_10",
    "pos": [
     4080,
-    258
+    978
    ],
    "topleft": [
     4071,
-    219
+    939
    ],
    "size": [
     18,
@@ -1390,14 +2870,14 @@
    ],
    "regions": [
     [
-     477,
-     319,
+     756,
+     460,
      18,
      40
     ],
     [
-     133,
-     277,
+     114,
+     418,
      18,
      41
     ]
@@ -1415,11 +2895,11 @@
    "id": "N_npc_hoc_sinh_THPT_08",
    "pos": [
     4730,
-    264
+    984
    ],
    "topleft": [
     4721,
-    224
+    944
    ],
    "size": [
     18,
@@ -1427,14 +2907,14 @@
    ],
    "regions": [
     [
-     152,
-     277,
+     133,
+     418,
      18,
      41
     ],
     [
-     496,
-     319,
+     775,
+     460,
      18,
      40
     ]
@@ -1449,14 +2929,51 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_pho_bac_13",
+   "pos": [
+    3842,
+    988
+   ],
+   "topleft": [
+    3832,
+    948
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     988,
+     333,
+     20,
+     41
+    ],
+    [
+     186,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "passerby",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
    "id": "N_npc_hoc_sinh_THPT_04",
    "pos": [
     4300,
-    268
+    988
    ],
    "topleft": [
     4291,
-    228
+    948
    ],
    "size": [
     18,
@@ -1464,14 +2981,14 @@
    ],
    "regions": [
     [
-     171,
-     277,
+     152,
+     418,
      18,
      41
     ],
     [
-     515,
-     319,
+     794,
+     460,
      18,
      40
     ]
@@ -1489,11 +3006,11 @@
    "id": "N_npc_hoc_sinh_THPT_05",
    "pos": [
     4330,
-    272
+    992
    ],
    "topleft": [
     4320,
-    232
+    952
    ],
    "size": [
     20,
@@ -1501,14 +3018,14 @@
    ],
    "regions": [
     [
-     457,
-     234,
+     0,
+     376,
      20,
      41
     ],
     [
-     111,
-     319,
+     207,
+     460,
      20,
      40
     ]
@@ -1523,51 +3040,14 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_bac_13",
-   "pos": [
-    3868,
-    276
-   ],
-   "topleft": [
-    3860,
-    236
-   ],
-   "size": [
-    17,
-    41
-   ],
-   "regions": [
-    [
-     779,
-     277,
-     17,
-     41
-    ],
-    [
-     800,
-     319,
-     17,
-     40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "passerby",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_hoc_sinh_THPT_02",
    "pos": [
     4570,
-    280
+    1000
    ],
    "topleft": [
     4560,
-    241
+    961
    ],
    "size": [
     20,
@@ -1575,14 +3055,14 @@
    ],
    "regions": [
     [
-     132,
-     319,
+     228,
+     460,
      20,
      40
     ],
     [
-     478,
-     234,
+     21,
+     376,
      20,
      41
     ]
@@ -1600,11 +3080,11 @@
    "id": "N_npc_hoc_sinh_THPT",
    "pos": [
     4500,
-    286
+    1006
    ],
    "topleft": [
     4490,
-    246
+    966
    ],
    "size": [
     20,
@@ -1612,14 +3092,14 @@
    ],
    "regions": [
     [
-     499,
-     234,
+     42,
+     376,
      20,
      41
     ],
     [
-     153,
-     319,
+     249,
+     460,
      20,
      40
     ]
@@ -1637,11 +3117,11 @@
    "id": "N_npc_hoc_sinh_THPT_03",
    "pos": [
     4596,
-    288
+    1008
    ],
    "topleft": [
     4586,
-    249
+    969
    ],
    "size": [
     20,
@@ -1649,14 +3129,14 @@
    ],
    "regions": [
     [
-     174,
-     319,
+     270,
+     460,
      20,
      40
     ],
     [
-     520,
-     234,
+     63,
+     376,
      20,
      41
     ]
@@ -1674,11 +3154,11 @@
    "id": "N_npc_bao_ve_THPT",
    "pos": [
     4464,
-    296
+    1016
    ],
    "topleft": [
     4454,
-    254
+    974
    ],
    "size": [
     20,
@@ -1686,14 +3166,14 @@
    ],
    "regions": [
     [
-     462,
-     145,
+     577,
+     244,
      20,
      43
     ],
     [
-     641,
-     99,
+     734,
+     198,
      20,
      44
     ]
@@ -1711,11 +3191,11 @@
    "id": "N_npc_ban_nuoc",
    "pos": [
     2234,
-    298
+    1018
    ],
    "topleft": [
     2225,
-    259
+    979
    ],
    "size": [
     18,
@@ -1723,14 +3203,14 @@
    ],
    "regions": [
     [
-     534,
-     319,
+     813,
+     460,
      18,
      40
     ],
     [
-     190,
-     277,
+     171,
+     418,
      18,
      41
     ]
@@ -1748,11 +3228,11 @@
    "id": "N_npc_ban_nuoc_mia",
    "pos": [
     2372,
-    306
+    1026
    ],
    "topleft": [
     2363,
-    265
+    985
    ],
    "size": [
     19,
@@ -1760,14 +3240,14 @@
    ],
    "regions": [
     [
-     551,
-     190,
+     835,
+     289,
      19,
      42
     ],
     [
-     874,
-     234,
+     688,
+     376,
      19,
      41
     ]
@@ -1785,11 +3265,11 @@
    "id": "N_npc_ban_nuoc_02",
    "pos": [
     2678,
-    308
+    1028
    ],
    "topleft": [
     2668,
-    269
+    989
    ],
    "size": [
     20,
@@ -1797,14 +3277,14 @@
    ],
    "regions": [
     [
-     195,
-     319,
+     291,
+     460,
      20,
      40
     ],
     [
-     541,
-     234,
+     84,
+     376,
      20,
      41
     ]
@@ -1822,11 +3302,11 @@
    "id": "N_npc_ban_nuoc_mia_02",
    "pos": [
     2890,
-    312
+    1032
    ],
    "topleft": [
     2881,
-    268
+    988
    ],
    "size": [
     18,
@@ -1834,53 +3314,16 @@
    ],
    "regions": [
     [
-     141,
-     99,
+     210,
+     198,
      18,
      45
     ],
     [
-     845,
-     99,
+     39,
+     244,
      18,
      44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "vendor",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_ban_nuoc_03",
-   "pos": [
-    2974,
-    314
-   ],
-   "topleft": [
-    2966,
-    273
-   ],
-   "size": [
-    17,
-    42
-   ],
-   "regions": [
-    [
-     228,
-     234,
-     17,
-     42
-    ],
-    [
-     797,
-     277,
-     17,
-     41
     ]
    ],
    "frame_count": 2,
@@ -1896,28 +3339,28 @@
    "id": "N_npc_chu_quan_vong",
    "pos": [
     1672,
-    340
+    1061
    ],
    "topleft": [
     1663,
-    299
+    1021
    ],
    "size": [
-    19,
-    42
+    18,
+    41
    ],
    "regions": [
     [
-     571,
      190,
-     19,
-     42
+     418,
+     18,
+     41
     ],
     [
-     711,
-     145,
-     19,
-     43
+     171,
+     333,
+     18,
+     42
     ]
    ],
    "frame_count": 2,
@@ -1933,11 +3376,11 @@
    "id": "N_npc_qua_cau_go",
    "pos": [
     1403,
-    414
+    1134
    ],
    "topleft": [
     1394,
-    375
+    1095
    ],
    "size": [
     18,
@@ -1945,14 +3388,14 @@
    ],
    "regions": [
     [
-     553,
-     319,
+     832,
+     460,
      18,
      40
     ],
     [
      209,
-     277,
+     418,
      18,
      41
     ]
@@ -1970,11 +3413,11 @@
    "id": "N_npc_khach_qua_do",
    "pos": [
     1726,
-    593
+    1313
    ],
    "topleft": [
     1717,
-    552
+    1272
    ],
    "size": [
     18,
@@ -1982,14 +3425,14 @@
    ],
    "regions": [
     [
-     803,
      190,
+     333,
      18,
      42
     ],
     [
      228,
-     277,
+     418,
      18,
      41
     ]
@@ -2007,11 +3450,11 @@
    "id": "N_npc_ben_cho",
    "pos": [
     2555,
-    730
+    1450
    ],
    "topleft": [
     2547,
-    688
+    1408
    ],
    "size": [
     17,
@@ -2019,14 +3462,14 @@
    ],
    "regions": [
     [
-     979,
-     145,
+     133,
+     289,
      17,
      43
     ],
     [
-     38,
-     145,
+     210,
+     244,
      17,
      44
     ]
@@ -2044,28 +3487,28 @@
    "id": "N_npc_tho_hot_toc",
    "pos": [
     3720,
-    743
+    1462
    ],
    "topleft": [
-    3710,
-    700
+    3711,
+    1422
    ],
    "size": [
-    20,
-    44
+    18,
+    41
    ],
    "regions": [
     [
-     662,
-     99,
-     20,
-     44
+     247,
+     418,
+     18,
+     41
     ],
     [
-     0,
-     99,
-     20,
-     45
+     851,
+     460,
+     18,
+     40
     ]
    ],
    "frame_count": 2,
@@ -2078,31 +3521,105 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_ba_Lan_ban_com",
+   "id": "N_npc_khach_mua_02",
    "pos": [
-    3737,
-    748
+    3359,
+    1464
    ],
    "topleft": [
-    3727,
-    703
+    3351,
+    1430
    ],
    "size": [
-    20,
-    46
+    16,
+    35
    ],
    "regions": [
     [
-     651,
-     51,
-     20,
-     46
+     802,
+     501,
+     16,
+     35
     ],
     [
-     21,
-     99,
+     125,
+     542,
+     16,
+     34
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "customer",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_mua",
+   "pos": [
+    3213,
+    1464
+   ],
+   "topleft": [
+    3203,
+    1424
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     105,
+     376,
      20,
-     45
+     41
+    ],
+    [
+     312,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "customer",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_ba_Lan_ban_com",
+   "pos": [
+    3721,
+    1467
+   ],
+   "topleft": [
+    3711,
+    1424
+   ],
+   "size": [
+    20,
+    44
+   ],
+   "regions": [
+    [
+     755,
+     198,
+     20,
+     44
+    ],
+    [
+     598,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
@@ -2117,29 +3634,29 @@
   {
    "id": "N_npc_pho_dich_vu",
    "pos": [
-    3704,
-    753
+    3653,
+    1471
    ],
    "topleft": [
-    3696,
-    710
+    3644,
+    1430
    ],
    "size": [
-    17,
-    44
+    18,
+    42
    ],
    "regions": [
     [
-     56,
-     145,
-     17,
-     44
+     209,
+     333,
+     18,
+     42
     ],
     [
-     997,
-     145,
-     17,
-     43
+     266,
+     418,
+     18,
+     41
     ]
    ],
    "frame_count": 2,
@@ -2155,28 +3672,28 @@
    "id": "N_npc_ban_nuoc_mia_03",
    "pos": [
     3660,
-    756
+    1475
    ],
    "topleft": [
     3647,
-    709
+    1429
    ],
    "size": [
     26,
-    48
+    47
    ],
    "regions": [
     [
-     385,
-     0,
-     26,
-     48
-    ],
-    [
-     931,
-     0,
+     270,
+     102,
      26,
      47
+    ],
+    [
+     258,
+     150,
+     26,
+     46
     ]
    ],
    "frame_count": 2,
@@ -2191,49 +3708,12 @@
   {
    "id": "N_npc_pho_dich_vu_02",
    "pos": [
-    3788,
-    761
+    3787,
+    1481
    ],
    "topleft": [
-    3779,
-    718
-   ],
-   "size": [
-    18,
-    44
-   ],
-   "regions": [
-    [
-     864,
-     99,
-     18,
-     44
-    ],
-    [
-     160,
-     99,
-     18,
-     45
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_pho_dich_vu_03",
-   "pos": [
-    3913,
-    768
-   ],
-   "topleft": [
-    3900,
-    722
+    3774,
+    1435
    ],
    "size": [
     26,
@@ -2241,14 +3721,14 @@
    ],
    "regions": [
     [
-     958,
-     0,
+     297,
+     102,
      26,
      47
     ],
     [
-     412,
-     0,
+     306,
+     53,
      26,
      48
     ]
@@ -2263,29 +3743,66 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_pho_dich_vu_04",
+   "id": "N_npc_pho_dich_vu_03",
    "pos": [
-    3996,
-    775
+    3897,
+    1489
    ],
    "topleft": [
-    3987,
-    732
+    3884,
+    1443
    ],
    "size": [
-    18,
-    44
+    26,
+    47
    ],
    "regions": [
     [
-     883,
-     99,
-     18,
-     44
+     324,
+     102,
+     26,
+     47
     ],
     [
-     770,
-     145,
+     285,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_pho_dich_vu_04",
+   "pos": [
+    4001,
+    1495
+   ],
+   "topleft": [
+    3992,
+    1454
+   ],
+   "size": [
+    18,
+    42
+   ],
+   "regions": [
+    [
+     228,
+     333,
+     18,
+     42
+    ],
+    [
+     949,
+     244,
      18,
      43
     ]
@@ -2302,29 +3819,29 @@
   {
    "id": "N_npc_pho_dich_vu_06",
    "pos": [
-    4209,
-    778
+    4229,
+    1495
    ],
    "topleft": [
-    4201,
-    739
+    4220,
+    1463
    ],
    "size": [
-    17,
-    40
+    18,
+    33
    ],
    "regions": [
     [
-     818,
-     319,
-     17,
-     40
+     363,
+     542,
+     18,
+     33
     ],
     [
-     815,
-     277,
-     17,
-     41
+     0,
+     542,
+     18,
+     34
     ]
    ],
    "frame_count": 2,
@@ -2339,29 +3856,29 @@
   {
    "id": "N_npc_pho_dich_vu_05",
    "pos": [
-    4140,
-    781
+    4132,
+    1500
    ],
    "topleft": [
-    4132,
-    748
+    4122,
+    1460
    ],
    "size": [
-    16,
-    34
+    20,
+    41
    ],
    "regions": [
     [
-     607,
-     360,
-     16,
-     34
+     126,
+     376,
+     20,
+     41
     ],
     [
-     331,
-     360,
-     16,
-     35
+     375,
+     289,
+     20,
+     42
     ]
    ],
    "frame_count": 2,
@@ -2377,11 +3894,11 @@
    "id": "N_npc_ganh_hang_rong_03",
    "pos": [
     3900,
-    796
+    1516
    ],
    "topleft": [
     3872,
-    752
+    1472
    ],
    "size": [
     56,
@@ -2389,14 +3906,14 @@
    ],
    "regions": [
     [
-     672,
-     51,
+     674,
+     150,
      56,
      45
     ],
     [
-     381,
-     99,
+     449,
+     198,
      56,
      44
     ]
@@ -2413,12 +3930,12 @@
   {
    "id": "N_npc_di_cho_18",
    "pos": [
-    2440,
-    856
+    2441,
+    1577
    ],
    "topleft": [
-    2431,
-    813
+    2432,
+    1534
    ],
    "size": [
     18,
@@ -2426,16 +3943,16 @@
    ],
    "regions": [
     [
-     902,
-     99,
+     58,
+     244,
      18,
      44
     ],
     [
-     789,
-     145,
+     229,
+     198,
      18,
-     43
+     45
     ]
    ],
    "frame_count": 2,
@@ -2451,28 +3968,28 @@
    "id": "N_npc_ban_banh_mi",
    "pos": [
     3074,
-    862
+    1583
    ],
    "topleft": [
-    3064,
-    820
+    3065,
+    1542
    ],
    "size": [
-    20,
-    43
+    18,
+    42
    ],
    "regions": [
     [
-     483,
-     145,
-     20,
-     43
+     247,
+     333,
+     18,
+     42
     ],
     [
-     236,
-     190,
-     20,
-     42
+     968,
+     244,
+     18,
+     43
     ]
    ],
    "frame_count": 2,
@@ -2482,34 +3999,34 @@
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
    "keep_static": true,
-   "hidden_in_map": false
+   "hidden_in_map": true
   },
   {
    "id": "N_npc_an_sang",
    "pos": [
     2856,
-    903
+    1622
    ],
    "topleft": [
     2846,
-    861
+    1582
    ],
    "size": [
     20,
-    43
+    41
    ],
    "regions": [
     [
-     504,
-     145,
+     147,
+     376,
      20,
-     43
+     41
     ],
     [
-     683,
-     99,
+     333,
+     460,
      20,
-     44
+     40
     ]
    ],
    "frame_count": 2,
@@ -2525,28 +4042,28 @@
    "id": "N_npc_an_sang_02",
    "pos": [
     2916,
-    902
+    1623
    ],
    "topleft": [
-    2907,
-    862
+    2903,
+    1577
    ],
    "size": [
-    18,
-    41
+    26,
+    47
    ],
    "regions": [
     [
-     247,
-     277,
-     18,
-     41
+     351,
+     102,
+     26,
+     47
     ],
     [
-     572,
-     319,
-     18,
-     40
+     333,
+     53,
+     26,
+     48
     ]
    ],
    "frame_count": 2,
@@ -2559,67 +4076,30 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_di_cho_17",
-   "pos": [
-    3120,
-    917
-   ],
-   "topleft": [
-    3107,
-    870
-   ],
-   "size": [
-    26,
-    48
-   ],
-   "regions": [
-    [
-     439,
-     0,
-     26,
-     48
-    ],
-    [
-     985,
-     0,
-     26,
-     47
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "shopper",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_di_cho_10",
    "pos": [
     2600,
-    924
+    1622
    ],
    "topleft": [
-    2592,
-    885
+    2591,
+    1583
    ],
    "size": [
-    17,
+    18,
     40
    ],
    "regions": [
     [
-     836,
-     319,
-     17,
+     870,
+     460,
+     18,
      40
     ],
     [
-     833,
-     277,
-     17,
+     285,
+     418,
+     18,
      41
     ]
    ],
@@ -2635,29 +4115,29 @@
   {
    "id": "N_npc_di_cho_11",
    "pos": [
-    2690,
-    929
+    2700,
+    1624
    ],
    "topleft": [
-    2681,
-    888
+    2690,
+    1584
    ],
    "size": [
-    18,
-    42
+    20,
+    41
    ],
    "regions": [
     [
-     822,
-     190,
-     18,
-     42
+     168,
+     376,
+     20,
+     41
     ],
     [
-     266,
-     277,
-     18,
-     41
+     396,
+     289,
+     20,
+     42
     ]
    ],
    "frame_count": 2,
@@ -2670,14 +4150,51 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_di_cho_17",
+   "pos": [
+    3120,
+    1637
+   ],
+   "topleft": [
+    3107,
+    1588
+   ],
+   "size": [
+    26,
+    50
+   ],
+   "regions": [
+    [
+     336,
+     0,
+     26,
+     50
+    ],
+    [
+     756,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "shopper",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": true
+  },
+  {
    "id": "N_npc_khan_gia_lien_tinh_20",
    "pos": [
     4495,
-    931
+    1651
    ],
    "topleft": [
     4485,
-    890
+    1610
    ],
    "size": [
     20,
@@ -2685,14 +4202,14 @@
    ],
    "regions": [
     [
-     257,
-     190,
+     417,
+     289,
      20,
      42
     ],
     [
-     562,
-     234,
+     189,
+     376,
      20,
      41
     ]
@@ -2710,11 +4227,11 @@
    "id": "N_npc_khan_gia_lien_tinh_19",
    "pos": [
     4462,
-    933
+    1653
    ],
    "topleft": [
     4449,
-    885
+    1605
    ],
    "size": [
     26,
@@ -2722,14 +4239,14 @@
    ],
    "regions": [
     [
-     121,
+     783,
      0,
      26,
      49
     ],
     [
-     466,
-     0,
+     360,
+     53,
      26,
      48
     ]
@@ -2747,11 +4264,11 @@
    "id": "N_npc_khan_gia_lien_tinh_21",
    "pos": [
     4521,
-    937
+    1657
    ],
    "topleft": [
     4513,
-    896
+    1616
    ],
    "size": [
     17,
@@ -2759,14 +4276,14 @@
    ],
    "regions": [
     [
-     246,
-     234,
+     588,
+     333,
      17,
      42
     ],
     [
-     851,
-     277,
+     738,
+     418,
      17,
      41
     ]
@@ -2781,51 +4298,14 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_cao_lua_03",
-   "pos": [
-    1509,
-    937
-   ],
-   "topleft": [
-    1487,
-    895
-   ],
-   "size": [
-    45,
-    43
-   ],
-   "regions": [
-    [
-     275,
-     145,
-     45,
-     43
-    ],
-    [
-     438,
-     99,
-     40,
-     44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "worker",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_khan_gia_lien_tinh_22",
    "pos": [
     4542,
-    940
+    1660
    ],
    "topleft": [
     4534,
-    901
+    1621
    ],
    "size": [
     17,
@@ -2833,14 +4313,14 @@
    ],
    "regions": [
     [
-     854,
-     319,
+     150,
+     501,
      17,
      40
     ],
     [
-     869,
-     277,
+     756,
+     418,
      17,
      41
     ]
@@ -2858,11 +4338,11 @@
    "id": "N_npc_khan_gia_lien_tinh_18",
    "pos": [
     4445,
-    942
+    1662
    ],
    "topleft": [
     4436,
-    902
+    1622
    ],
    "size": [
     18,
@@ -2870,14 +4350,14 @@
    ],
    "regions": [
     [
-     285,
-     277,
+     304,
+     418,
      18,
      41
     ],
     [
-     591,
-     319,
+     889,
+     460,
      18,
      40
     ]
@@ -2895,11 +4375,11 @@
    "id": "N_npc_khan_gia_lien_tinh_23",
    "pos": [
     4565,
-    946
+    1666
    ],
    "topleft": [
     4556,
-    906
+    1626
    ],
    "size": [
     18,
@@ -2907,14 +4387,14 @@
    ],
    "regions": [
     [
-     304,
-     277,
+     323,
+     418,
      18,
      41
     ],
     [
-     841,
-     190,
+     266,
+     333,
      18,
      42
     ]
@@ -2932,11 +4412,11 @@
    "id": "N_npc_khan_gia_lien_tinh_17",
    "pos": [
     4410,
-    950
+    1670
    ],
    "topleft": [
     4400,
-    908
+    1628
    ],
    "size": [
     20,
@@ -2944,14 +4424,14 @@
    ],
    "regions": [
     [
-     525,
-     145,
+     619,
+     244,
      20,
      43
     ],
     [
-     278,
-     190,
+     438,
+     289,
      20,
      42
     ]
@@ -2969,11 +4449,11 @@
    "id": "N_npc_khan_gia_lien_tinh_24",
    "pos": [
     4581,
-    952
+    1672
    ],
    "topleft": [
     4568,
-    906
+    1626
    ],
    "size": [
     26,
@@ -2981,14 +4461,14 @@
    ],
    "regions": [
     [
-     0,
-     51,
+     378,
+     102,
      26,
      47
     ],
     [
-     493,
-     0,
+     387,
+     53,
      26,
      48
     ]
@@ -3006,28 +4486,28 @@
    "id": "N_npc_di_cho",
    "pos": [
     2100,
-    953
+    1673
    ],
    "topleft": [
-    2092,
-    911
+    2091,
+    1630
    ],
    "size": [
-    17,
-    43
+    18,
+    44
    ],
    "regions": [
     [
-     0,
-     190,
-     17,
-     43
+     77,
+     244,
+     18,
+     44
     ],
     [
-     74,
-     145,
-     17,
-     44
+     987,
+     244,
+     18,
+     43
     ]
    ],
    "frame_count": 2,
@@ -3043,28 +4523,28 @@
    "id": "N_npc_di_cho_03",
    "pos": [
     2380,
-    954
+    1673
    ],
    "topleft": [
     2371,
-    910
+    1634
    ],
    "size": [
     18,
-    45
+    40
    ],
    "regions": [
     [
-     179,
-     99,
+     908,
+     460,
      18,
-     45
+     40
     ],
     [
-     921,
-     99,
+     366,
+     501,
      18,
-     44
+     39
     ]
    ],
    "frame_count": 2,
@@ -3080,11 +4560,11 @@
    "id": "N_npc_khan_gia_lien_tinh_16",
    "pos": [
     4402,
-    957
+    1677
    ],
    "topleft": [
     4393,
-    914
+    1634
    ],
    "size": [
     19,
@@ -3092,14 +4572,14 @@
    ],
    "regions": [
     [
-     805,
-     99,
+     1003,
+     198,
      19,
      44
     ],
     [
-     731,
-     145,
+     910,
+     244,
      19,
      43
     ]
@@ -3117,28 +4597,28 @@
    "id": "N_npc_di_cho_02",
    "pos": [
     2230,
-    959
+    1680
    ],
    "topleft": [
-    2220,
-    920
+    2217,
+    1634
    ],
    "size": [
-    20,
-    40
+    26,
+    47
    ],
    "regions": [
     [
-     216,
-     319,
-     20,
-     40
+     405,
+     102,
+     26,
+     47
     ],
     [
-     1001,
-     319,
-     20,
-     39
+     414,
+     53,
+     26,
+     48
     ]
    ],
    "frame_count": 2,
@@ -3146,19 +4626,19 @@
    "role": "shopper",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": true
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
   },
   {
    "id": "N_npc_trong_tai_lien_tinh",
    "pos": [
     4489,
-    965
+    1685
    ],
    "topleft": [
     4479,
-    924
+    1644
    ],
    "size": [
     20,
@@ -3166,14 +4646,14 @@
    ],
    "regions": [
     [
-     299,
-     190,
+     459,
+     289,
      20,
      42
     ],
     [
-     583,
-     234,
+     210,
+     376,
      20,
      41
     ]
@@ -3188,14 +4668,88 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_khach_cat_toc",
+   "pos": [
+    3399,
+    1687
+   ],
+   "topleft": [
+    3390,
+    1648
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     927,
+     460,
+     18,
+     40
+    ],
+    [
+     385,
+     501,
+     18,
+     39
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_hot_toc_02",
+   "pos": [
+    3423,
+    1688
+   ],
+   "topleft": [
+    3415,
+    1647
+   ],
+   "size": [
+    17,
+    42
+   ],
+   "regions": [
+    [
+     606,
+     333,
+     17,
+     42
+    ],
+    [
+     774,
+     418,
+     17,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "vendor",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
    "id": "N_npc_khan_gia_lien_tinh_25",
    "pos": [
     4598,
-    967
+    1687
    ],
    "topleft": [
     4588,
-    927
+    1647
    ],
    "size": [
     20,
@@ -3203,14 +4757,14 @@
    ],
    "regions": [
     [
-     604,
-     234,
+     231,
+     376,
      20,
      41
     ],
     [
-     237,
-     319,
+     354,
+     460,
      20,
      40
     ]
@@ -3228,11 +4782,11 @@
    "id": "N_npc_khan_gia_lien_tinh_15",
    "pos": [
     4396,
-    970
+    1690
    ],
    "topleft": [
     4387,
-    931
+    1651
    ],
    "size": [
     18,
@@ -3240,14 +4794,14 @@
    ],
    "regions": [
     [
-     610,
-     319,
+     946,
+     460,
      18,
      40
     ],
     [
-     323,
-     277,
+     342,
+     418,
      18,
      41
     ]
@@ -3265,11 +4819,11 @@
    "id": "N_npc_khan_gia_lien_tinh_26",
    "pos": [
     4604,
-    977
+    1697
    ],
    "topleft": [
     4591,
-    931
+    1651
    ],
    "size": [
     26,
@@ -3277,14 +4831,14 @@
    ],
    "regions": [
     [
-     27,
-     51,
+     432,
+     102,
      26,
      47
     ],
     [
-     520,
-     0,
+     441,
+     53,
      26,
      48
     ]
@@ -3299,14 +4853,51 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_khach_an",
+   "pos": [
+    3291,
+    1701
+   ],
+   "topleft": [
+    3281,
+    1658
+   ],
+   "size": [
+    20,
+    44
+   ],
+   "regions": [
+    [
+     776,
+     198,
+     20,
+     44
+    ],
+    [
+     50,
+     198,
+     20,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
    "id": "N_npc_khan_gia_lien_tinh_14",
    "pos": [
     4395,
-    981
+    1701
    ],
    "topleft": [
     4387,
-    938
+    1658
    ],
    "size": [
     17,
@@ -3314,14 +4905,14 @@
    ],
    "regions": [
     [
-     92,
-     145,
+     228,
+     244,
      17,
      44
     ],
     [
-     327,
-     99,
+     377,
+     198,
      17,
      45
     ]
@@ -3336,14 +4927,51 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_ban_nuoc_mia_san_bong",
+   "pos": [
+    1964,
+    1705
+   ],
+   "topleft": [
+    1951,
+    1657
+   ],
+   "size": [
+    26,
+    49
+   ],
+   "regions": [
+    [
+     810,
+     0,
+     26,
+     49
+    ],
+    [
+     363,
+     0,
+     26,
+     50
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "vendor",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
    "id": "N_npc_su_ke_ga_vang",
    "pos": [
     4549,
-    984
+    1704
    ],
    "topleft": [
     4539,
-    945
+    1665
    ],
    "size": [
     20,
@@ -3351,14 +4979,14 @@
    ],
    "regions": [
     [
-     258,
-     319,
+     375,
+     460,
      20,
      40
     ],
     [
-     625,
-     234,
+     252,
+     376,
      20,
      41
     ]
@@ -3376,11 +5004,11 @@
    "id": "N_npc_su_ke_ga_do",
    "pos": [
     4437,
-    987
+    1707
    ],
    "topleft": [
     4428,
-    945
+    1665
    ],
    "size": [
     18,
@@ -3388,14 +5016,14 @@
    ],
    "regions": [
     [
-     808,
-     145,
+     1006,
+     244,
      18,
      43
     ],
     [
-     860,
-     190,
+     285,
+     333,
      18,
      42
     ]
@@ -3413,11 +5041,11 @@
    "id": "N_npc_khan_gia_lien_tinh",
    "pos": [
     4596,
-    988
+    1708
    ],
    "topleft": [
     4587,
-    947
+    1667
    ],
    "size": [
     19,
@@ -3425,14 +5053,14 @@
    ],
    "regions": [
     [
-     591,
-     190,
+     855,
+     289,
      19,
      42
     ],
     [
-     894,
-     234,
+     708,
+     376,
      19,
      41
     ]
@@ -3447,51 +5075,14 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_nong_dan",
-   "pos": [
-    1420,
-    991
-   ],
-   "topleft": [
-    1407,
-    943
-   ],
-   "size": [
-    26,
-    49
-   ],
-   "regions": [
-    [
-     148,
-     0,
-     26,
-     49
-    ],
-    [
-     0,
-     0,
-     26,
-     50
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "worker",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_khan_gia_lien_tinh_13",
    "pos": [
     4389,
-    997
+    1717
    ],
    "topleft": [
     4380,
-    956
+    1676
    ],
    "size": [
     18,
@@ -3499,14 +5090,14 @@
    ],
    "regions": [
     [
-     879,
-     190,
+     304,
+     333,
      18,
      42
     ],
     [
-     342,
-     277,
+     361,
+     418,
      18,
      41
     ]
@@ -3524,11 +5115,11 @@
    "id": "N_npc_khan_gia_lien_tinh_02",
    "pos": [
     4600,
-    1002
+    1722
    ],
    "topleft": [
     4591,
-    961
+    1681
    ],
    "size": [
     18,
@@ -3536,14 +5127,14 @@
    ],
    "regions": [
     [
-     898,
-     190,
+     323,
+     333,
      18,
      42
     ],
     [
-     827,
-     145,
+     0,
+     289,
      18,
      43
     ]
@@ -3561,11 +5152,11 @@
    "id": "N_npc_khan_gia_lien_tinh_12",
    "pos": [
     4388,
-    1003
+    1723
    ],
    "topleft": [
     4375,
-    956
+    1676
    ],
    "size": [
     26,
@@ -3573,14 +5164,14 @@
    ],
    "regions": [
     [
-     547,
-     0,
+     468,
+     53,
      26,
      48
     ],
     [
-     54,
-     51,
+     459,
+     102,
      26,
      47
     ]
@@ -3595,14 +5186,51 @@
    "hidden_in_map": false
   },
   {
+   "id": "N_npc_di_cho_12",
+   "pos": [
+    2760,
+    1726
+   ],
+   "topleft": [
+    2747,
+    1680
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     486,
+     102,
+     26,
+     47
+    ],
+    [
+     312,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "shopper",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
    "id": "N_npc_khan_gia_lien_tinh_03",
    "pos": [
     4587,
-    1015
+    1735
    ],
    "topleft": [
     4577,
-    975
+    1695
    ],
    "size": [
     20,
@@ -3610,14 +5238,14 @@
    ],
    "regions": [
     [
-     646,
-     234,
+     273,
+     376,
      20,
      41
     ],
     [
-     320,
-     190,
+     480,
+     289,
      20,
      42
     ]
@@ -3635,11 +5263,11 @@
    "id": "N_npc_khan_gia_lien_tinh_11",
    "pos": [
     4405,
-    1015
+    1735
    ],
    "topleft": [
     4395,
-    973
+    1693
    ],
    "size": [
     20,
@@ -3647,14 +5275,14 @@
    ],
    "regions": [
     [
-     546,
-     145,
+     640,
+     244,
      20,
      43
     ],
     [
-     341,
-     190,
+     501,
+     289,
      20,
      42
     ]
@@ -3672,11 +5300,11 @@
    "id": "N_npc_khach_mua_kho_ga",
    "pos": [
     2904,
-    1019
+    1739
    ],
    "topleft": [
     2896,
-    986
+    1706
    ],
    "size": [
     16,
@@ -3684,14 +5312,14 @@
    ],
    "regions": [
     [
-     624,
-     360,
+     142,
+     542,
      16,
      34
     ],
     [
-     811,
-     360,
+     400,
+     542,
      16,
      33
     ]
@@ -3703,54 +5331,17 @@
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
    "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_di_cho_12",
-   "pos": [
-    2760,
-    1023
-   ],
-   "topleft": [
-    2751,
-    979
-   ],
-   "size": [
-    18,
-    45
-   ],
-   "regions": [
-    [
-     198,
-     99,
-     18,
-     45
-    ],
-    [
-     940,
-     99,
-     18,
-     44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "shopper",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
    "hidden_in_map": true
   },
   {
    "id": "N_npc_khach_mua_kho_ga_03",
    "pos": [
     3064,
-    1022
+    1742
    ],
    "topleft": [
     3054,
-    982
+    1702
    ],
    "size": [
     20,
@@ -3758,14 +5349,14 @@
    ],
    "regions": [
     [
-     667,
-     234,
+     294,
+     376,
      20,
      41
     ],
     [
-     279,
-     319,
+     396,
+     460,
      20,
      40
     ]
@@ -3783,11 +5374,11 @@
    "id": "N_npc_khan_gia_lien_tinh_04",
    "pos": [
     4567,
-    1022
+    1742
    ],
    "topleft": [
     4558,
-    983
+    1703
    ],
    "size": [
     18,
@@ -3795,14 +5386,14 @@
    ],
    "regions": [
     [
-     629,
-     319,
+     965,
+     460,
      18,
      40
     ],
     [
-     361,
-     277,
+     380,
+     418,
      18,
      41
     ]
@@ -3820,11 +5411,11 @@
    "id": "N_npc_khach_mua_kho_ga_02",
    "pos": [
     2926,
-    1027
+    1747
    ],
    "topleft": [
     2916,
-    985
+    1705
    ],
    "size": [
     20,
@@ -3832,14 +5423,14 @@
    ],
    "regions": [
     [
-     567,
-     145,
+     661,
+     244,
      20,
      43
     ],
     [
-     362,
-     190,
+     522,
+     289,
      20,
      42
     ]
@@ -3857,11 +5448,11 @@
    "id": "N_npc_khan_gia_lien_tinh_10",
    "pos": [
     4421,
-    1027
+    1747
    ],
    "topleft": [
     4413,
-    987
+    1707
    ],
    "size": [
     17,
@@ -3869,14 +5460,14 @@
    ],
    "regions": [
     [
-     887,
-     277,
+     792,
+     418,
      17,
      41
     ],
     [
-     872,
-     319,
+     168,
+     501,
      17,
      40
     ]
@@ -3894,11 +5485,11 @@
    "id": "N_npc_khach_mua_kho_ga_04",
    "pos": [
     3042,
-    1028
+    1748
    ],
    "topleft": [
     3034,
-    996
+    1716
    ],
    "size": [
     16,
@@ -3906,14 +5497,14 @@
    ],
    "regions": [
     [
-     828,
-     360,
+     417,
+     542,
      16,
      33
     ],
     [
-     641,
-     360,
+     159,
+     542,
      16,
      34
     ]
@@ -3931,28 +5522,28 @@
    "id": "N_npc_di_cho_04",
    "pos": [
     2066,
-    1029
+    1750
    ],
    "topleft": [
     2058,
-    994
+    1716
    ],
    "size": [
     16,
-    36
+    35
    ],
    "regions": [
     [
-     70,
-     360,
+     819,
+     501,
      16,
-     36
+     35
     ],
     [
-     17,
-     360,
+     176,
+     542,
      16,
-     37
+     34
     ]
    ],
    "frame_count": 2,
@@ -3968,11 +5559,11 @@
    "id": "N_npc_khan_gia_lien_tinh_05",
    "pos": [
     4545,
-    1031
+    1751
    ],
    "topleft": [
     4535,
-    991
+    1711
    ],
    "size": [
     20,
@@ -3980,14 +5571,14 @@
    ],
    "regions": [
     [
-     688,
-     234,
+     315,
+     376,
      20,
      41
     ],
     [
-     383,
-     190,
+     543,
+     289,
      20,
      42
     ]
@@ -4005,11 +5596,11 @@
    "id": "N_npc_khan_gia_lien_tinh_09",
    "pos": [
     4450,
-    1031
+    1751
    ],
    "topleft": [
     4437,
-    984
+    1704
    ],
    "size": [
     26,
@@ -4017,14 +5608,14 @@
    ],
    "regions": [
     [
-     574,
-     0,
+     495,
+     53,
      26,
      48
     ],
     [
-     81,
-     51,
+     513,
+     102,
      26,
      47
     ]
@@ -4042,11 +5633,11 @@
    "id": "N_npc_khan_gia_lien_tinh_06",
    "pos": [
     4524,
-    1034
+    1754
    ],
    "topleft": [
     4516,
-    993
+    1713
    ],
    "size": [
     17,
@@ -4054,14 +5645,14 @@
    ],
    "regions": [
     [
-     264,
-     234,
+     624,
+     333,
      17,
      42
     ],
     [
-     905,
-     277,
+     810,
+     418,
      17,
      41
     ]
@@ -4079,27 +5670,27 @@
    "id": "N_npc_di_cho_05",
    "pos": [
     2150,
-    1037
+    1757
    ],
    "topleft": [
-    2142,
-    998
+    2141,
+    1718
    ],
    "size": [
-    17,
+    18,
     40
    ],
    "regions": [
     [
-     890,
-     319,
-     17,
+     984,
+     460,
+     18,
      40
     ],
     [
-     923,
-     277,
-     17,
+     399,
+     418,
+     18,
      41
     ]
    ],
@@ -4116,11 +5707,11 @@
    "id": "N_npc_khan_gia_lien_tinh_07",
    "pos": [
     4493,
-    1039
+    1759
    ],
    "topleft": [
     4480,
-    992
+    1712
    ],
    "size": [
     26,
@@ -4128,14 +5719,14 @@
    ],
    "regions": [
     [
-     601,
-     0,
+     522,
+     53,
      26,
      48
     ],
     [
-     108,
-     51,
+     540,
+     102,
      26,
      47
     ]
@@ -4150,51 +5741,14 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_cong_nhan_xay_lua",
-   "pos": [
-    3399,
-    1039
-   ],
-   "topleft": [
-    3386,
-    993
-   ],
-   "size": [
-    26,
-    47
-   ],
-   "regions": [
-    [
-     135,
-     51,
-     26,
-     47
-    ],
-    [
-     628,
-     0,
-     26,
-     48
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "worker",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_khan_gia_lien_tinh_08",
    "pos": [
     4475,
-    1041
+    1761
    ],
    "topleft": [
     4466,
-    1000
+    1720
    ],
    "size": [
     19,
@@ -4202,14 +5756,14 @@
    ],
    "regions": [
     [
-     611,
-     190,
+     875,
+     289,
      19,
      42
     ],
     [
-     914,
-     234,
+     728,
+     376,
      19,
      41
     ]
@@ -4227,11 +5781,11 @@
    "id": "N_npc_chu_ga_lien_tinh",
    "pos": [
     4358,
-    1078
+    1798
    ],
    "topleft": [
     4349,
-    1035
+    1755
    ],
    "size": [
     18,
@@ -4239,14 +5793,14 @@
    ],
    "regions": [
     [
-     959,
-     99,
+     96,
+     244,
      18,
      44
     ],
     [
-     846,
-     145,
+     19,
+     289,
      18,
      43
     ]
@@ -4264,11 +5818,11 @@
    "id": "N_npc_chu_ga_lien_tinh_02",
    "pos": [
     4620,
-    1079
+    1799
    ],
    "topleft": [
     4611,
-    1036
+    1756
    ],
    "size": [
     19,
@@ -4276,14 +5830,14 @@
    ],
    "regions": [
     [
-     825,
-     99,
+     0,
+     244,
      19,
      44
     ],
     [
-     83,
-     99,
+     133,
+     198,
      19,
      45
     ]
@@ -4298,68 +5852,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_04",
-   "pos": [
-    4248,
-    1086
-   ],
-   "topleft": [
-    4239,
-    1046
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     380,
-     277,
-     18,
-     41
-    ],
-    [
-     648,
-     319,
-     18,
-     40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_dan_cu_moi_05",
    "pos": [
-    4406,
-    1091
+    4398,
+    1809
    ],
    "topleft": [
-    4397,
-    1051
+    4390,
+    1770
    ],
    "size": [
-    18,
-    41
+    17,
+    40
    ],
    "regions": [
     [
-     399,
-     277,
-     18,
-     41
+     186,
+     501,
+     17,
+     40
     ],
     [
-     667,
-     319,
-     18,
-     40
+     828,
+     418,
+     17,
+     41
     ]
    ],
    "frame_count": 2,
@@ -4375,11 +5892,11 @@
    "id": "N_npc_ban_nuoc_mia_san_ga",
    "pos": [
     4624,
-    1094
+    1814
    ],
    "topleft": [
     4614,
-    1053
+    1773
    ],
    "size": [
     20,
@@ -4387,14 +5904,14 @@
    ],
    "regions": [
     [
-     404,
-     190,
+     564,
+     289,
      20,
      42
     ],
     [
-     709,
-     234,
+     336,
+     376,
      20,
      41
     ]
@@ -4409,31 +5926,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi",
+   "id": "N_npc_dan_cu_moi_04",
    "pos": [
-    3712,
-    1098
+    4225,
+    1817
    ],
    "topleft": [
-    3704,
-    1065
+    4215,
+    1773
    ],
    "size": [
-    16,
-    34
+    20,
+    45
    ],
    "regions": [
     [
-     658,
-     360,
-     16,
-     34
+     71,
+     198,
+     20,
+     45
     ],
     [
-     348,
-     360,
-     16,
-     35
+     797,
+     198,
+     20,
+     44
     ]
    ],
    "frame_count": 2,
@@ -4446,31 +5963,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_03",
+   "id": "N_npc_dan_cu_moi_06",
    "pos": [
-    4063,
-    1102
+    4588,
+    1818
    ],
    "topleft": [
-    4055,
-    1069
+    4580,
+    1786
    ],
    "size": [
     16,
-    34
+    33
    ],
    "regions": [
     [
-     675,
-     360,
+     434,
+     542,
      16,
-     34
+     33
     ],
     [
-     365,
-     360,
+     193,
+     542,
      16,
-     35
+     34
     ]
    ],
    "frame_count": 2,
@@ -4483,30 +6000,67 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_02",
+   "id": "N_npc_dan_cu_moi_08",
    "pos": [
-    3875,
-    1103
+    4935,
+    1819
    ],
    "topleft": [
-    3866,
-    1062
+    4927,
+    1785
    ],
    "size": [
-    18,
+    16,
+    35
+   ],
+   "regions": [
+    [
+     836,
+     501,
+     16,
+     35
+    ],
+    [
+     210,
+     542,
+     16,
+     34
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_cu_moi_07",
+   "pos": [
+    4700,
+    1822
+   ],
+   "topleft": [
+    4691,
+    1781
+   ],
+   "size": [
+    19,
     42
    ],
    "regions": [
     [
-     917,
-     190,
-     18,
+     895,
+     289,
+     19,
      42
     ],
     [
-     418,
-     277,
-     18,
+     748,
+     376,
+     19,
      41
     ]
    ],
@@ -4523,28 +6077,28 @@
    "id": "N_npc_ganh_hang_rong_02",
    "pos": [
     2460,
-    1103
+    1824
    ],
    "topleft": [
     2432,
-    1061
+    1778
    ],
    "size": [
     56,
-    43
+    47
    ],
    "regions": [
     [
-     164,
-     145,
+     876,
+     53,
      56,
-     43
+     47
     ],
     [
-     54,
-     190,
+     57,
+     53,
      56,
-     42
+     48
     ]
    ],
    "frame_count": 2,
@@ -4560,11 +6114,11 @@
    "id": "N_npc_khach_vao_san",
    "pos": [
     4410,
-    1104
+    1824
    ],
    "topleft": [
     4401,
-    1063
+    1783
    ],
    "size": [
     18,
@@ -4572,14 +6126,14 @@
    ],
    "regions": [
     [
-     936,
-     190,
+     342,
+     333,
      18,
      42
     ],
     [
-     865,
-     145,
+     38,
+     289,
      18,
      43
     ]
@@ -4597,11 +6151,11 @@
    "id": "N_npc_khach_vao_san_03",
    "pos": [
     4486,
-    1103
+    1823
    ],
    "topleft": [
     4473,
-    1058
+    1778
    ],
    "size": [
     26,
@@ -4609,14 +6163,14 @@
    ],
    "regions": [
     [
-     489,
-     51,
+     339,
+     150,
      26,
      46
     ],
     [
-     162,
-     51,
+     567,
+     102,
      26,
      47
     ]
@@ -4631,30 +6185,67 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_06",
+   "id": "N_npc_dan_cu_moi_03",
    "pos": [
-    4571,
-    1106
+    4032,
+    1824
    ],
    "topleft": [
-    4563,
-    1073
+    4023,
+    1790
    ],
    "size": [
-    16,
+    18,
+    35
+   ],
+   "regions": [
+    [
+     697,
+     501,
+     18,
+     35
+    ],
+    [
+     19,
+     542,
+     18,
+     34
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_cu_moi",
+   "pos": [
+    3751,
+    1825
+   ],
+   "topleft": [
+    3743,
+    1792
+   ],
+   "size": [
+    17,
     34
    ],
    "regions": [
     [
-     692,
-     360,
-     16,
+     38,
+     542,
+     17,
      34
     ],
     [
-     382,
-     360,
-     16,
+     716,
+     501,
+     17,
      35
     ]
    ],
@@ -4668,31 +6259,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_08",
+   "id": "N_npc_dan_cu_moi_02",
    "pos": [
-    4916,
-    1106
+    3904,
+    1826
    ],
    "topleft": [
-    4908,
-    1072
+    3894,
+    1785
    ],
    "size": [
-    17,
-    35
+    20,
+    42
    ],
    "regions": [
     [
-     296,
-     360,
-     17,
-     35
+     585,
+     289,
+     20,
+     42
     ],
     [
-     572,
-     360,
-     17,
-     34
+     357,
+     376,
+     20,
+     41
     ]
    ],
    "frame_count": 2,
@@ -4701,43 +6292,6 @@
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_da_bong_03",
-   "pos": [
-    1770,
-    1109
-   ],
-   "topleft": [
-    1762,
-    1075
-   ],
-   "size": [
-    16,
-    35
-   ],
-   "regions": [
-    [
-     399,
-     360,
-     16,
-     35
-    ],
-    [
-     709,
-     360,
-     16,
-     34
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "kid",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
    "keep_static": false,
    "hidden_in_map": false
   },
@@ -4745,11 +6299,11 @@
    "id": "N_npc_khach_vao_san_02",
    "pos": [
     4448,
-    1109
+    1829
    ],
    "topleft": [
     4435,
-    1064
+    1784
    ],
    "size": [
     26,
@@ -4757,14 +6311,14 @@
    ],
    "regions": [
     [
-     516,
-     51,
+     366,
+     150,
      26,
      46
     ],
     [
-     189,
-     51,
+     594,
+     102,
      26,
      47
     ]
@@ -4782,11 +6336,11 @@
    "id": "N_npc_khach_vao_san_04",
    "pos": [
     4524,
-    1110
+    1830
    ],
    "topleft": [
     4515,
-    1069
+    1789
    ],
    "size": [
     18,
@@ -4794,14 +6348,14 @@
    ],
    "regions": [
     [
-     955,
-     190,
+     361,
+     333,
      18,
      42
     ],
     [
-     437,
-     277,
+     418,
+     418,
      18,
      41
     ]
@@ -4816,142 +6370,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_cu_moi_07",
-   "pos": [
-    4775,
-    1111
-   ],
-   "topleft": [
-    4762,
-    1066
-   ],
-   "size": [
-    26,
-    46
-   ],
-   "regions": [
-    [
-     543,
-     51,
-     26,
-     46
-    ],
-    [
-     216,
-     51,
-     26,
-     47
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_da_bong",
-   "pos": [
-    1680,
-    1118
-   ],
-   "topleft": [
-    1671,
-    1078
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     456,
-     277,
-     18,
-     41
-    ],
-    [
-     686,
-     319,
-     18,
-     40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "kid",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_di_cho_06",
-   "pos": [
-    2310,
-    1120
-   ],
-   "topleft": [
-    2300,
-    1080
-   ],
-   "size": [
-    20,
-    41
-   ],
-   "regions": [
-    [
-     730,
-     234,
-     20,
-     41
-    ],
-    [
-     425,
-     190,
-     20,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "shopper",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
    "id": "N_npc_di_cho_14",
    "pos": [
     2800,
-    1127
+    1830
    ],
    "topleft": [
     2792,
-    1095
+    1797
    ],
    "size": [
     16,
-    33
+    34
    ],
    "regions": [
     [
-     845,
-     360,
-     16,
-     33
-    ],
-    [
-     726,
-     360,
+     227,
+     542,
      16,
      34
+    ],
+    [
+     451,
+     542,
+     16,
+     33
     ]
    ],
    "frame_count": 2,
@@ -4967,27 +6410,64 @@
    "id": "N_npc_di_cho_16",
    "pos": [
     3070,
-    1127
+    1831
    ],
    "topleft": [
-    3061,
-    1086
+    3060,
+    1790
    ],
    "size": [
-    18,
+    20,
     42
    ],
    "regions": [
     [
-     974,
-     190,
-     18,
+     606,
+     289,
+     20,
      42
     ],
     [
-     475,
-     277,
-     18,
+     682,
+     244,
+     20,
+     43
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "shopper",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_di_cho_06",
+   "pos": [
+    2310,
+    1839
+   ],
+   "topleft": [
+    2302,
+    1800
+   ],
+   "size": [
+    17,
+    40
+   ],
+   "regions": [
+    [
+     204,
+     501,
+     17,
+     40
+    ],
+    [
+     846,
+     418,
+     17,
      41
     ]
    ],
@@ -5001,88 +6481,125 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_da_bong_06",
+   "id": "N_npc_nguoi_nuong",
    "pos": [
-    1850,
-    1129
+    3371,
+    1868
    ],
    "topleft": [
-    1842,
-    1096
+    3361,
+    1827
    ],
    "size": [
-    16,
-    34
+    20,
+    42
    ],
    "regions": [
     [
-     743,
-     360,
-     16,
-     34
+     627,
+     289,
+     20,
+     42
     ],
     [
-     416,
-     360,
+     378,
+     376,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_an_02",
+   "pos": [
+    3337,
+    1883
+   ],
+   "topleft": [
+    3329,
+    1840
+   ],
+   "size": [
+    17,
+    44
+   ],
+   "regions": [
+    [
+     246,
+     244,
+     17,
+     44
+    ],
+    [
+     395,
+     198,
+     17,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_an_03",
+   "pos": [
+    3371,
+    1883
+   ],
+   "topleft": [
+    3363,
+    1849
+   ],
+   "size": [
+    16,
+    35
+   ],
+   "regions": [
+    [
+     853,
+     501,
      16,
      35
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "kid",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_da_bong_02",
-   "pos": [
-    1740,
-    1159
-   ],
-   "topleft": [
-    1732,
-    1123
-   ],
-   "size": [
-    16,
-    37
-   ],
-   "regions": [
-    [
-     34,
-     360,
-     16,
-     37
     ],
     [
-     0,
-     360,
+     244,
+     542,
      16,
-     38
+     34
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "kid",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
+   "walker_candidate": true,
    "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_da_bong_04",
+   "id": "N_npc_tho_sua_xe",
    "pos": [
-    1820,
-    1168
+    3248,
+    1888
    ],
    "topleft": [
-    1811,
-    1127
+    3239,
+    1847
    ],
    "size": [
     18,
@@ -5090,21 +6607,21 @@
    ],
    "regions": [
     [
-     993,
-     190,
+     380,
+     333,
      18,
      42
     ],
     [
-     884,
-     145,
+     57,
+     289,
      18,
      43
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "kid",
+   "role": "worker",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
@@ -5112,68 +6629,105 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_da_bong_05",
+   "id": "N_npc_khach_sua_xe",
    "pos": [
-    1710,
-    1189
+    3308,
+    1888
    ],
    "topleft": [
-    1702,
-    1156
+    3298,
+    1845
    ],
    "size": [
-    16,
-    34
+    20,
+    44
    ],
    "regions": [
     [
-     760,
-     360,
-     16,
-     34
+     818,
+     198,
+     20,
+     44
     ],
     [
-     433,
-     360,
-     16,
-     35
+     703,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "kid",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_ong_cau_ca_ao_sen",
+   "pos": [
+    4934,
+    1903
+   ],
+   "topleft": [
+    4908,
+    1862
+   ],
+   "size": [
+    53,
+    42
+   ],
+   "regions": [
+    [
+     187,
+     289,
+     53,
+     42
+    ],
+    [
+     336,
+     244,
+     53,
+     43
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
-   "keep_static": false,
+   "keep_static": true,
    "hidden_in_map": false
   },
   {
    "id": "N_npc_di_cho_08",
    "pos": [
     2404,
-    1205
+    1926
    ],
    "topleft": [
-    2391,
-    1159
+    2396,
+    1883
    ],
    "size": [
-    26,
-    47
+    17,
+    44
    ],
    "regions": [
     [
-     243,
-     51,
-     26,
-     47
+     264,
+     244,
+     17,
+     44
     ],
     [
-     570,
-     51,
-     26,
-     46
+     151,
+     289,
+     17,
+     43
     ]
    ],
    "frame_count": 2,
@@ -5189,28 +6743,28 @@
    "id": "N_npc_di_cho_07",
    "pos": [
     2226,
-    1210
+    1930
    ],
    "topleft": [
-    2213,
-    1163
+    2217,
+    1890
    ],
    "size": [
-    26,
-    48
+    18,
+    41
    ],
    "regions": [
     [
-     655,
-     0,
-     26,
-     48
+     437,
+     418,
+     18,
+     41
     ],
     [
-     270,
-     51,
-     26,
-     47
+     399,
+     333,
+     18,
+     42
     ]
    ],
    "frame_count": 2,
@@ -5225,29 +6779,29 @@
   {
    "id": "N_npc_di_cho_09",
    "pos": [
-    2125,
-    1214
+    2124,
+    1934
    ],
    "topleft": [
     2116,
-    1181
+    1900
    ],
    "size": [
-    18,
-    34
+    16,
+    35
    ],
    "regions": [
     [
-     535,
-     360,
-     18,
-     34
+     870,
+     501,
+     16,
+     35
     ],
     [
-     240,
-     360,
-     18,
-     35
+     261,
+     542,
+     16,
+     34
     ]
    ],
    "frame_count": 2,
@@ -5263,28 +6817,28 @@
    "id": "N_npc_di_cho_13",
    "pos": [
     2612,
-    1215
+    1935
    ],
    "topleft": [
-    2603,
-    1174
+    2602,
+    1892
    ],
    "size": [
-    18,
-    42
+    20,
+    44
    ],
    "regions": [
     [
-     0,
-     234,
-     18,
-     42
+     839,
+     198,
+     20,
+     44
     ],
     [
-     494,
-     277,
-     18,
-     41
+     724,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
@@ -5300,11 +6854,11 @@
    "id": "N_npc_di_cho_19",
    "pos": [
     2340,
-    1221
+    1941
    ],
    "topleft": [
     2332,
-    1187
+    1907
    ],
    "size": [
     16,
@@ -5312,16 +6866,16 @@
    ],
    "regions": [
     [
-     450,
-     360,
+     887,
+     501,
      16,
      35
     ],
     [
-     777,
-     360,
+     594,
+     501,
      16,
-     34
+     36
     ]
    ],
    "frame_count": 2,
@@ -5337,28 +6891,28 @@
    "id": "N_npc_di_cho_15",
    "pos": [
     2960,
-    1222
+    1942
    ],
    "topleft": [
-    2951,
-    1182
+    2950,
+    1903
    ],
    "size": [
-    18,
-    41
+    20,
+    40
    ],
    "regions": [
     [
-     513,
-     277,
-     18,
-     41
+     417,
+     460,
+     20,
+     40
     ],
     [
-     705,
-     319,
-     18,
-     40
+     399,
+     376,
+     20,
+     41
     ]
    ],
    "frame_count": 2,
@@ -5374,28 +6928,28 @@
    "id": "N_npc_di_cho_20",
    "pos": [
     2060,
-    1224
+    1944
    ],
    "topleft": [
-    2051,
-    1185
+    2047,
+    1899
    ],
    "size": [
-    18,
-    40
+    26,
+    46
    ],
    "regions": [
     [
-     724,
-     319,
-     18,
-     40
+     393,
+     150,
+     26,
+     46
     ],
     [
-     532,
-     277,
-     18,
-     41
+     621,
+     102,
+     26,
+     47
     ]
    ],
    "frame_count": 2,
@@ -5408,162 +6962,199 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_16",
+   "id": "N_npc_cao_lua_02",
    "pos": [
-    4974,
-    1240
+    1230,
+    1983
    ],
    "topleft": [
-    4966,
-    1198
+    1208,
+    1941
    ],
    "size": [
-    17,
+    44,
     43
    ],
    "regions": [
     [
-     18,
-     190,
-     17,
+     436,
+     244,
+     44,
      43
     ],
     [
-     282,
-     234,
-     17,
-     42
+     547,
+     198,
+     39,
+     44
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "worker",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
-   "keep_static": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_15",
+   "id": "N_npc_nong_dan",
    "pos": [
-    4951,
-    1242
+    1152,
+    2013
    ],
    "topleft": [
-    4942,
-    1200
+    1143,
+    1968
    ],
    "size": [
-    18,
-    43
+    19,
+    46
    ],
    "regions": [
     [
-     903,
-     145,
-     18,
-     43
-    ],
-    [
+     635,
+     150,
      19,
-     234,
-     18,
-     42
+     46
+    ],
+    [
+     27,
+     150,
+     19,
+     47
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "worker",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
-   "keep_static": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_14",
+   "id": "N_npc_nguoi_nuong_02",
    "pos": [
-    4911,
-    1244
+    3401,
+    2071
    ],
    "topleft": [
-    4902,
-    1204
+    3391,
+    2028
    ],
    "size": [
-    18,
-    41
+    20,
+    44
    ],
    "regions": [
     [
-     551,
-     277,
-     18,
-     41
+     860,
+     198,
+     20,
+     44
     ],
     [
-     38,
-     234,
-     18,
-     42
+     745,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "elder",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
-   "keep_static": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_13",
+   "id": "N_npc_khach_an_06",
    "pos": [
-    4879,
-    1247
+    3361,
+    2085
    ],
    "topleft": [
-    4870,
-    1206
+    3353,
+    2053
    ],
    "size": [
-    18,
-    42
+    16,
+    33
    ],
    "regions": [
     [
-     57,
-     234,
-     18,
-     42
+     468,
+     542,
+     16,
+     33
     ],
     [
-     570,
-     277,
-     18,
-     41
+     278,
+     542,
+     16,
+     34
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
+   "walker_candidate": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_12",
+   "id": "N_npc_khach_an_07",
    "pos": [
-    4863,
-    1255
+    3395,
+    2086
    ],
    "topleft": [
-    4853,
-    1215
+    3387,
+    2053
+   ],
+   "size": [
+    16,
+    34
+   ],
+   "regions": [
+    [
+     295,
+     542,
+     16,
+     34
+    ],
+    [
+     904,
+     501,
+     16,
+     35
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_an_04",
+   "pos": [
+    3242,
+    2089
+   ],
+   "topleft": [
+    3232,
+    2049
    ],
    "size": [
     20,
@@ -5571,576 +7162,95 @@
    ],
    "regions": [
     [
-     751,
-     234,
+     420,
+     376,
      20,
      41
-    ],
-    [
-     446,
-     190,
-     20,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_trong_tai_olympia",
-   "pos": [
-    4933,
-    1267
-   ],
-   "topleft": [
-    4925,
-    1228
-   ],
-   "size": [
-    17,
-    40
-   ],
-   "regions": [
-    [
-     908,
-     319,
-     17,
-     40
-    ],
-    [
-     941,
-     277,
-     17,
-     41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "arena_staff",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_11",
-   "pos": [
-    4846,
-    1270
-   ],
-   "topleft": [
-    4837,
-    1231
-   ],
-   "size": [
-    18,
-    40
-   ],
-   "regions": [
-    [
-     743,
-     319,
-     18,
-     40
-    ],
-    [
-     589,
-     277,
-     18,
-     41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_10",
-   "pos": [
-    4835,
-    1283
-   ],
-   "topleft": [
-    4826,
-    1243
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     608,
-     277,
-     18,
-     41
-    ],
-    [
-     762,
-     319,
-     18,
-     40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_mc_olympia",
-   "pos": [
-    4814,
-    1292
-   ],
-   "topleft": [
-    4803,
-    1251
-   ],
-   "size": [
-    23,
-    42
-   ],
-   "regions": [
-    [
-     191,
-     190,
-     23,
-     42
     ],
     [
      438,
-     145,
-     23,
-     43
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "arena_staff",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_goc_do",
-   "pos": [
-    4872,
-    1297
-   ],
-   "topleft": [
-    4863,
-    1256
-   ],
-   "size": [
-    18,
-    42
-   ],
-   "regions": [
-    [
-     76,
-     234,
-     18,
-     42
-    ],
-    [
-     627,
-     277,
-     18,
-     41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "arena_staff",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_goc_xanh",
-   "pos": [
-    5006,
-    1297
-   ],
-   "topleft": [
-    4997,
-    1257
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     646,
-     277,
-     18,
-     41
-    ],
-    [
-     95,
-     234,
-     18,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "arena_staff",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_09",
-   "pos": [
-    4835,
-    1299
-   ],
-   "topleft": [
-    4822,
-    1253
-   ],
-   "size": [
-    26,
-    47
-   ],
-   "regions": [
-    [
-     297,
-     51,
-     26,
-     47
-    ],
-    [
-     597,
-     51,
-     26,
-     46
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia",
-   "pos": [
-    5041,
-    1301
-   ],
-   "topleft": [
-    5032,
-    1261
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     665,
-     277,
-     18,
-     41
-    ],
-    [
-     114,
-     234,
-     18,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_08",
-   "pos": [
-    4849,
-    1312
-   ],
-   "topleft": [
-    4836,
-    1265
-   ],
-   "size": [
-    26,
-    48
-   ],
-   "regions": [
-    [
-     682,
-     0,
-     26,
-     48
-    ],
-    [
-     324,
-     51,
-     26,
-     47
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_02",
-   "pos": [
-    5012,
-    1321
-   ],
-   "topleft": [
-    5004,
-    1282
-   ],
-   "size": [
-    17,
-    40
-   ],
-   "regions": [
-    [
-     926,
-     319,
-     17,
-     40
-    ],
-    [
-     959,
-     277,
-     17,
-     41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_07",
-   "pos": [
-    4876,
-    1324
-   ],
-   "topleft": [
-    4866,
-    1284
-   ],
-   "size": [
-    20,
-    41
-   ],
-   "regions": [
-    [
-     772,
-     234,
-     20,
-     41
-    ],
-    [
-     300,
-     319,
+     460,
      20,
      40
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
+   "walker_candidate": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_03",
+   "id": "N_npc_khach_an_05",
    "pos": [
-    4986,
-    1326
+    3276,
+    2089
    ],
    "topleft": [
-    4973,
-    1280
+    3268,
+    2055
    ],
    "size": [
-    26,
-    47
+    16,
+    35
    ],
    "regions": [
     [
-     351,
-     51,
-     26,
-     47
+     921,
+     501,
+     16,
+     35
     ],
     [
-     709,
-     0,
-     26,
-     48
+     312,
+     542,
+     16,
+     34
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
+   "walker_candidate": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_khan_gia_olympia_06",
+   "id": "N_npc_chu_vuon_kieng",
    "pos": [
-    4900,
-    1331
+    5000,
+    2099
    ],
    "topleft": [
-    4891,
-    1291
+    4991,
+    2058
    ],
    "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     684,
-     277,
-     18,
-     41
-    ],
-    [
-     133,
-     234,
-     18,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_04",
-   "pos": [
-    4954,
-    1336
-   ],
-   "topleft": [
-    4945,
-    1295
-   ],
-   "size": [
-    18,
+    19,
     42
    ],
    "regions": [
     [
-     152,
-     234,
-     18,
+     915,
+     289,
+     19,
      42
     ],
     [
-     703,
-     277,
-     18,
+     768,
+     376,
+     19,
      41
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "spectator",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khan_gia_olympia_05",
-   "pos": [
-    4922,
-    1336
-   ],
-   "topleft": [
-    4912,
-    1294
-   ],
-   "size": [
-    20,
-    43
-   ],
-   "regions": [
-    [
-     588,
-     145,
-     20,
-     43
-    ],
-    [
-     467,
-     190,
-     20,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "spectator",
+   "role": "vendor",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
@@ -6151,218 +7261,33 @@
    "id": "N_npc_ban_nuoc_mia_04",
    "pos": [
     2572,
-    1387
+    2107
    ],
    "topleft": [
-    2559,
-    1338
+    2563,
+    2066
    ],
    "size": [
-    26,
-    50
+    19,
+    42
    ],
    "regions": [
     [
-     27,
-     0,
-     26,
-     50
+     935,
+     289,
+     19,
+     42
     ],
     [
-     175,
-     0,
-     26,
-     49
+     788,
+     376,
+     19,
+     41
     ]
    ],
    "frame_count": 2,
    "facing": "down",
    "role": "vendor",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khach_olympia",
-   "pos": [
-    4890,
-    1395
-   ],
-   "topleft": [
-    4881,
-    1353
-   ],
-   "size": [
-    18,
-    43
-   ],
-   "regions": [
-    [
-     922,
-     145,
-     18,
-     43
-    ],
-    [
-     171,
-     234,
-     18,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "customer",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khach_olympia_03",
-   "pos": [
-    4938,
-    1395
-   ],
-   "topleft": [
-    4929,
-    1352
-   ],
-   "size": [
-    18,
-    44
-   ],
-   "regions": [
-    [
-     978,
-     99,
-     18,
-     44
-    ],
-    [
-     217,
-     99,
-     18,
-     45
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "customer",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khach_olympia_05",
-   "pos": [
-    4986,
-    1394
-   ],
-   "topleft": [
-    4978,
-    1354
-   ],
-   "size": [
-    17,
-    41
-   ],
-   "regions": [
-    [
-     977,
-     277,
-     17,
-     41
-    ],
-    [
-     944,
-     319,
-     17,
-     40
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "customer",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khach_olympia_02",
-   "pos": [
-    4914,
-    1400
-   ],
-   "topleft": [
-    4904,
-    1359
-   ],
-   "size": [
-    20,
-    42
-   ],
-   "regions": [
-    [
-     488,
-     190,
-     20,
-     42
-    ],
-    [
-     793,
-     234,
-     20,
-     41
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "customer",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_khach_olympia_04",
-   "pos": [
-    4962,
-    1400
-   ],
-   "topleft": [
-    4954,
-    1357
-   ],
-   "size": [
-    17,
-    44
-   ],
-   "regions": [
-    [
-     110,
-     145,
-     17,
-     44
-    ],
-    [
-     345,
-     99,
-     17,
-     45
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "customer",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
@@ -6373,28 +7298,28 @@
    "id": "N_npc_ganh_hang_rong_04",
    "pos": [
     1500,
-    1400
+    2120
    ],
    "topleft": [
     1472,
-    1353
+    2074
    ],
    "size": [
     56,
-    48
+    47
    ],
    "regions": [
     [
-     229,
-     0,
-     56,
-     48
-    ],
-    [
-     820,
-     0,
+     933,
+     53,
      56,
      47
+    ],
+    [
+     114,
+     53,
+     56,
+     48
     ]
    ],
    "frame_count": 2,
@@ -6407,31 +7332,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_cao_lua_02",
+   "id": "N_npc_cao_lua_03",
    "pos": [
-    3299,
-    1408
+    3301,
+    2128
    ],
    "topleft": [
-    3280,
-    1360
+    3279,
+    2086
    ],
    "size": [
-    39,
-    49
+    45,
+    43
    ],
    "regions": [
     [
-     81,
-     0,
-     39,
-     49
+     390,
+     244,
+     45,
+     43
     ],
     [
-     286,
-     0,
-     44,
-     48
+     506,
+     198,
+     40,
+     44
     ]
    ],
    "frame_count": 2,
@@ -6447,11 +7372,11 @@
    "id": "N_npc_tho_lot_dua",
    "pos": [
     310,
-    1542
+    2262
    ],
    "topleft": [
     302,
-    1502
+    2222
    ],
    "size": [
     17,
@@ -6459,14 +7384,14 @@
    ],
    "regions": [
     [
-     995,
-     277,
+     864,
+     418,
      17,
      41
     ],
     [
-     962,
-     319,
+     222,
+     501,
      17,
      40
     ]
@@ -6481,141 +7406,30 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem_05",
+   "id": "N_npc_vo_dich",
    "pos": [
-    1769,
-    1622
+    4282,
+    2298
    ],
    "topleft": [
-    1760,
-    1580
+    4274,
+    2258
    ],
    "size": [
-    18,
-    43
-   ],
-   "regions": [
-    [
-     941,
-     145,
-     18,
-     43
-    ],
-    [
-     997,
-     99,
-     18,
-     44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_san_vuon_02",
-   "pos": [
-    4010,
-    1624
-   ],
-   "topleft": [
-    4002,
-    1590
-   ],
-   "size": [
-    16,
-    35
-   ],
-   "regions": [
-    [
-     467,
-     360,
-     16,
-     35
-    ],
-    [
-     87,
-     360,
-     16,
-     36
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_hem_06",
-   "pos": [
-    1938,
-    1631
-   ],
-   "topleft": [
-    1930,
-    1596
-   ],
-   "size": [
-    16,
-    36
-   ],
-   "regions": [
-    [
-     104,
-     360,
-     16,
-     36
-    ],
-    [
-     484,
-     360,
-     16,
-     35
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_hem_11",
-   "pos": [
-    2640,
-    1630
-   ],
-   "topleft": [
-    2631,
-    1590
-   ],
-   "size": [
-    19,
+    17,
     41
    ],
    "regions": [
     [
-     934,
-     234,
-     19,
+     882,
+     418,
+     17,
      41
     ],
     [
-     381,
-     319,
-     19,
+     240,
+     501,
+     17,
      40
     ]
    ],
@@ -6629,31 +7443,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem_10",
+   "id": "N_npc_a_quan",
    "pos": [
-    2500,
-    1633
+    4252,
+    2309
    ],
    "topleft": [
-    2492,
-    1591
+    4242,
+    2268
    ],
    "size": [
-    17,
-    43
+    20,
+    42
    ],
    "regions": [
     [
-     36,
-     190,
-     17,
-     43
+     648,
+     289,
+     20,
+     42
     ],
     [
-     128,
-     145,
-     17,
-     44
+     766,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
@@ -6666,14 +7480,199 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_san_vuon",
+   "id": "N_npc_ban_do_cung",
    "pos": [
-    3700,
-    1635
+    1468,
+    2309
    ],
    "topleft": [
-    3687,
-    1589
+    1455,
+    2264
+   ],
+   "size": [
+    26,
+    46
+   ],
+   "regions": [
+    [
+     420,
+     150,
+     26,
+     46
+    ],
+    [
+     648,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "vendor",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_tai_olympia",
+   "pos": [
+    4126,
+    2310
+   ],
+   "topleft": [
+    4116,
+    2269
+   ],
+   "size": [
+    20,
+    42
+   ],
+   "regions": [
+    [
+     669,
+     289,
+     20,
+     42
+    ],
+    [
+     441,
+     376,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "arena_staff",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_hang_ba",
+   "pos": [
+    4312,
+    2312
+   ],
+   "topleft": [
+    4303,
+    2273
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     1003,
+     460,
+     18,
+     40
+    ],
+    [
+     456,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_hoa",
+   "pos": [
+    500,
+    2317
+   ],
+   "topleft": [
+    487,
+    2270
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     549,
+     53,
+     26,
+     48
+    ],
+    [
+     675,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_mc_olympia",
+   "pos": [
+    4011,
+    2321
+   ],
+   "topleft": [
+    4000,
+    2280
+   ],
+   "size": [
+    23,
+    42
+   ],
+   "regions": [
+    [
+     267,
+     289,
+     23,
+     42
+    ],
+    [
+     553,
+     244,
+     23,
+     43
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "arena_staff",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_rau",
+   "pos": [
+    150,
+    2318
+   ],
+   "topleft": [
+    137,
+    2272
    ],
    "size": [
     26,
@@ -6681,147 +7680,73 @@
    ],
    "regions": [
     [
-     378,
-     51,
+     702,
+     102,
      26,
      47
     ],
     [
-     736,
-     0,
+     447,
+     150,
      26,
-     48
+     46
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "resident",
+   "role": "elder",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
+   "walker_candidate": false,
    "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_san_vuon_04",
+   "id": "N_npc_olympia_goc_do",
    "pos": [
-    4950,
-    1634
+    4049,
+    2333
    ],
    "topleft": [
-    4941,
-    1591
+    4039,
+    2292
    ],
    "size": [
-    18,
-    44
+    20,
+    42
    ],
    "regions": [
     [
-     0,
-     145,
-     18,
-     44
+     690,
+     289,
+     20,
+     42
     ],
     [
-     960,
-     145,
-     18,
-     43
+     462,
+     376,
+     20,
+     41
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "resident",
+   "role": "arena_staff",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
+   "walker_candidate": false,
+   "keep_static": true,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem_09",
+   "id": "N_npc_olympia_goc_xanh",
    "pos": [
-    2392,
-    1636
+    4211,
+    2333
    ],
    "topleft": [
-    2384,
-    1592
-   ],
-   "size": [
-    17,
-    45
-   ],
-   "regions": [
-    [
-     363,
-     99,
-     17,
-     45
-    ],
-    [
-     146,
-     145,
-     17,
-     44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_hem_12",
-   "pos": [
-    2796,
-    1636
-   ],
-   "topleft": [
-    2788,
-    1601
-   ],
-   "size": [
-    16,
-    36
-   ],
-   "regions": [
-    [
-     121,
-     360,
-     16,
-     36
-    ],
-    [
-     501,
-     360,
-     16,
-     35
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_hem_04",
-   "pos": [
-    1665,
-    1637
-   ],
-   "topleft": [
-    1656,
-    1596
+    4202,
+    2292
    ],
    "size": [
     18,
@@ -6829,73 +7754,36 @@
    ],
    "regions": [
     [
-     190,
-     234,
+     418,
+     333,
      18,
      42
     ],
     [
-     722,
-     277,
+     475,
+     418,
      18,
      41
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "resident",
+   "role": "arena_staff",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
+   "walker_candidate": false,
+   "keep_static": true,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem",
+   "id": "N_npc_khach_check_in_02",
    "pos": [
-    1172,
-    1646
+    1259,
+    2334
    ],
    "topleft": [
-    1163,
-    1606
-   ],
-   "size": [
-    18,
-    41
-   ],
-   "regions": [
-    [
-     741,
-     277,
-     18,
-     41
-    ],
-    [
-     209,
-     234,
-     18,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "resident",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": true,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_dan_hem_07",
-   "pos": [
-    2067,
-    1647
-   ],
-   "topleft": [
-    2054,
-    1598
+    1246,
+    2285
    ],
    "size": [
     26,
@@ -6903,13 +7791,13 @@
    ],
    "regions": [
     [
-     54,
+     390,
      0,
      26,
      50
     ],
     [
-     202,
+     837,
      0,
      26,
      49
@@ -6925,30 +7813,844 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem_02",
+   "id": "N_npc_khach_check_in_04",
    "pos": [
-    1339,
-    1649
+    1333,
+    2335
    ],
    "topleft": [
-    1330,
-    1614
+    1324,
+    2294
    ],
    "size": [
     18,
-    36
+    42
    ],
    "regions": [
     [
-     51,
-     360,
+     437,
+     333,
      18,
-     36
+     42
     ],
     [
-     259,
-     360,
+     494,
+     418,
      18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_check_in_06",
+   "pos": [
+    1395,
+    2335
+   ],
+   "topleft": [
+    1383,
+    2299
+   ],
+   "size": [
+    24,
+    37
+   ],
+   "regions": [
+    [
+     501,
+     501,
+     24,
+     37
+    ],
+    [
+     442,
+     501,
+     24,
+     38
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_giao_dan",
+   "pos": [
+    1900,
+    2337
+   ],
+   "topleft": [
+    1890,
+    2294
+   ],
+   "size": [
+    20,
+    44
+   ],
+   "regions": [
+    [
+     881,
+     198,
+     20,
+     44
+    ],
+    [
+     92,
+     198,
+     20,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_giam_khao",
+   "pos": [
+    3946,
+    2337
+   ],
+   "topleft": [
+    3936,
+    2298
+   ],
+   "size": [
+    20,
+    40
+   ],
+   "regions": [
+    [
+     459,
+     460,
+     20,
+     40
+    ],
+    [
+     483,
+     376,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_giam_khao_02",
+   "pos": [
+    3970,
+    2337
+   ],
+   "topleft": [
+    3961,
+    2298
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     0,
+     501,
+     18,
+     40
+    ],
+    [
+     513,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_giam_khao_03",
+   "pos": [
+    3994,
+    2337
+   ],
+   "topleft": [
+    3985,
+    2294
+   ],
+   "size": [
+    18,
+    44
+   ],
+   "regions": [
+    [
+     115,
+     244,
+     18,
+     44
+    ],
+    [
+     248,
+     198,
+     18,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_check_in",
+   "pos": [
+    1233,
+    2339
+   ],
+   "topleft": [
+    1221,
+    2295
+   ],
+   "size": [
+    24,
+    45
+   ],
+   "regions": [
+    [
+     25,
+     198,
+     24,
+     45
+    ],
+    [
+     613,
+     198,
+     24,
+     44
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_nguoi_dan",
+   "pos": [
+    1596,
+    2341
+   ],
+   "topleft": [
+    1587,
+    2302
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     19,
+     501,
+     18,
+     40
+    ],
+    [
+     532,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_check_in_03",
+   "pos": [
+    1298,
+    2342
+   ],
+   "topleft": [
+    1286,
+    2298
+   ],
+   "size": [
+    25,
+    45
+   ],
+   "regions": [
+    [
+     983,
+     150,
+     25,
+     45
+    ],
+    [
+     609,
+     150,
+     25,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_check_in_05",
+   "pos": [
+    1362,
+    2341
+   ],
+   "topleft": [
+    1348,
+    2296
+   ],
+   "size": [
+    29,
+    46
+   ],
+   "regions": [
+    [
+     66,
+     150,
+     29,
+     46
+    ],
+    [
+     990,
+     53,
+     29,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_nguoi_livestream",
+   "pos": [
+    1160,
+    2342
+   ],
+   "topleft": [
+    1150,
+    2302
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     504,
+     376,
+     20,
+     41
+    ],
+    [
+     480,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_05",
+   "pos": [
+    1769,
+    2348
+   ],
+   "topleft": [
+    1756,
+    2302
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     729,
+     102,
+     26,
+     47
+    ],
+    [
+     474,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_10",
+   "pos": [
+    2504,
+    2350
+   ],
+   "topleft": [
+    2496,
+    2310
+   ],
+   "size": [
+    17,
+    41
+   ],
+   "regions": [
+    [
+     900,
+     418,
+     17,
+     41
+    ],
+    [
+     258,
+     501,
+     17,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_04",
+   "pos": [
+    1664,
+    2350
+   ],
+   "topleft": [
+    1655,
+    2312
+   ],
+   "size": [
+    18,
+    39
+   ],
+   "regions": [
+    [
+     404,
+     501,
+     18,
+     39
+    ],
+    [
+     38,
+     501,
+     18,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_12",
+   "pos": [
+    2838,
+    2351
+   ],
+   "topleft": [
+    2830,
+    2319
+   ],
+   "size": [
+    16,
+    33
+   ],
+   "regions": [
+    [
+     485,
+     542,
+     16,
+     33
+    ],
+    [
+     329,
+     542,
+     16,
+     34
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_nguoi_dan_02",
+   "pos": [
+    2120,
+    2353
+   ],
+   "topleft": [
+    2111,
+    2313
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     551,
+     418,
+     18,
+     41
+    ],
+    [
+     456,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_san_vuon_03",
+   "pos": [
+    4850,
+    2353
+   ],
+   "topleft": [
+    4842,
+    2311
+   ],
+   "size": [
+    17,
+    43
+   ],
+   "regions": [
+    [
+     169,
+     289,
+     17,
+     43
+    ],
+    [
+     282,
+     244,
+     17,
+     44
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_11",
+   "pos": [
+    2676,
+    2354
+   ],
+   "topleft": [
+    2666,
+    2312
+   ],
+   "size": [
+    20,
+    43
+   ],
+   "regions": [
+    [
+     787,
+     244,
+     20,
+     43
+    ],
+    [
+     711,
+     289,
+     20,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_san_vuon_04",
+   "pos": [
+    4950,
+    2355
+   ],
+   "topleft": [
+    4940,
+    2314
+   ],
+   "size": [
+    20,
+    42
+   ],
+   "regions": [
+    [
+     732,
+     289,
+     20,
+     42
+    ],
+    [
+     525,
+     376,
+     20,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_06",
+   "pos": [
+    1924,
+    2356
+   ],
+   "topleft": [
+    1916,
+    2322
+   ],
+   "size": [
+    16,
+    35
+   ],
+   "regions": [
+    [
+     938,
+     501,
+     16,
+     35
+    ],
+    [
+     611,
+     501,
+     16,
+     36
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_07",
+   "pos": [
+    2075,
+    2362
+   ],
+   "topleft": [
+    2066,
+    2321
+   ],
+   "size": [
+    18,
+    42
+   ],
+   "regions": [
+    [
+     475,
+     333,
+     18,
+     42
+    ],
+    [
+     570,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_san_vuon_02",
+   "pos": [
+    4700,
+    2363
+   ],
+   "topleft": [
+    4692,
+    2327
+   ],
+   "size": [
+    16,
+    37
+   ],
+   "regions": [
+    [
+     543,
+     501,
+     16,
+     37
+    ],
+    [
+     484,
+     501,
+     16,
+     38
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_08",
+   "pos": [
+    2240,
+    2363
+   ],
+   "topleft": [
+    2232,
+    2330
+   ],
+   "size": [
+    16,
+    34
+   ],
+   "regions": [
+    [
+     346,
+     542,
+     16,
+     34
+    ],
+    [
+     955,
+     501,
+     16,
      35
     ]
    ],
@@ -6962,67 +8664,104 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_ong_cau_ca_ao_sen",
+   "id": "N_npc_dan_san_vuon",
    "pos": [
-    4076,
-    1647
+    4640,
+    2364
    ],
    "topleft": [
-    4050,
-    1606
+    4631,
+    2321
    ],
    "size": [
-    53,
-    42
+    18,
+    44
    ],
    "regions": [
     [
-     111,
-     190,
-     53,
-     42
+     134,
+     244,
+     18,
+     44
     ],
     [
-     221,
-     145,
-     53,
+     76,
+     289,
+     18,
      43
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "elder",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
+   "walker_candidate": true,
+   "keep_static": false,
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_san_vuon_03",
+   "id": "N_npc_dan_hem",
    "pos": [
-    4500,
-    1649
+    1218,
+    2367
    ],
    "topleft": [
-    4491,
-    1605
+    1209,
+    2324
    ],
    "size": [
     18,
+    44
+   ],
+   "regions": [
+    [
+     153,
+     244,
+     18,
+     44
+    ],
+    [
+     267,
+     198,
+     18,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_dan_hem_09",
+   "pos": [
+    2340,
+    2368
+   ],
+   "topleft": [
+    2332,
+    2324
+   ],
+   "size": [
+    17,
     45
    ],
    "regions": [
     [
-     236,
-     99,
-     18,
+     413,
+     198,
+     17,
      45
     ],
     [
-     19,
-     145,
-     18,
+     300,
+     244,
+     17,
      44
     ]
    ],
@@ -7038,29 +8777,29 @@
   {
    "id": "N_npc_dan_hem_03",
    "pos": [
-    1446,
-    1650
+    1511,
+    2370
    ],
    "topleft": [
-    1437,
-    1611
+    1502,
+    2330
    ],
    "size": [
     18,
-    40
+    41
    ],
    "regions": [
     [
-     781,
-     319,
-     18,
-     40
-    ],
-    [
-     760,
-     277,
+     589,
+     418,
      18,
      41
+    ],
+    [
+     57,
+     501,
+     18,
+     40
     ]
    ],
    "frame_count": 2,
@@ -7073,31 +8812,31 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_dan_hem_08",
+   "id": "N_npc_dan_hem_02",
    "pos": [
-    2230,
-    1652
+    1311,
+    2372
    ],
    "topleft": [
-    2222,
-    1619
+    1303,
+    2337
    ],
    "size": [
     16,
-    34
+    36
    ],
    "regions": [
     [
-     794,
-     360,
+     628,
+     501,
      16,
-     34
+     36
     ],
     [
-     518,
-     360,
+     560,
+     501,
      16,
-     35
+     37
     ]
    ],
    "frame_count": 2,
@@ -7106,34 +8845,71 @@
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_rau_02",
+   "pos": [
+    330,
+    2379
+   ],
+   "topleft": [
+    317,
+    2330
+   ],
+   "size": [
+    26,
+    50
+   ],
+   "regions": [
+    [
+     417,
+     0,
+     26,
+     50
+    ],
+    [
+     864,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
    "keep_static": false,
    "hidden_in_map": false
   },
   {
    "id": "N_npc_danh_co_tuong",
    "pos": [
-    2180,
-    1677
+    2179,
+    2397
    ],
    "topleft": [
-    2155,
-    1643
+    2154,
+    2364
    ],
    "size": [
-    50,
-    35
+    51,
+    34
    ],
    "regions": [
     [
-     138,
-     360,
-     50,
-     35
+     972,
+     501,
+     51,
+     34
     ],
     [
-     189,
-     360,
-     50,
+     645,
+     501,
+     51,
      35
     ]
    ],
@@ -7147,88 +8923,14 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_chu_vuon_kieng",
+   "id": "N_npc_trong_hoa_02",
    "pos": [
-    4426,
-    1793
+    560,
+    2436
    ],
    "topleft": [
-    4416,
-    1751
-   ],
-   "size": [
-    20,
-    43
-   ],
-   "regions": [
-    [
-     609,
-     145,
-     20,
-     43
-    ],
-    [
-     509,
-     190,
-     20,
-     42
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "vendor",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": true,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_cho_do_song_nam",
-   "pos": [
-    1117,
-    1922
-   ],
-   "topleft": [
-    1107,
-    1878
-   ],
-   "size": [
-    20,
-    45
-   ],
-   "regions": [
-    [
-     42,
-     99,
-     20,
-     45
-    ],
-    [
-     704,
-     99,
-     20,
-     44
-    ]
-   ],
-   "frame_count": 2,
-   "facing": "down",
-   "role": "elder",
-   "source_walks": false,
-   "walk_frames": "no (đứng nhún 2 khung)",
-   "walker_candidate": false,
-   "keep_static": false,
-   "hidden_in_map": false
-  },
-  {
-   "id": "N_npc_qua_cau_khi",
-   "pos": [
-    2985,
-    1928
-   ],
-   "topleft": [
-    2972,
-    1883
+    547,
+    2391
    ],
    "size": [
     26,
@@ -7236,21 +8938,95 @@
    ],
    "regions": [
     [
-     624,
-     51,
+     501,
+     150,
      26,
      46
     ],
     [
-     405,
-     51,
+     756,
+     102,
      26,
      47
     ]
    ],
    "frame_count": 2,
    "facing": "down",
-   "role": "passerby",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_rau_03",
+   "pos": [
+    250,
+    2439
+   ],
+   "topleft": [
+    237,
+    2392
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     576,
+     53,
+     26,
+     48
+    ],
+    [
+     783,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_su_thay_03",
+   "pos": [
+    3126,
+    2480
+   ],
+   "topleft": [
+    3117,
+    2442
+   ],
+   "size": [
+    18,
+    39
+   ],
+   "regions": [
+    [
+     423,
+     501,
+     18,
+     39
+    ],
+    [
+     76,
+     501,
+     18,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": true,
@@ -7258,31 +9034,771 @@
    "hidden_in_map": false
   },
   {
-   "id": "N_npc_tho_dong_ghe",
+   "id": "N_npc_tho_banh_trang",
    "pos": [
-    3526,
-    2114
+    1530,
+    2482
    ],
    "topleft": [
-    3517,
-    2073
+    1517,
+    2436
    ],
    "size": [
-    19,
+    26,
+    47
+   ],
+   "regions": [
+    [
+     810,
+     102,
+     26,
+     47
+    ],
+    [
+     528,
+     150,
+     26,
+     46
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_phat_tu_03",
+   "pos": [
+    3336,
+    2485
+   ],
+   "topleft": [
+    3328,
+    2444
+   ],
+   "size": [
+    17,
     42
    ],
    "regions": [
     [
-     631,
-     190,
-     19,
+     642,
+     333,
+     17,
      42
     ],
     [
-     954,
-     234,
-     19,
+     918,
+     418,
+     17,
      41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_su_thay",
+   "pos": [
+    3176,
+    2486
+   ],
+   "topleft": [
+    3166,
+    2448
+   ],
+   "size": [
+    20,
+    39
+   ],
+   "regions": [
+    [
+     345,
+     501,
+     20,
+     39
+    ],
+    [
+     501,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_su_thay_02",
+   "pos": [
+    3302,
+    2489
+   ],
+   "topleft": [
+    3293,
+    2450
+   ],
+   "size": [
+    18,
+    40
+   ],
+   "regions": [
+    [
+     95,
+     501,
+     18,
+     40
+    ],
+    [
+     608,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_hoa_03",
+   "pos": [
+    520,
+    2489
+   ],
+   "topleft": [
+    507,
+    2441
+   ],
+   "size": [
+    26,
+    49
+   ],
+   "regions": [
+    [
+     891,
+     0,
+     26,
+     49
+    ],
+    [
+     444,
+     0,
+     26,
+     50
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_rau_04",
+   "pos": [
+    380,
+    2491
+   ],
+   "topleft": [
+    367,
+    2445
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     837,
+     102,
+     26,
+     47
+    ],
+    [
+     603,
+     53,
+     26,
+     48
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_phat_tu",
+   "pos": [
+    3212,
+    2492
+   ],
+   "topleft": [
+    3199,
+    2445
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     630,
+     53,
+     26,
+     48
+    ],
+    [
+     918,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_phat_tu_02",
+   "pos": [
+    3266,
+    2494
+   ],
+   "topleft": [
+    3257,
+    2452
+   ],
+   "size": [
+    18,
+    43
+   ],
+   "regions": [
+    [
+     95,
+     289,
+     18,
+     43
+    ],
+    [
+     172,
+     244,
+     18,
+     44
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_chieu",
+   "pos": [
+    1166,
+    2495
+   ],
+   "topleft": [
+    1157,
+    2454
+   ],
+   "size": [
+    18,
+    42
+   ],
+   "regions": [
+    [
+     494,
+     333,
+     18,
+     42
+    ],
+    [
+     627,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_banh_trang_02",
+   "pos": [
+    1611,
+    2501
+   ],
+   "topleft": [
+    1602,
+    2460
+   ],
+   "size": [
+    18,
+    42
+   ],
+   "regions": [
+    [
+     513,
+     333,
+     18,
+     42
+    ],
+    [
+     646,
+     418,
+     18,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_chieu_02",
+   "pos": [
+    1246,
+    2513
+   ],
+   "topleft": [
+    1233,
+    2466
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     657,
+     53,
+     26,
+     48
+    ],
+    [
+     864,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_banh_trang_03",
+   "pos": [
+    1690,
+    2518
+   ],
+   "topleft": [
+    1677,
+    2471
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     684,
+     53,
+     26,
+     48
+    ],
+    [
+     945,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_trong_rau_05",
+   "pos": [
+    170,
+    2527
+   ],
+   "topleft": [
+    157,
+    2481
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     891,
+     102,
+     26,
+     47
+    ],
+    [
+     711,
+     53,
+     26,
+     48
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_chieu_03",
+   "pos": [
+    1326,
+    2531
+   ],
+   "topleft": [
+    1313,
+    2484
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     738,
+     53,
+     26,
+     48
+    ],
+    [
+     918,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "worker",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_boc_vac",
+   "pos": [
+    870,
+    2576
+   ],
+   "topleft": [
+    860,
+    2536
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     546,
+     376,
+     20,
+     41
+    ],
+    [
+     522,
+     460,
+     20,
+     40
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_boc_vac_02",
+   "pos": [
+    992,
+    2577
+   ],
+   "topleft": [
+    983,
+    2535
+   ],
+   "size": [
+    18,
+    43
+   ],
+   "regions": [
+    [
+     114,
+     289,
+     18,
+     43
+    ],
+    [
+     532,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_vieng_mieu",
+   "pos": [
+    2402,
+    2587
+   ],
+   "topleft": [
+    2393,
+    2543
+   ],
+   "size": [
+    18,
+    45
+   ],
+   "regions": [
+    [
+     286,
+     198,
+     18,
+     45
+    ],
+    [
+     191,
+     244,
+     18,
+     44
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_vieng_mieu_02",
+   "pos": [
+    2552,
+    2587
+   ],
+   "topleft": [
+    2544,
+    2544
+   ],
+   "size": [
+    17,
+    44
+   ],
+   "regions": [
+    [
+     318,
+     244,
+     17,
+     44
+    ],
+    [
+     431,
+     198,
+     17,
+     45
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_boc_vac_03",
+   "pos": [
+    920,
+    2592
+   ],
+   "topleft": [
+    907,
+    2547
+   ],
+   "size": [
+    26,
+    46
+   ],
+   "regions": [
+    [
+     555,
+     150,
+     26,
+     46
+    ],
+    [
+     945,
+     102,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_cho_do_song_nam",
+   "pos": [
+    1117,
+    2594
+   ],
+   "topleft": [
+    1104,
+    2548
+   ],
+   "size": [
+    26,
+    47
+   ],
+   "regions": [
+    [
+     972,
+     102,
+     26,
+     47
+    ],
+    [
+     765,
+     53,
+     26,
+     48
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_tho_dong_ghe",
+   "pos": [
+    3526,
+    2860
+   ],
+   "topleft": [
+    3516,
+    2818
+   ],
+   "size": [
+    20,
+    43
+   ],
+   "regions": [
+    [
+     808,
+     244,
+     20,
+     43
+    ],
+    [
+     902,
+     198,
+     20,
+     44
     ]
    ],
    "frame_count": 2,
@@ -7298,28 +9814,28 @@
    "id": "N_npc_tho_lo_gach",
    "pos": [
     1846,
-    2130
+    2863
    ],
    "topleft": [
     1836,
-    2088
+    2822
    ],
    "size": [
     20,
-    43
+    42
    ],
    "regions": [
     [
-     630,
-     145,
-     20,
-     43
-    ],
-    [
-     530,
-     190,
+     753,
+     289,
      20,
      42
+    ],
+    [
+     829,
+     244,
+     20,
+     43
     ]
    ],
    "frame_count": 2,
@@ -7328,6 +9844,265 @@
    "source_walks": false,
    "walk_frames": "no (đứng nhún 2 khung)",
    "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_chu_tiem_ca",
+   "pos": [
+    4190,
+    1265
+   ],
+   "topleft": [
+    4180,
+    1225
+   ],
+   "size": [
+    20,
+    41
+   ],
+   "regions": [
+    [
+     567,
+     376,
+     20,
+     41
+    ],
+    [
+     774,
+     289,
+     20,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_ong_cau_ca_cau_tau",
+   "pos": [
+    4254,
+    1316
+   ],
+   "topleft": [
+    4245,
+    1277
+   ],
+   "size": [
+    19,
+    40
+   ],
+   "regions": [
+    [
+     603,
+     460,
+     19,
+     40
+    ],
+    [
+     808,
+     376,
+     19,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "elder",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_thay_day_ga",
+   "pos": [
+    3814,
+    1631
+   ],
+   "topleft": [
+    3805,
+    1590
+   ],
+   "size": [
+    19,
+    42
+   ],
+   "regions": [
+    [
+     955,
+     289,
+     19,
+     42
+    ],
+    [
+     828,
+     376,
+     19,
+     41
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_be_xem_tap_ga",
+   "pos": [
+    3778,
+    1648
+   ],
+   "topleft": [
+    3770,
+    1615
+   ],
+   "size": [
+    17,
+    34
+   ],
+   "regions": [
+    [
+     56,
+     542,
+     17,
+     34
+    ],
+    [
+     382,
+     542,
+     17,
+     33
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_nguoi_ngam_thac",
+   "pos": [
+    3746,
+    1929
+   ],
+   "topleft": [
+    3737,
+    1889
+   ],
+   "size": [
+    18,
+    41
+   ],
+   "regions": [
+    [
+     665,
+     418,
+     18,
+     41
+    ],
+    [
+     551,
+     333,
+     18,
+     42
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
+   "keep_static": false,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_chu_quan_cafe_vong",
+   "pos": [
+    4002,
+    2000
+   ],
+   "topleft": [
+    3989,
+    1955
+   ],
+   "size": [
+    26,
+    46
+   ],
+   "regions": [
+    [
+     582,
+     150,
+     26,
+     46
+    ],
+    [
+     0,
+     150,
+     26,
+     47
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "vendor",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": false,
+   "keep_static": true,
+   "hidden_in_map": false
+  },
+  {
+   "id": "N_npc_khach_nam_vong",
+   "pos": [
+    3906,
+    2046
+   ],
+   "topleft": [
+    3893,
+    1999
+   ],
+   "size": [
+    26,
+    48
+   ],
+   "regions": [
+    [
+     792,
+     53,
+     26,
+     48
+    ],
+    [
+     972,
+     0,
+     26,
+     49
+    ]
+   ],
+   "frame_count": 2,
+   "facing": "down",
+   "role": "resident",
+   "source_walks": false,
+   "walk_frames": "no (đứng nhún 2 khung)",
+   "walker_candidate": true,
    "keep_static": false,
    "hidden_in_map": false
   }

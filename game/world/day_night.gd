@@ -32,10 +32,13 @@ const KEYS: Array = [
 const CATCH_UP_MIN: float = 90.0
 const CATCH_UP_TIME: float = 1.4
 const LIGHT_COLOR: Color = Color(1.0, 0.72, 0.38)
+const NightLightsScript := preload("res://game/world/night_lights.gd")
 
 var world: Node
 ## Đèn lồng ấm quanh người chơi về đêm.
 var player_lantern: bool = true
+## Đèn đường/cửa sổ của bản đồ (null nếu không gắn World).
+var night_lights: Node2D
 
 var _modulate: CanvasModulate
 var _lights: Node2D
@@ -59,6 +62,23 @@ func _ready() -> void:
 		_make_light(p[0], p[1], p[2])
 	_pending.clear()
 	_snap()
+	# Đèn đường + cửa sổ sáng đèn của bản đồ thế giới (game/world/night_lights.gd) – chỉ khi gắn với World có MapView.
+	# (DayNight có thể vào cây trước khi World _ready xong – khi đó đợi World sẵn sàng rồi mới gắn.)
+	if world != null:
+		if world.is_node_ready():
+			_attach_night_lights()
+		else:
+			world.ready.connect(_attach_night_lights, CONNECT_ONE_SHOT)
+
+
+func _attach_night_lights() -> void:
+	if night_lights != null or world == null or world.get("map_view") == null:
+		return
+	night_lights = NightLightsScript.new()
+	night_lights.name = "NightLights"
+	night_lights.world = world
+	night_lights.day_night = self
+	add_child(night_lights)
 
 
 ## Thêm một vùng đèn ấm (nhà, đèn lồng, quán) – chỉ sáng về tối. radius: bán kính px (tọa độ thế giới).

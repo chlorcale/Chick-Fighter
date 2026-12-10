@@ -1,4 +1,5 @@
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Mô phỏng kinh tế cho một người chơi "điển hình" sau Act 1 (dùng đúng API GameState v2: perform, train, buy,
 ## equip, feed, sleep, exchange_biotech, mutate, register_tournament, tournament_result).

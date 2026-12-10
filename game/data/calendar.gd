@@ -1,5 +1,6 @@
 class_name GameCalendar
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Lịch & giờ trong game (GDD 3.3, 3.6, 7.5). Chỉ chứa hằng số và hàm thuần; trạng thái (day, minutes)
 ## nằm ở GameState – nguồn sự thật duy nhất (Activities.day đọc/ghi qua GameState.day).
@@ -59,6 +60,8 @@ const TIME_COSTS: Dictionary = {
 	# Bờ nam (id của ActivityRunner):
 	&"fish_house": 60, &"fish_feed": 15, &"farm": 60, &"school_quiz": 60, &"site": 120, &"temple": 30,
 	&"lottery": 10, &"race": 30,
+	# Mở rộng v6 (game/world/activity_runner_v6.gd; nhánh ngắn hơn tự ghi "spend_minutes"):
+	&"chua_khmer": 30, &"mieu_truong_con": 15, &"ruong_muoi": 120, &"ruong_rau": 90, &"ao_tom": 60,
 }
 const MINIGAME_FACTOR_MIN: float = 0.5
 const MINIGAME_FACTOR_MAX: float = 1.3

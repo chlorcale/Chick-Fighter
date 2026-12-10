@@ -10,6 +10,7 @@ extends SceneTree
 const Activities := preload("res://game/world/activities.gd")
 const ActivityRunner := preload("res://game/world/activity_runner.gd")
 const Minigame := preload("res://game/world/minigames/minigame.gd")
+const TradeState := preload("res://game/sim/trade_state.gd")
 const TEST_SAVE: String = "user://test_minigames_smoke.cfg"
 const SPOT: Vector2 = Vector2(1146, 784)
 const MAX_FRAMES: int = 60 * 90
@@ -153,13 +154,13 @@ func _main() -> void:
 
 	# --- bỏ ngang: không thưởng, không tốn giờ, chưa tính lượt
 	for entry in [[&"farm", 0, "gặt lúa"], [&"site", 0, "phụ hồ"], [&"cau_ca_loc", 0, "câu cá lóc"], [&"lottery", 0, "mua vé số"]]:
-		var money: int = GameState.money
+		var money0: int = GameState.money
 		var minutes: int = GameState.minutes
-		var info: Dictionary = await _run(entry[0], entry[1], true)
-		_common(entry[0], info, "cancel %s" % entry[2])
+		var run_info: Dictionary = await _run(entry[0], entry[1], true)
+		_common(entry[0], run_info, "cancel %s" % entry[2])
 		var key: StringName = &"fish" if entry[0] == &"fish_house" else entry[0]
-		_check(bool(_last.get("cancelled", false)) and GameState.money == money and GameState.minutes == minutes \
-			and not Activities.is_done(key) and bool(info["played"]),
+		_check(bool(_last.get("cancelled", false)) and GameState.money == money0 and GameState.minutes == minutes \
+			and not Activities.is_done(key) and bool(run_info["played"]),
 			"cancel %s: no reward, no time spent, still available" % entry[2])
 
 	# --- lớp THPT (thứ Hai sáng)
@@ -208,11 +209,18 @@ func _main() -> void:
 	_check(_gained_since(money) == -Activities.LOTTERY_PRICE and Activities.lottery_ticket.length() == 6 \
 		and String(_last.get("ticket", "")) == Activities.lottery_ticket, "vé số: picked ticket %s for %+d" % [Activities.lottery_ticket, _gained_since(money)])
 	money = GameState.money
+	var loc_before: int = TradeState.count(&"ca_loc")
 	info = await _run(&"cau_ca_loc")
 	_common(&"cau_ca_loc", info, "câu cá lóc")
 	var loc: int = int(_last.get("fish", -1))
-	_check(loc >= 1 and loc <= 3 and _gained_since(money) == loc * Activities.LOC_PRICE and Activities.is_done(&"cau_ca_loc"),
-		"câu cá lóc: %d fish → %+d" % [loc, _gained_since(money)])
+	# lựa chọn 0 = giữ cá đem ra xe thu mua (Mèo Lịch Sự) bán → cá vô giỏ hàng, chưa có tiền
+	_check(loc >= 1 and loc <= 3 and _gained_since(money) == 0 and int(_last.get("kept", -1)) == loc
+		and TradeState.count(&"ca_loc") == loc_before + loc and Activities.is_done(&"cau_ca_loc"),
+		"câu cá lóc: %d fish kept for the produce cart (giỏ %d, %+d)" % [loc, TradeState.count(&"ca_loc"), _gained_since(money)])
+	var loc_money: int = GameState.money
+	var loc_got: int = TradeState.sell(&"ca_loc", loc)
+	_check(loc_got > 0 and GameState.money == loc_money + loc_got and TradeState.count(&"ca_loc") == loc_before,
+		"cá lóc bán được theo giá chợ (%d con → %s)" % [loc, GameState.money_text(loc_got)])
 	tech = GameState.technology
 	info = await _run(&"tha_dieu")
 	_common(&"tha_dieu", info, "thả diều")

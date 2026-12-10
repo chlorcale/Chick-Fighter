@@ -32,12 +32,15 @@ const LotteryGame := preload("res://game/world/minigames/lottery_game.gd")
 const FishingGame := preload("res://game/world/minigames/fishing_game.gd")
 const KiteGame := preload("res://game/world/minigames/kite_game.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
+const TradeState := preload("res://game/sim/trade_state.gd")
 const Calendar := preload("res://game/data/calendar.gd")
 const AudioDir := preload("res://game/audio/audio_director.gd")
+## Hoạt động mở rộng v6 (chùa Khmer, miếu, ruộng muối, ruộng rau, ao tôm) – xử lý ở activity_runner_v6.gd.
+const V6 := preload("res://game/world/activity_runner_v6.gd")
 
 const IDS: Array[StringName] = [&"fish_house", &"farm", &"school", &"site", &"temple", &"lottery", &"thpt", &"job_shop",
-	&"job_boat", &"cau_ca_loc", &"tha_dieu"]
-const URN_TOP: Vector2 = Vector2(900, 1002)
+	&"job_boat", &"cau_ca_loc", &"tha_dieu", &"chua_khmer", &"mieu_truong_con", &"ruong_muoi", &"ruong_rau", &"ao_tom"]
+const URN_TOP: Vector2 = Vector2(900, 1722)
 const FADE_TIME: float = 0.3
 const FORTUNES: Array[String] = [
 	"Quẻ thượng: Gà nhà gáy sớm, việc gì cũng thuận. Ra sới cứ bình tĩnh mà đá.",
@@ -106,6 +109,9 @@ func run(id: StringName) -> void:
 			result = await _fishing()
 		&"tha_dieu":
 			result = await _kite()
+		_:
+			if V6.IDS.has(id):
+				result = await V6.run(self, id)
 	# Tốn giờ (GDD 3.6) khi đã làm xong việc; main.gd kiểm GameState.day_over() sau hoạt động.
 	result["day_over"] = Activities.spend(id, result)
 	activity_finished.emit(id, result)
@@ -202,9 +208,9 @@ func _fish_house() -> Dictionary:
 		"Ba lần kéo vó; bắt được con nào Chú Sáu mua con đó %s." % GameState.money_text(Activities.FISH_PRICE), ""]
 	var pick: int = await dialog.choose("Chú Sáu", "Ra cầu ván chơi hả con? Ván chắc lắm, cứ đi tự nhiên. Cá tra nhà chú đói rồi đó.", options, details)
 	if pick == 0:
-		var game: Node = FishGame.new()
-		game.set("mode", FishGame.MODE_FEED)
-		var fed: Dictionary = await _play(game)
+		var fish_game: Node = FishGame.new()
+		fish_game.set("mode", FishGame.MODE_FEED)
+		var fed: Dictionary = await _play(fish_game)
 		fed["kind"] = &"feed"
 		if not bool(fed["cancelled"]):
 			await _say([["", "Cá tra trồi lên đớp mồi lách tách, nước văng tung tóe. Coi đã con mắt!"]])
@@ -492,7 +498,7 @@ func _job(id: StringName) -> Dictionary:
 	if not GameState.can_spend(int(info["minutes"])):
 		await _say([[boss, "Trễ quá rồi con, hổng đủ giờ làm một ca (2 tiếng). Mai ghé sớm nghen."]])
 		return {"cancelled": true}
-	var game: Node = BoatGame.new() if boat else SalesGame.new()
+	var game: Node = (BoatGame.new() as Node) if boat else (SalesGame.new() as Node)
 	game.set("rng_seed", Activities.rng.randi())
 	var result: Dictionary = await _play(game)
 	if bool(result["cancelled"]):
@@ -527,7 +533,7 @@ func _fishing() -> Dictionary:
 		return {"cancelled": true, "limited": true}
 	var pick: int = await dialog.choose(who, "Ngồi câu cá lóc với ông hông? Mồi nhái sẵn đây. Cá lóc khôn lắm, phải canh phao cho kỹ.",
 		["Dạ, con câu thử!", "Thôi ông"],
-		["%d lần thả câu; cá lóc dính câu ông mua %s mỗi con." % [FishingGame.CASTS, GameState.money_text(Activities.LOC_PRICE)], ""])
+		["%d lần thả câu; cá lóc câu được giữ lại đem ra xe thu mua ở chợ, hoặc bán liền cho ông %s mỗi con." % [FishingGame.CASTS, GameState.money_text(Activities.LOC_PRICE)], ""])
 	if pick != 0:
 		return {"cancelled": true}
 	var game: Node = FishingGame.new()
@@ -538,13 +544,24 @@ func _fishing() -> Dictionary:
 		return result
 	Activities.mark_done(&"cau_ca_loc")
 	var caught: int = int(result["fish"])
-	var reward: Dictionary = Activities.grant(caught * Activities.LOC_PRICE, 0)
-	result["reward"] = reward
+	result["kept"] = 0
+	result["reward"] = {}
 	if caught == 0:
 		await _say([[who, "Hổng con nào hết! Phao chìm hẳn mới giựt nghen, giựt sớm là cá nó chạy."]])
 		return result
-	await _say([[who, "%d con cá lóc đồng, nướng trui là hết sẩy! Ông lấy hết, tiền đây con." % caught],
-		["", "Nhận %s." % Activities.reward_text(reward)]])
+	var keep: int = await dialog.choose(who, "%d con cá lóc đồng, nướng trui là hết sẩy! Con giữ đem ra chợ bán hay để ông mua liền?" % caught,
+		["Con giữ, đem ra xe thu mua bán", "Ông mua luôn đi ông"],
+		["Cá vô giỏ hàng; Mèo Lịch Sự ở xe thu mua nông sản (bến chợ) trả theo giá chợ hôm nay.",
+			"Nhận liền %s." % GameState.money_text(caught * Activities.LOC_PRICE)])
+	if keep == 0:
+		TradeState.add(&"ca_loc", caught)
+		result["kept"] = caught
+		await _say([[who, "Ừ, xách ra xe thu mua ở bến chợ, con mèo lịch sự đó trả giá đàng hoàng lắm."],
+			["", "Giỏ hàng: +%d cá lóc đồng." % caught]])
+		return result
+	var reward: Dictionary = Activities.grant(caught * Activities.LOC_PRICE, 0)
+	result["reward"] = reward
+	await _say([[who, "Ông lấy hết, tiền đây con."], ["", "Nhận %s." % Activities.reward_text(reward)]])
 	return result
 
 

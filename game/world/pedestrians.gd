@@ -1,4 +1,5 @@
 extends Node2D
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Người đi bộ thông minh hơn: những người "walker_candidate" của game/art/world_map/people.json (79 người đi chợ, đi
 ## đường, dân xóm, học sinh) được thay bằng người chạy lúc chơi (node bản đồ cùng tên bị ẩn). Người "keep_static" (người
@@ -16,7 +17,7 @@ extends Node2D
 ##   tìm đường lại.
 ## - Hai người gặp nhau (< 20 px) có thể dừng lại nói chuyện 3–6 s, quay mặt vào nhau (mỗi người nghỉ 40 s mới chuyện tiếp).
 ## - Tối (GameState Period TOI/KHUYA): 70% về nhà rồi vào trong (ẩn), sáng ra lại; 30% vẫn đi dạo → đêm vắng hơn.
-##   Người đi chợ của MarketCrowd cũng chỉ còn 1/3 hiện ra lúc tối.
+##   Khuya (0:00–5:00) vẫn tính là đêm. Người đi chợ của MarketCrowd vãn dần theo giờ (market_crowd.gd open_share).
 ## - Hoạt ảnh: 3 người có chu kỳ đi 7 khung trong tranh dùng khung thật (đi đông/tây); người chỉ có 2 khung đứng nhún
 ##   dùng bước giả: đổi khung + nhún 1 px + nghiêng nhẹ + lật ngang theo hướng đi.
 ## - Hiệu năng: chỉ người trong vùng camera nới 0,5 khung mỗi phía được cập nhật đủ (tối đa MAX_NEAR); người ở xa đi
@@ -42,13 +43,15 @@ const WALK_SETS: Dictionary = {
 }
 ## Điểm hẹn theo vai (toạ độ bản đồ, dồn về ô đi được gần nhất lúc dựng).
 const ROLE_SPOTS: Dictionary = {
-	"shopper": [Vector2(2480, 960), Vector2(3124, 1000), Vector2(3134, 1062), Vector2(2812, 1014), Vector2(2840, 1182),
-		Vector2(2005, 1010), Vector2(2486, 800), Vector2(3175, 1010), Vector2(2486, 1236), Vector2(2700, 730)],
-	"student": [Vector2(4540, 313), Vector2(4420, 300), Vector2(4700, 300), Vector2(3975, 353), Vector2(4120, 262)],
-	"resident": [Vector2(900, 1046), Vector2(818, 200), Vector2(2480, 960), Vector2(1672, 352), Vector2(3746, 762),
-		Vector2(2180, 1688), Vector2(4076, 1659), Vector2(4426, 1804), Vector2(4508, 1100)],
-	"passerby": [Vector2(1296, 194), Vector2(1986, 802), Vector2(3648, 548), Vector2(4324, 1087), Vector2(3186, 1254),
-		Vector2(1300, 560), Vector2(3975, 353), Vector2(2480, 230)],
+	"shopper": [Vector2(2480, 1680), Vector2(3166, 1640), Vector2(3120, 1732), Vector2(3186, 1778), Vector2(2980, 1622),
+		Vector2(2005, 1730), Vector2(2486, 1520), Vector2(3175, 1730), Vector2(2486, 1956), Vector2(2700, 1450)],
+	"student": [Vector2(4540, 1033), Vector2(4420, 1020), Vector2(4700, 1020), Vector2(3975, 1073), Vector2(4120, 982)],
+	"resident": [Vector2(900, 1766), Vector2(818, 920), Vector2(2480, 1680), Vector2(1672, 1072), Vector2(3721, 1478),
+		Vector2(2179, 2408), Vector2(4934, 1914), Vector2(5000, 2110), Vector2(4508, 1820), Vector2(1306, 2334),
+		Vector2(3238, 2482), Vector2(1230, 1946), Vector2(4542, 362), Vector2(1782, 402)],
+	"passerby": [Vector2(1300, 914), Vector2(1986, 1522), Vector2(3648, 1268), Vector2(4272, 1792), Vector2(3173, 1972),
+		Vector2(1300, 1280), Vector2(3975, 1073), Vector2(2480, 950), Vector2(1366, 1647), Vector2(1310, 570),
+		Vector2(3662, 358)],
 }
 
 enum St { IDLE, WALK, CURB, CHAT, INSIDE, PENDING }
@@ -228,19 +231,19 @@ func _finish_grid() -> void:
 	for role in ROLE_SPOTS:
 		var list: Array[Vector2] = []
 		for p in ROLE_SPOTS[role]:
-			var snapped: Variant = nearest_walkable(p, 10)
-			if snapped != null:
-				list.append(snapped)
+			var snap_pos: Variant = nearest_walkable(p, 10)
+			if snap_pos != null:
+				list.append(snap_pos)
 		_spots[role] = list
 	for w in walkers:
-		var snapped: Variant = nearest_walkable(w["home"], 6)
-		if snapped == null:
+		var snap_pos: Variant = nearest_walkable(w["home"], 6)
+		if snap_pos == null:
 			w["state"] = St.INSIDE # không có chỗ đi được quanh nhà → đứng yên như tranh (không xảy ra với dữ liệu hiện tại)
 			w["stuck"] = true
 			continue
-		w["home_cell"] = snapped
-		w["pos"] = snapped
-		(w["holder"] as Node2D).position = (snapped as Vector2).round()
+		w["home_cell"] = snap_pos
+		w["pos"] = snap_pos
+		(w["holder"] as Node2D).position = (snap_pos as Vector2).round()
 		w["state"] = St.IDLE
 
 
@@ -298,10 +301,10 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 	var a: Vector2i = cell_of(from)
 	var b: Vector2i = cell_of(to)
 	if _astar.is_point_solid(a):
-		var snapped: Variant = nearest_walkable(from, 4)
-		if snapped == null:
+		var snap_pos: Variant = nearest_walkable(from, 4)
+		if snap_pos == null:
 			return PackedVector2Array()
-		a = cell_of(snapped)
+		a = cell_of(snap_pos)
 	if _astar.is_point_solid(b) or _comp[a.y * GRID.x + a.x] != _comp[b.y * GRID.x + b.x]:
 		return PackedVector2Array()
 	return _astar.get_point_path(a, b)
@@ -370,16 +373,12 @@ func _near_rect() -> Rect2:
 
 
 func _update_night() -> void:
-	var night: bool = GameState.period() >= GameState.Period.TOI
+	# Tối/khuya; sau nửa đêm Calendar.period_of() trả về SANG nên xét thêm giờ (0:00–5:00 vẫn là đêm).
+	var night: bool = GameState.period() >= GameState.Period.TOI or GameState.minutes < 5 * 60
 	if night == _night:
 		return
 	_night = night
-	# Chợ vãn về tối: ẩn 2/3 người đi chợ của MarketCrowd (vẫn chạy, chỉ không hiện) – sáng hiện lại.
-	var crowd: Node = world.get("market_crowd")
-	if crowd != null:
-		var people: Array = crowd.get("people")
-		for i in range(people.size()):
-			(people[i]["sprite"] as Node2D).visible = not night or i % 3 == 0
+	# (Người đi chợ của MarketCrowd tự vãn dần theo giờ – market_crowd.gd open_share.)
 	for w in walkers:
 		if w.get("stuck", false):
 			continue
@@ -549,9 +548,9 @@ func _detour(w: Dictionary, away_from: Vector2) -> void:
 		side = -side
 	for k in [2, 3, -2, -3]:
 		var p: Vector2 = pos + side * float(k * CELL)
-		var snapped: Variant = nearest_walkable(p, 1)
-		if snapped != null and (snapped as Vector2).distance_to(away_from) > AVOID_R + 4.0 and not is_lane(snapped):
-			w["path"] = PackedVector2Array([pos, snapped])
+		var snap_pos: Variant = nearest_walkable(p, 1)
+		if snap_pos != null and (snap_pos as Vector2).distance_to(away_from) > AVOID_R + 4.0 and not is_lane(snap_pos):
+			w["path"] = PackedVector2Array([pos, snap_pos])
 			w["pi"] = 1
 			w["detour"] = true
 			w["wait"] = 0.0
@@ -679,8 +678,8 @@ func _animate(w: Dictionary, delta: float) -> void:
 			_set_frame(w, int(cycle[int(t / 0.14) % cycle.size()]), 0.0)
 			holder.skew = 0.0
 		else:
-			var step: int = int(t / 0.2) % 2
-			_set_frame(w, step, -1.0 if step == 1 else 0.0)
+			var step_v: int = int(t / 0.2) % 2
+			_set_frame(w, step_v, -1.0 if step_v == 1 else 0.0)
 			(w["sprite"] as Sprite2D).flip_h = face < 0.0
 			holder.skew = 0.06 * face
 	else:

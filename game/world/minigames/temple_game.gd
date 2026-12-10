@@ -6,6 +6,8 @@ extends "res://game/world/minigames/minigame.gd"
 ## 2. Xin xăm: lắc ống xăm bằng A và D xen kẽ cho đều tay – thanh "thành tâm" đầy thì một thẻ xăm văng ra.
 ## 3. Đọc thẻ: lá xăm hiện lời quẻ (runner chọn sẵn `fortune`), E để về.
 ## Kết quả: {fortune, incense} hoặc {cancelled}.
+## v6: dùng lại cho chùa Khmer – page_name = "khmer" (art game/art/minigames/khmer/, sư cả thay ông từ),
+## stick_number > 0 thì lá xăm ghi "XĂM SỐ n".
 
 const URN: Vector2 = Vector2(192, 170)
 const HERO_POS: Vector2 = Vector2(192, 214)
@@ -16,11 +18,17 @@ const SHAKE_DECAY: float = 0.1
 
 var fortune: String = ""
 var prayer: String = "cả nhà"
+## Thư mục art ("temple" = đền làng, "khmer" = chùa Khmer).
+var page_name: String = "temple"
+## Số thẻ xăm (0 = không ghi số).
+var stick_number: int = 0
+var title_text: String = "THẮP NHANG – XIN XĂM"
 
 var _step: StringName = &"incense"   # incense | pray | shake | slip
 var _lit: int = 0
 var _sticks: Array[Dictionary] = []   # {sprite, from, to, t}
 var _smoke_t: float = 0.0
+var _urn_light: int = -1   # chỉ số đèn quầng lư hương trong lớp ánh sáng (sáng dần theo số nén nhang)
 var _pray_t: float = 0.0
 var _devotion: float = 0.0
 var _last_side: StringName = &""
@@ -43,11 +51,14 @@ var _slip_text: Label
 
 
 func _page() -> String:
-	return "temple"
+	return page_name
 
 
 func _intro() -> Array:
-	return ["THẮP NHANG – XIN XĂM", "Đền thờ vua Hùng, ông từ đã thắp đèn sẵn.\n\n1. Nhấn [E] cắm từng nén nhang vô lư hương (3 nén) rồi khấn vái.\n2. Lắc ống xăm: bấm [A] rồi [D] xen kẽ cho đều tay đến khi một thẻ xăm văng ra.\n3. Đọc lời quẻ trên lá xăm."]
+	if page_name == "khmer":
+		title_text = "THẮP HƯƠNG – XIN XĂM"
+		return [title_text, "Chánh điện chùa Khmer, sư cả ngồi tụng kinh bên tượng Phật.\n\n1. Nhấn [E] cắm từng cây hương vô lư (3 cây) rồi chắp tay khấn.\n2. Lắc ống xăm: bấm [A] rồi [D] xen kẽ cho đều tay đến khi một thẻ xăm rớt ra.\n3. Đọc thẻ xăm có số – quẻ thượng thì hôm nay ra chợ bán hàng được giá hơn."]
+	return [title_text, "Đền thờ vua Hùng, ông từ đã thắp đèn sẵn.\n\n1. Nhấn [E] cắm từng nén nhang vô lư hương (3 nén) rồi khấn vái.\n2. Lắc ống xăm: bấm [A] rồi [D] xen kẽ cho đều tay đến khi một thẻ xăm văng ra.\n3. Đọc lời quẻ trên lá xăm."]
 
 
 func _hint_text() -> String:
@@ -64,6 +75,9 @@ func _ambience() -> Dictionary:
 
 func _build() -> void:
 	backdrop("bg")
+	if light != null:
+		_urn_light = light.call("light_count")
+		light.call("set_light", _urn_light, URN + Vector2(0, -40), 1.0, Color(1.0, 0.7, 0.35), 0.0)
 	for x in [118.0, 266.0]:
 		_candles.append(sprite(frame("candle", 2, 0), Vector2(x, 112), -4))
 	for x in [92.0, 292.0]:
@@ -97,7 +111,7 @@ func _build() -> void:
 	box.add_theme_constant_override("separation", 8)
 	_slip.add_child(box)
 	var head := make_label(UISkin.FS_BIG, Color(0.7, 0.12, 0.08), true)
-	head.text = "~ LÁ XĂM ~"
+	head.text = "~ XĂM SỐ %d ~" % stick_number if stick_number > 0 else "~ LÁ XĂM ~"
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(head)
 	_slip_text = make_label(UISkin.FS_BODY, INK)
@@ -199,7 +213,7 @@ func _tick(delta: float) -> void:
 			if _pray_t <= 0.0:
 				_step = &"shake"
 				_cup_root.visible = true
-				set_texts("THẮP NHANG – XIN XĂM", "[A] rồi [D] xen kẽ: lắc ống xăm   ·   [Esc] Thôi")
+				set_texts(title_text, "[A] rồi [D] xen kẽ: lắc ống xăm   ·   [Esc] Thôi")
 				toast("Lắc ống xăm!", Color(1.0, 0.85, 0.45))
 		&"shake":
 			_devotion = maxf(0.0, _devotion - SHAKE_DECAY * delta)
@@ -238,6 +252,9 @@ func _animate(delta: float) -> void:
 		(st["sprite"] as Sprite2D).position = p.round() + Vector2(0, 13)
 		if was < 1.0 and t >= 1.0:
 			_lit += 1
+			if _urn_light >= 0:
+				light.call("set_light", _urn_light, URN + Vector2(0, -40), 22.0 + 8.0 * float(_lit), Color(1.0, 0.68, 0.32),
+					0.35 + 0.15 * float(_lit), 0.9)
 			fxl.call("burst", st["to"] + Vector2(0, -12), Color(1.0, 0.7, 0.3), 6, 12.0, -10.0, 0.6, 4.0)
 	_smoke_t -= delta
 	if _smoke_t <= 0.0:
@@ -272,7 +289,7 @@ func _animate(delta: float) -> void:
 			_slip_text.text = fortune
 			_slip.visible = true
 			_cup_root.visible = false
-			set_texts("THẮP NHANG – XIN XĂM", "[E] Cất lá xăm")
+			set_texts(title_text, "[E] Cất lá xăm")
 	_meter.queue_redraw()
 
 

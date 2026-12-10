@@ -7,6 +7,11 @@ enum Breed {
 	GA_NOI,
 	GA_TRE,
 	GA_DONG_TAO, # Owner-approved tank preset (Gà Đông Tảo movelist: walk speed 70% of Gà nòi).
+	# Owner 2026-12-04: thêm 4 giống mới (mỗi con một bộ chiêu riêng).
+	GA_CHOI,
+	GA_TRUI_LONG,
+	GA_TRE_TRANG,
+	GA_AC,
 }
 
 const JUMP_IMPULSE: float = 600.0
@@ -41,6 +46,14 @@ func _init(p_breed: int) -> void:
 			_speed = 260.0
 		Breed.GA_DONG_TAO:
 			_speed = 140.0
+		Breed.GA_CHOI:
+			_speed = 220.0
+		Breed.GA_TRUI_LONG:
+			_speed = 190.0
+		Breed.GA_TRE_TRANG:
+			_speed = 250.0
+		Breed.GA_AC:
+			_speed = 210.0
 		_:
 			_breed = -1
 			_speed = 0.0

@@ -641,6 +641,9 @@ def dynamic_layout():
 
 # ------------------------------------------------------------------ khán đài phía sau hàng rào
 
+STAND_ROWS = 2  # khớp crowd_layout() trong battle_arena.gd (hai hàng khán giả lớn)
+
+
 def paint_stands():
     spec = L_STANDS
     w, h = spec[2], spec[3]
@@ -648,8 +651,9 @@ def paint_stands():
     wood = (186, 150, 108)
     wood_d = (164, 128, 90)
     wood_l = (204, 172, 128)
-    # Ba bậc ghế gỗ (bậc sau cao hơn), cong nhẹ theo vòng sới.
-    for row in range(3):
+    # Hai bậc ghế gỗ (bậc sau cao hơn), cong nhẹ theo vòng sới. Phía sau là khán đài nhiều tầng
+    # (tools/art/build_arena_tiers.py) nên không còn bậc thứ ba.
+    for row in range(STAND_ROWS):
         for x in range(w):
             wx = spec[0] + x * PX
             q = ((wx - 500.0) / 610.0) ** 2
@@ -660,9 +664,12 @@ def paint_stands():
                 if (y - ty) == 4:
                     c = wood_d
                 img.putpixel((x, y), rgba(c))
-    # Cột chống.
+    # Cột chống (từ bậc trên cùng xuống).
     for x in range(0, w, 34):
-        rect(img, x, 0, 2, h, wood_d)
+        wx = spec[0] + x * PX
+        q = ((wx - 500.0) / 610.0) ** 2
+        _, ty = w2a(spec, wx, -64 - 26 * (STAND_ROWS - 1) - 12 + 34 * q * 0.8 - 8)
+        rect(img, x, max(0, ty), 2, h - max(0, ty), wood_d)
     # Mái che tre phía sau (một dải lá ở đỉnh) — khán giả đứng dưới bóng râm.
     return haze(img, HAZE_CROWD, 0.3)
 

@@ -23,6 +23,9 @@ const LifeState := preload("res://game/sim/life_state.gd")
 const StoryLife := preload("res://game/story/story_life.gd")
 const StoryShops := preload("res://game/story/story_shops.gd")
 const StoryLeagues := preload("res://game/story/story_leagues.gd")
+## Đời sống mở rộng v6: vườn nhà bên cạnh, võng, sạp hàng hoá (game/story/story_v6.gd); phước chùa/miếu.
+const StoryV6 := preload("res://game/story/story_v6.gd")
+const Blessings := preload("res://game/sim/blessings.gd")
 const Guidebook := preload("res://game/ui/guidebook.gd")
 const AchievementToast := preload("res://game/ui/achievement_toast.gd")
 
@@ -44,6 +47,7 @@ var clock_hud: CanvasLayer
 var life: RefCounted
 var shops: RefCounted
 var leagues: RefCounted
+var v6: RefCounted
 ## Cấu hình BattleDirector của trận gần nhất (test đọc).
 var last_battle_config: Dictionary = {}
 ## Test: kết quả tẩu thoát dựng sẵn (bỏ qua mini-game), autopilot cho EscapeGame (skill ≥ 0), tự chạy cắt cảnh.
@@ -86,6 +90,7 @@ func _ready() -> void:
 	life = StoryLife.new(self)
 	shops = StoryShops.new(self)
 	leagues = StoryLeagues.new(self)
+	v6 = StoryV6.new(self)
 	_title_loop()
 
 
@@ -160,6 +165,9 @@ func _new_game() -> void:
 		["", "Mười năm sau."],
 	])
 	_spawn_world()
+	# game mới: bản đồ M phủ sương lại từ đầu (chỉ hiện dần chỗ đã đi qua)
+	if world.map_overlay != null:
+		world.map_overlay.call("reset_reveal")
 	Audio.sfx(&"rooster_crow", -4.0) # gà gáy sáng
 	await _fade_to(0.0, 0.6)
 	await dialog.say([
@@ -255,7 +263,7 @@ func _on_interact(id: StringName) -> void:
 				if id == &"site":
 					await life.quest_deliver(&"site")
 				await run_activity(id)
-		&"cat_shop", &"market_chicken", &"market_eggs", &"market_food", &"market_gear":
+		&"cat_shop", &"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"market_seeds", &"market_produce":
 			await shops.open(id)
 		&"thpt":
 			await life.thpt()
@@ -265,6 +273,21 @@ func _on_interact(id: StringName) -> void:
 			await leagues.venue(&"olympic")
 		&"npc_ba_lan", &"npc_chu_bay", &"npc_ong_tam", &"npc_ong_sau", &"npc_chu_muoi":
 			await life.talk_npc(id)
+		&"hill_spar":
+			await leagues.hill_spar()
+		# --- mở rộng v6 (điểm tương tác ở game/world/interactables_v6.gd)
+		&"chua_khmer", &"mieu_truong_con", &"ruong_muoi", &"ruong_rau", &"ao_tom":
+			if await life.gate(id, ""):
+				await run_activity(id)
+		&"chua", &"mieu_ong":
+			# chùa Bình Kê / Miếu Ông: cùng cách chơi với chùa Khmer / miếu Ông Trường Con (chung lượt mỗi ngày)
+			var same: StringName = &"chua_khmer" if id == &"chua" else &"mieu_truong_con"
+			if await life.gate(same, ""):
+				await run_activity(same)
+		&"farm_house":
+			await v6.farm_house()
+		&"cho_hang_hoa":
+			await v6.market()
 	if world != null:
 		await _check_bedtime()
 	if world != null:
@@ -438,18 +461,26 @@ func _talk_home() -> void:
 	# "Vô nhà" mở cảnh nội thất + sân sau (bội gà, lò ấp, bàn học, giường). HomeScene tự ẩn/hiện world;
 	# trả về {"sleep": bool, "day_over": bool}: chọn ngủ ở giường → ngủ như cũ; luyện quá 23:00 → _check_bedtime lo.
 	const HomeScene := preload("res://game/home/home_scene.gd")
-	# Thứ tự lựa chọn giữ nguyên (0 = Vô nhà, 1 = Đi ngủ – test nhà dựa vào); từ Act 2 thêm "Nói chuyện" trước "Thôi".
+	# Thứ tự lựa chọn giữ nguyên (0 = Vô nhà, 1 = Đi ngủ – test nhà dựa vào); từ Act 2 thêm "Nói chuyện"; v6 thêm
+	# "Nằm võng" (cho qua giờ) ngay trước "Thôi".
 	var options: Array = ["Vô nhà (chuồng gà, bàn học)", "Đi ngủ (lưu game)"]
 	var details: Array = ["Coi gà, cho ăn, gắn cựa, ấp trứng, đổi Biotech… (bây giờ %s)." % GameState.clock_text(),
 		"Sang ngày mới (bây giờ %s, mai dậy 07:00): việc làm thêm mở lại, vé số được dò." % GameState.clock_text()]
+	var talk_i: int = -1
 	if LifeState.finale_act1:
+		talk_i = options.size()
 		options.append("Nói chuyện với Mẹ, Ba (15 phút)")
-		details.append("Mẹ theo dõi chuyên cần; đầu tuần xét tiền tiêu vặt.")
+		details.append("Hỏi thăm chuyện nhà; đầu tuần Mẹ cho tiền tiêu vặt.")
+	var hammock_i: int = options.size()
+	options.append("Ra hiên nằm võng (cho qua giờ)")
+	details.append("Nằm võng nghỉ mệt, giữ [E] cho giờ trôi lẹ – tới 22:50 tự dậy.")
 	options.append("Thôi, con đi tiếp")
 	details.append("")
 	var pick: int = await dialog.choose("Mẹ", "Về rồi hả con? Mệt thì đi ngủ một giấc.", options, details)
-	if LifeState.finale_act1 and pick == 2:
+	if talk_i >= 0 and pick == talk_i:
 		await life.talk_mom()
+	elif pick == hammock_i:
+		await v6.hammock()
 	elif pick == 0:
 		var home: Dictionary = await HomeScene.run(self)
 		if bool(home.get("sleep", false)):
@@ -471,7 +502,7 @@ func _sleep_until_morning(forced: bool) -> void:
 		world.set_active(true)
 	var summary: Dictionary = GameState.end_day(forced)
 	Achievements.unlock(&"life_day")
-	# Mẹ xét chuyên cần / tiền tiêu vặt / rửa chén phạt áp dụng TRƯỚC khi lưu (lưu khớp trạng thái buổi sáng).
+	# Tiền tiêu vặt đầu tuần của Mẹ áp dụng TRƯỚC khi lưu (lưu khớp trạng thái buổi sáng).
 	var life_lines: Array = life.morning_lines()
 	GameState.save()
 	Activities.save()
@@ -496,7 +527,7 @@ func _check_bedtime() -> void:
 	if world == null or not GameState.day_over():
 		return
 	Achievements.unlock(&"secret_night_owl")
-	await dialog.say([["", "Trời khuya lơ khuya lắc rồi (%s). Mẹ gọi kêu về ngủ, mai còn đi học nữa!" % GameState.time_text()]])
+	await dialog.say([["", "Trời khuya lơ khuya lắc rồi (%s). Mẹ gọi kêu về ngủ, thức khuya hoài hổng tốt!" % GameState.time_text()]])
 	await _sleep_until_morning(true)
 	_refresh_status()
 
@@ -506,15 +537,30 @@ func _talk_chu_tu() -> void:
 		S.PROLOGUE, S.GO_CHU_TU:
 			await dialog.say([
 				["Chú Tư", "Ủa, cháu nội ông Hai đây mà! Lớn dữ rồi ha. Hồi đó ông nội bây với chú mê đá gà nhứt xóm."],
-				["Chú Tư", "Chú có hứa với ổng: thằng nhỏ lớn lên thì chú giao cho nó một con chiến kê. Nè, con gà nòi này chú nuôi kỹ lắm."],
-				["", "Bạn nhận được một con Gà nòi! (HP 100 · ATK 10 · DEF 2 · tốc độ 200)"],
+				["Chú Tư", "Chú có hứa với ổng: thằng nhỏ lớn lên thì chú giao cho nó một con chiến kê."],
+				["Chú Tư", "Chuồng chú có mấy con tơ nuôi kỹ lắm, mỗi con một ngón nghề. Con lựa đi, ưng con nào chú cho con đó."],
 			])
-			GameState.chicken_name = await dialog.ask_name("Chú Tư", "Đặt tên cho nó đi con. Chú hay kêu nó là Ô Mun.", "Ô Mun")
+			# Chọn gà đầu tiên (chỉ một lần, ở ván mới – save đã qua bước này không bao giờ hiện lại).
+			await _fade_to(1.0, 0.3)
+			var picker := StarterSelect.new()
+			add_child(picker)
+			await _fade_to(0.0, 0.3)
+			var starter: int = await picker.run()
+			await _fade_to(1.0, 0.3)
+			picker.queue_free()
+			await _fade_to(0.0, 0.3)
+			GameState.choose_starter(starter)
+			var base: Dictionary = GameState.BREED_STATS[GameState.breed]
+			await dialog.say([["", "Bạn nhận được một con %s! (HP %d · ATK %s · DEF %s · tốc độ %d)" % [
+				GameState.Breeds.display_name(GameState.breed), int(base["hp"]), str(base["atk"]).trim_suffix(".0"),
+				str(base["def"]).trim_suffix(".0"), int(base["spd"])]]])
+			var suggest: String = StarterSelect.default_name(GameState.breed)
+			GameState.chicken_name = await dialog.ask_name("Chú Tư", "Đặt tên cho nó đi con. Chú hay kêu nó là %s." % suggest, suggest)
 			GameState.stage = S.TUTORIAL
 			await dialog.say([
 				["Chú Tư", "%s hả? Được, nghe cũng oai." % GameState.chicken_name],
 				["Chú Tư", "Lại đây chú chỉ cho. Đá gà mà hông biết đỡ là ăn đòn sưng mỏ đó nghen!"],
-				["Chú Tư", "J mổ nhanh, K tát cánh, L đá mạnh, H là tuyệt chiêu. Tạm dừng (Esc) là coi được bảng chiêu."],
+				["Chú Tư", "J đòn nhẹ, K đòn vừa, L đòn mạnh, H là tuyệt chiêu. Mỗi giống gà một bộ chiêu riêng – tạm dừng (Esc) là coi được bảng chiêu."],
 			])
 			await _tutorial()
 		S.TUTORIAL:
@@ -723,6 +769,9 @@ func run_match(side: Dictionary, config: Dictionary) -> Dictionary:
 	get_tree().paused = false
 	world.set_active(true)
 	GameState.spend_time(GameState.TIME_BATTLE)
+	# Phù hộ của miếu Ông Trường Con chỉ cho một trận (GameState.player_side đã cộng lúc dựng trận).
+	if mode != "tutorial":
+		Blessings.consume_fight_buff()
 	var out: Dictionary
 	if police:
 		out = await leagues.police_after(side, config, result)
@@ -789,7 +838,7 @@ func _talk_chu_tu_coach() -> void:
 			"Hồi chú bằng tuổi con, chú với ông nội con đạp xe ba chục cây số đi coi đá gà Liên tỉnh. Về tới nhà bị bà nội con rượt chạy quanh xóm.",
 			"Nuôi gà như nuôi con: ăn đúng bữa, ngủ đủ giấc, đừng bắt nó đá lúc mệt.",
 			"Đồ tốt thì cũng phải hợp gà. Gà tre lẹ thì gắn Cánh, gà nòi lì thì gắn Giáp. Thử ở màn chuẩn bị coi cái nào hợp.",
-			"Con đi học đều hông đó? Mẹ con mà la thì chú hổng đỡ nổi đâu nghen!",
+			"Rảnh thì trồng ít rau ở vườn nhà bên cạnh. Gà ăn rau xanh cũng khoẻ, dư thì đem ra chợ bán.",
 		]
 		await dialog.say([["Chú Tư", lines[GameState.day % lines.size()]]])
 

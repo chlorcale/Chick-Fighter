@@ -131,8 +131,8 @@ func current_option() -> Dictionary:
 	return _options[_index] if _index >= 0 and _index < _options.size() else {}
 
 
-func message(text: String, color: Color = TEXT, seconds: float = 4.0) -> void:
-	_msg = text
+func message(txt: String, color: Color = TEXT, seconds: float = 4.0) -> void:
+	_msg = txt
 	_msg_color = color
 	_msg_time = seconds
 

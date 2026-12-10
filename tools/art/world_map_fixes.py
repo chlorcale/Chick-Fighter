@@ -35,7 +35,7 @@ FIX_BOATS = "boat_water_v1"
 
 ## Cầu không có layer riêng trong bảng cầu của world_map_traffic.py (cầu khỉ tre bản đồ cũ bắc qua rạch vườn).
 EXTRA_BRIDGES = [
-    {"id": "D_cau_khi_tre", "rect": [621, 765, 92, 51], "player_boat_passes": True},
+    {"id": "D_cau_khi_tre", "rect": [621, 765 + 720, 92, 51], "player_boat_passes": True},  # v6: +720
 ]
 
 

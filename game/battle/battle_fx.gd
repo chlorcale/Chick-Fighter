@@ -37,16 +37,16 @@ func _pixel_texture(rows: PackedStringArray) -> Texture2D:
 
 ## kind: 0 light, 1 heavy, 2 special, 3 block, 4 clash.
 ## scale: to theo sát thương (tia lớn hơn, nhiều lông hơn ở đòn nặng).
-func hit_spark(pos: Vector2, kind: int, direction: int, scale: float = 1.0) -> void:
+func hit_spark(pos: Vector2, kind: int, direction: int, scl: float = 1.0) -> void:
 	var colors: Array[Color] = [Color(1.0, 0.95, 0.6), Color(1.0, 0.7, 0.25), Color(1.0, 0.95, 0.35),
 		Color(0.55, 0.8, 1.0), Color(1.0, 1.0, 1.0)]
 	var sizes: Array[float] = [34.0, 54.0, 86.0, 40.0, 70.0]
 	var lives: Array[float] = [0.16, 0.22, 0.34, 0.16, 0.28]
-	_bursts.append({"pos": pos, "kind": kind, "dir": direction, "t": 0.0, "life": lives[kind] * (0.8 + 0.2 * scale),
-		"size": sizes[kind] * scale, "color": colors[kind], "seed": randi()})
+	_bursts.append({"pos": pos, "kind": kind, "dir": direction, "t": 0.0, "life": lives[kind] * (0.8 + 0.2 * scl),
+		"size": sizes[kind] * scl, "color": colors[kind], "seed": randi()})
 	if kind <= 2:
-		feathers(pos, int(float(5 + kind * 6) * scale), direction)
-	if kind == 2 and scale > 1.4:
+		feathers(pos, int(float(5 + kind * 6) * scl), direction)
+	if kind == 2 and scl > 1.4:
 		feathers(pos + Vector2(0, -30), 10, -direction)
 
 
@@ -96,6 +96,44 @@ func shock(pos: Vector2, width: float, direction: int) -> void:
 	_bursts.append({"pos": pos, "kind": 6, "dir": direction, "t": 0.0, "life": 0.35, "size": width,
 		"color": Color(1.0, 0.9, 0.6), "seed": randi()})
 	dust(pos, 8, float(direction))
+
+
+## Tàn lửa bay lên (bỏng, phun lửa, cước lửa).
+func embers(pos: Vector2, amount: int = 8) -> void:
+	var p := CPUParticles2D.new()
+	p.texture = _dust_texture
+	p.one_shot = true
+	p.amount = amount
+	p.lifetime = 0.7
+	p.explosiveness = 0.8
+	p.position = pos
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(26, 30)
+	p.direction = Vector2(0, -1)
+	p.spread = 25.0
+	p.initial_velocity_min = 40.0
+	p.initial_velocity_max = 120.0
+	p.gravity = Vector2(0, -60)
+	p.scale_amount_min = 1.5
+	p.scale_amount_max = 3.0
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(1.0, 0.9, 0.4, 1.0))
+	ramp.add_point(0.5, Color(1.0, 0.45, 0.1, 0.9))
+	ramp.set_color(ramp.get_point_count() - 1, Color(0.4, 0.1, 0.05, 0.0))
+	p.color_ramp = ramp
+	p.speed_scale = time_scale
+	add_child(p)
+	p.emitting = true
+	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+
+
+## Vụ nổ (trứng bom, thuốc nổ): quả cầu lửa + vòng sóng + khói + đá văng.
+func explosion(pos: Vector2, radius: float) -> void:
+	_bursts.append({"pos": pos, "kind": 7, "dir": 1, "t": 0.0, "life": 0.55, "size": radius,
+		"color": Color(1.0, 0.7, 0.25), "seed": randi()})
+	embers(pos, 16)
+	dust(Vector2(pos.x, 0), 14)
+	rocks(Vector2(pos.x, 0), 6)
 
 
 func rocks(pos: Vector2, amount: int) -> void:
@@ -179,6 +217,16 @@ func _draw() -> void:
 						p += Vector2(side * length / float(segs), rng.randf_range(-3, 3) + float(c - 1) * 1.5)
 						line.append(p)
 					draw_polyline(line, Color(0.22, 0.14, 0.08, 0.85 * (1.0 - k * k)), 3.0)
+			continue
+		if kind == 7:
+			# Quả cầu lửa nở ra rồi tắt dần thành khói.
+			var r: float = size * (0.4 + 0.8 * sqrt(k))
+			draw_circle(pos, r * 1.15, Color(0.25, 0.2, 0.2, 0.45 * (1.0 - k)))
+			draw_circle(pos, r, Color(1.0, 0.45, 0.12, 0.85 * (1.0 - k)))
+			draw_circle(pos, r * 0.65, Color(1.0, 0.8, 0.3, 0.9 * (1.0 - k)))
+			if k < 0.3:
+				draw_circle(pos, r * 0.4, Color(1, 1, 0.9, 1.0 - k * 3.0))
+			draw_arc(pos, size * (0.6 + 1.2 * k), 0.0, TAU, 32, Color(1, 0.95, 0.8, 0.7 * (1.0 - k)), 5.0 * (1.0 - k) + 1.0)
 			continue
 		if kind == 6:
 			var w: float = size * (0.4 + 0.8 * k)

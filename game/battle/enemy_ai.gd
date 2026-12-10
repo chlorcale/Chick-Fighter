@@ -1,5 +1,6 @@
 class_name EnemyAI
 extends RefCounted
+@warning_ignore_start("integer_division") # chia nguyên có chủ ý (ô lưới, nhịp, frame…)
 
 ## Enemy AI theo GDD 4.10 (Approach / Poke / Punish / Defend / Space / Zone), mở rộng thành AI đối kháng
 ## theo Tier 1–4 (T4 – Olympic/Hell Mode: phản xạ ~180–250 ms, đỡ ≥ 65%, trừng phạt tối ưu, xoay thẻ đúng lúc, học
@@ -132,7 +133,7 @@ func configure(config: Dictionary, rng_seed: int) -> void:
 	extra_light = int(flags.get("light_combo_extra", 0))
 	relentless = bool(config.get("relentless", false))
 	kit = StringName(config.get("kit", Moves.kit_for_side(config)))
-	if not ROLES.has(kit):
+	if not ROLES.has(kit) and not Moves.kit(kit).has("ai_roles"):
 		kit = &"rooster"
 	reaction_ticks = int(round(30.0 - 17.0 * skill))
 	block_rate = float(config.get("block", 0.1 if tier <= 1 else 0.3))
@@ -169,15 +170,29 @@ func configure(config: Dictionary, rng_seed: int) -> void:
 		aggression = 1.0
 		_hesitate *= 0.3
 	_rng.seed = rng_seed
-	for role in ROLE_MOVES[kit].keys():
-		_info[role] = Moves.weapon_move(ROLE_MOVES[kit][role], kit, flags)
+	var role_moves: Dictionary = _role_moves()
+	for role in role_moves.keys():
+		_info[role] = Moves.weapon_move(role_moves[role], kit, flags)
 	# Chỉ giữ các combo mà mọi bước nối đều có trong danh sách cancel của bảng chiêu (đã áp vũ khí).
 	_routes = []
-	for route in ROUTES[kit]:
+	for route in _routes_def():
 		if route.size() > 3 and String(route[3]) == "dao" and extra_light <= 0:
 			continue
 		if _route_valid(route[0]):
 			_routes.append(route)
+
+
+## Vai trò/đòn/combo của kit: bảng viết sẵn (rooster, dongtao) hoặc DEF của kit file (ai_roles, ai_moves, ai_routes).
+func _roles() -> Dictionary:
+	return ROLES[kit] if ROLES.has(kit) else Moves.kit(kit)["ai_roles"]
+
+
+func _role_moves() -> Dictionary:
+	return ROLE_MOVES[kit] if ROLE_MOVES.has(kit) else Moves.kit(kit)["ai_moves"]
+
+
+func _routes_def() -> Array:
+	return ROUTES[kit] if ROUTES.has(kit) else Moves.kit(kit).get("ai_routes", [[["jab", "mid", "heavy"], 0, 1]])
 
 
 func _route_valid(roles: Array) -> bool:
@@ -499,7 +514,7 @@ func _finish_decide(previous: int) -> void:
 		_state_ticks = 0
 
 
-func _okizeme(view: Dictionary, seen: Dictionary, distance: float, toward: int, away: int) -> int:
+func _okizeme(view: Dictionary, _seen: Dictionary, distance: float, toward: int, _away: int) -> int:
 	var wake_left: int = int(view["opp_wake_left"])
 	if not bool(view["opp_down"]):
 		state = State.POKE
@@ -592,16 +607,17 @@ func _continue_route(view: Dictionary, toward: int, away: int) -> int:
 	_route_index += 1
 	if role == "super" and int(view["my_special_bars"]) < 2:
 		return 0
-	if role == "rush" and int(view["my_special_bars"]) < 1 and kit == &"rooster":
+	if role == "rush" and int(view["my_special_bars"]) < int((_info.get("rush", {}) as Dictionary).get("cost", 0)):
 		return 0
 	return _press(role, toward, away)
 
 
 ## Bấm một vai trò của kit (kèm hướng); siêu chiêu Đông Tảo dùng lệnh vẽ ↓↘→↓↘→ qua hàng đợi input.
 func _press(role: String, toward: int, away: int) -> int:
-	if not ROLES[kit].has(role):
+	var roles: Dictionary = _roles()
+	if not roles.has(role):
 		role = "jab"
-	var spec: Array = ROLES[kit][role]
+	var spec: Array = roles[role]
 	var button: int = int(spec[0])
 	var dir: String = String(spec[1])
 	match dir:

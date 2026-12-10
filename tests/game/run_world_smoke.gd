@@ -11,17 +11,20 @@ extends SceneTree
 
 const Activities := preload("res://game/world/activities.gd")
 const ActivityRunner := preload("res://game/world/activity_runner.gd")
+const StoryShops := preload("res://game/story/story_shops.gd")
 const TEST_SAVE: String = "user://test_world_smoke.cfg"
 ## Ngân sách: trang atlas ≤ 4096 px mỗi cạnh, tổng VRAM atlas ≤ 200 MB, dựng World ≤ 3 s (headless, lần đầu).
 const ATLAS_MAX_SIDE: int = 4096
-const VRAM_BUDGET_MB: float = 200.0
+## Bản đồ v6 cao 2880 px (gấp 4/3 bản 2160) → ngân sách atlas nâng theo.
+const VRAM_BUDGET_MB: float = 300.0
 const BUILD_BUDGET_MS: float = 3000.0
 ## Địa danh phải tới được bằng xe máy (có đường) từ chỗ đỗ xe ở nhà.
 const BIKE_PLACES: Array[StringName] = [&"market", &"floating_market", &"cat_shop", &"thpt", &"arena_lien_tinh",
 	&"arena_olympic", &"school", &"temple"]
 ## Cửa vào chợ (đầu các lối chính) và điểm đứng trước các sạp có tương tác.
-const MARKET_ENTRANCES: Array[Vector2] = [Vector2(2005, 1010), Vector2(2486, 800), Vector2(3175, 1010), Vector2(2486, 1236)]
-const MARKET_VENDORS: Array[StringName] = [&"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"cat_shop"]
+const MARKET_ENTRANCES: Array[Vector2] = [Vector2(2005, 1730), Vector2(2486, 1520), Vector2(3175, 1730), Vector2(2486, 1956)]
+const MARKET_VENDORS: Array[StringName] = [&"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"cat_shop",
+	&"market_seeds", &"market_produce"]
 const ViewSettings := preload("res://game/world/view_settings.gd")
 const TEST_VIEW: String = "user://test_world_view_settings.cfg"
 ## Tên layer giao thông (đã tách khỏi bản đồ → không được còn node nào trùng tên / bắt đầu bằng các tiền tố này).
@@ -280,7 +283,7 @@ func _check_reachability() -> void:
 func _check_market_aisles() -> void:
 	var crowd: Node = _world.market_crowd
 	_check(crowd != null and int(crowd.get("people").size()) >= 30, "market crowd spawned (%d shoppers)" % crowd.get("people").size())
-	var box := Rect2i(1990, 650, 1200, 620)
+	var box := Rect2i(1990, 1370, 1200, 620)
 	var cells := Rect2i(box.position / World.NAV_CELL, box.size / World.NAV_CELL)
 	var ok_all: bool = true
 	var moved: float = 0.0
@@ -354,21 +357,21 @@ func _check_budget() -> void:
 	_check(vram <= VRAM_BUDGET_MB, "atlas VRAM %.1f MB ≤ %.0f MB" % [vram, VRAM_BUDGET_MB])
 	_check(_build_ms <= BUILD_BUDGET_MS, "World build %.0f ms (atlas+manifest load %.0f ms, MapView nodes %.0f ms) ≤ %.0f ms" % [
 		_build_ms, MapView.last_load_ms, MapView.last_build_ms, BUILD_BUDGET_MS])
-	_check(World.MAP_SIZE == Vector2i(5120, 2160) and map_view.map_size == World.MAP_SIZE, "map is 5120×2160")
+	_check(World.MAP_SIZE == Vector2i(5120, 2880) and map_view.map_size == World.MAP_SIZE, "map is 5120×2880 (v6)")
 	_check(map_view.frame_count == 96 and map_view.frame_ms == 80, "map runs all 96 frames at 80 ms")
 	print("      nodes: animated=%d named=%d, updated last frame=%d" % [map_view._animated.size(), map_view._by_name.size(), map_view.last_updated])
 	# Mọi node mà code khác tra theo tên vẫn còn.
 	var missing: Array[String] = []
-	for n in ["C_ca_tra_con_01", "N_lao_ga_kho_xe_kho_ga_la_chanh", "N_san_lien_tinh_khan_dai", "N_san_olympia_khan_dai",
+	for n in ["C_ca_tra_con_01", "N_lao_ga_kho_xe_kho_ga_la_chanh", "N_san_lien_tinh_khan_dai", "N_olympia_cong_chinh",
 			"NV_co_ban_ve_so", "D_dua_02_than", "B_ga_nha_01", "E_vit_01", "NV_cho_vang", "song_do_ngang",
 			"C_ca_tra_cau_van", "A_cau_van_ben_ghe", "N_npc_ba_Lan_ban_com", "N_npc_chu_quan_vong",
 			"N_npc_danh_co_tuong", "N_npc_ong_cau_ca_ao_sen", "N_npc_chu_vuon_kieng"]:
 		if not map_view.has_node_named(n):
 			missing.append(n)
 	_check(missing.is_empty(), "named map nodes still resolvable %s" % str(missing))
-	# Bản đồ cũ giữ nguyên toạ độ: va chạm cũ.
-	_check(_world.is_blocked(300, 400) and _world.is_blocked(100, 60) and not _world.is_blocked(660, 580),
-		"old-area collision unchanged (river/house blocked, canal bridge open)")
+	# Bản đồ cũ dời xuống 720 px (v6): va chạm cũ theo.
+	_check(_world.is_blocked(300, 1120) and _world.is_blocked(818, 880) and not _world.is_blocked(660, 1300),
+		"old-area collision moved +720 (river/đình blocked, canal bridge open)")
 
 
 ## Xe khô gà Lão Gà Khô của chủ dự án (layer N_lao_ga_kho_xe_kho_ga_la_chanh) thay xe tự vẽ: node có thật, 8 ảnh khác nhau
@@ -384,8 +387,8 @@ func _check_lao_ga_kho() -> void:
 		old_gone = old_gone and not map_view.has_node_named(n)
 	_check(old_gone, "our generated cart / sugarcane / old Tiệm Mèo kiosk are gone")
 	var rect: Variant = map_view.node_rect(node)
-	_check(rect is Rect2 and (rect as Rect2).has_point(Vector2(2990, 980)) and absf((rect as Rect2).end.y - 1026.0) <= 1.0,
-		"cart stands in the east market plaza, wheels on y≈1026 (%s)" % str(rect))
+	_check(rect is Rect2 and (rect as Rect2).has_point(Vector2(2990, 1700)) and absf((rect as Rect2).end.y - 1746.0) <= 1.0,
+		"cart stands in the east market plaza, wheels on y≈1746 (%s)" % str(rect))
 	# hoạt ảnh: 8 frame bản đồ liên tiếp (80 ms) → 8 ảnh khác nhau, vòng lại sau 640 ms
 	var seen := {}
 	for k in range(8):
@@ -397,9 +400,9 @@ func _check_lao_ga_kho() -> void:
 		return map_view.node_region_index(node)).call()
 	_check(seen.size() == 8 and loops, "cart animates 8 distinct images at the map's 80 ms rate (%d distinct)" % seen.size())
 	map_view.set_time_ms(0.0)
-	_check(_world.is_blocked(2990, 1020) and _world.is_blocked(2930, 1015) and _world.is_blocked(3050, 1015),
+	_check(_world.is_blocked(2990, 1740) and _world.is_blocked(2930, 1735) and _world.is_blocked(3050, 1735),
 		"collision: cart base and both sugarcane bases blocked")
-	_check(not _world.is_blocked(2935, 960) and not _world.player._blocked_at(World.PLACES[&"cat_shop"]["pos"]),
+	_check(not _world.is_blocked(2935, 1680) and not _world.player._blocked_at(World.PLACES[&"cat_shop"]["pos"]),
 		"collision: leafy cane tops not blocked, buy spot in front of the cart walkable")
 	var door: Vector2 = World.PLACES[&"cat_shop"]["pos"]
 	_check(door == _world.find_interactable(&"cat_shop")["pos"] and (rect as Rect2).grow(30.0).has_point(door) and door.y > (rect as Rect2).end.y,
@@ -408,11 +411,38 @@ func _check_lao_ga_kho() -> void:
 		and String(_world.find_interactable(&"cat_shop")["label"]).begins_with("Lão Gà Khô"), "place name, map icon and [E] label say Lão Gà Khô")
 	_check((rect as Rect2).grow(12.0).has_point(World.LAO_BARK_ANCHOR) and (rect as Rect2).has_point(World.MARKER_TARGETS[&"cat_shop"] + Vector2(0, 12)),
 		"bark bubble + marker arrow anchored on the owner's cart")
-	var sign: String = _world.sign_text(&"sign_market_nw")
-	_check(sign.contains("Lão Gà Khô") and not sign.contains("Tiệm Mèo"), "market signpost points to Lão Gà Khô")
+	var sgn: String = _world.sign_text(&"sign_market_nw")
+	_check(sgn.contains("Lão Gà Khô") and not sgn.contains("Tiệm Mèo"), "market signpost points to Lão Gà Khô")
 	_world.lao_bark(0)
 	_check(_world._bark.visible and _world._bark.text.contains("lá chanh"), "walk-by bark bubble shows")
 	_world._bark.visible = false
+
+
+## Năm xe meme ở chợ (tools/art/build_market_carts.py → X_xe_meme_<id>): node 8 ảnh có thật, chỗ đứng mua ngay trước xe
+## đi tới được, gốc xe chặn, mũi tên + bong bóng rao hàng neo trên xe, người bán có chân dung hội thoại.
+func _check_meme_carts() -> void:
+	var map_view: MapView = _world.map_view
+	for id in World.MEME_BARKS:
+		var spot: Dictionary = World.MEME_BARKS[id]
+		var node: String = String(spot["node"])
+		var rect: Variant = map_view.node_rect(node)
+		var ok_node: bool = map_view.has_node_named(node) and map_view.node_textures(node).size() == 8 and rect is Rect2
+		_check(ok_node, "%s: cart node %s with 8 images (%s)" % [id, node, str(rect)])
+		if not ok_node:
+			continue
+		var r: Rect2 = rect
+		var door: Vector2 = _world.interactable_pos(_world.find_interactable(id))
+		_check(r.grow(30.0).has_point(door) and door.y > r.end.y - 2.0 and not _world.player._blocked_at(door),
+			"%s: buy spot %s just in front of the cart and walkable" % [id, str(door)])
+		_check(_world.is_blocked(int(r.get_center().x), int(r.end.y) - 3), "%s: cart base blocked" % id)
+		_check(r.grow(12.0).has_point(spot["anchor"]) and r.has_point(World.MARKER_TARGETS[id] + Vector2(0, 12)),
+			"%s: bark bubble + marker arrow anchored on the cart" % id)
+		var who: String = String(StoryShops.KEEPERS[id])
+		_check(DialogBox.PORTRAITS.has(who) and ResourceLoader.exists("res://game/art/npc/%s.png" % DialogBox.PORTRAITS[who]),
+			"%s: vendor %s has a dialog portrait" % [id, who])
+		_world.meme_bark(id, 0)
+		_check(_world._bark.visible and _world._bark.text == String(spot["lines"][0]), "%s: walk-by bark shows" % id)
+		_world._bark.visible = false
 
 
 ## Hai sân gà của chủ dự án: điểm tương tác ở cổng (tới được – kiểm trong _check_reachability), sân tự vẽ cũ đã gỡ,
@@ -420,11 +450,11 @@ func _check_lao_ga_kho() -> void:
 func _check_arenas() -> void:
 	var map_view: MapView = _world.map_view
 	_check(not map_view.has_node_named("X_soi_lien_tinh") and not map_view.has_node_named("X_nha_thi_dau_olympic")
-		and map_view.has_node_named("N_san_lien_tinh_rao_vong_truoc") and map_view.has_node_named("N_san_olympia_day_vong_truoc"),
+		and map_view.has_node_named("N_san_lien_tinh_rao_vong_truoc") and map_view.has_node_named("N_olympia_khan_dai_truoc"),
 		"our Liên tỉnh building / Olympic dome removed; owner's arenas present")
 	var foot: AStarGrid2D = _make_astar(1)
-	var gates := {&"arena_lien_tinh": [Rect2(4440, 1024, 110, 14), Vector2(4495, 985), Vector2(4500, 870)],
-		&"arena_olympic": [Rect2(4880, 1327, 118, 14), Vector2(4940, 1270), Vector2(4940, 1190)]}
+	var gates := {&"arena_lien_tinh": [Rect2(4440, 1744, 110, 14), Vector2(4495, 1705), Vector2(4500, 1590)],
+		&"arena_olympic": [Rect2(4041, 2514, 178, 14), Vector2(4130, 2300), Vector2(4130, 2200)]}
 	for id in gates:
 		var sign_rect: Rect2 = gates[id][0]
 		var pos: Vector2 = World.PLACES[id]["pos"]
@@ -435,7 +465,7 @@ func _check_arenas() -> void:
 		var pit: String = _path_check(foot, World.SPAWN, gates[id][1], 10.0, false)
 		var stands: String = _path_check(foot, World.SPAWN, gates[id][2], 10.0, false)
 		_check(pit != "" and stands != "", "%s: pit and stands cannot be walked into (%s / %s)" % [id, pit, stands])
-	_check(_world.is_blocked(4495, 1050) and _world.is_blocked(4938, 1360), "gate thresholds blocked (player stops at the entrance)")
+	_check(_world.is_blocked(4495, 1770) and _world.is_blocked(4130, 2465), "gate thresholds blocked (player stops at the entrance)")
 
 
 ## Giao thông đã tách: không còn node xe/thuyền trong manifest; traffic.json + atlas + water/roads có và đọc được; đường xe
@@ -570,9 +600,9 @@ func _mask_near(mask: Image, p: Vector2i, r: int) -> bool:
 ## mức thu phóng, nhớ nấc đã chọn, phím/con lăn đổi nấc.
 func _check_camera_zoom() -> void:
 	_check(ViewSettings.ZOOM_STEPS.size() >= 3 and ViewSettings.DEFAULT_ZOOM == 2.5 and is_equal_approx(_world.zoom_target, 2.5),
-		"default zoom ×2,5 (wider than the old ×3), steps %s" % str(ViewSettings.ZOOM_STEPS))
+		"default zoom ×2,5 (= 1x, closest step), steps %s" % str(ViewSettings.ZOOM_STEPS))
 	var saved_pos: Vector2 = _world.player.position
-	var corners: Array[Vector2] = [Vector2(8, 12), Vector2(5110, 12), Vector2(8, 2150), Vector2(5110, 2150), Vector2(2560, 1080)]
+	var corners: Array[Vector2] = [Vector2(8, 12), Vector2(5110, 12), Vector2(8, 2870), Vector2(5110, 2870), Vector2(2560, 1440)]
 	var inside_ok: bool = true
 	var arrow_ok: bool = true
 	var map_rect := Rect2(Vector2.ZERO, Vector2(World.MAP_SIZE))
@@ -588,7 +618,7 @@ func _check_camera_zoom() -> void:
 				inside_ok = false
 				print("      zoom %.1f corner %s: view %s visible %s" % [z, c, view, seen])
 		# mũi tên mép: toạ độ màn hình của mục tiêu xa = (p − tâm)·z + nửa màn hình
-		_world.player.position = Vector2(2560, 1080)
+		_world.player.position = Vector2(1300, 1080)
 		_world.snap_camera()
 		_world._camera.force_update_scroll()
 		var target: Vector2 = World.PLACES[&"arena_olympic"]["pos"]
@@ -603,13 +633,13 @@ func _check_camera_zoom() -> void:
 	_check(inside_ok, "at every zoom step the view stays inside the map at all 4 corners (no void)")
 	_check(arrow_ok, "edge arrow follows the viewport transform at every zoom step")
 	# nhớ nấc đã chọn
-	_world.set_zoom(3.0, true)
+	_world.set_zoom(1.5, true)
 	ViewSettings._loaded = false
-	ViewSettings.zoom_level = 2.0
+	ViewSettings.zoom_level = 2.5
 	ViewSettings.ensure_loaded()
-	_check(is_equal_approx(ViewSettings.zoom_level, 3.0), "chosen zoom is remembered in %s" % ViewSettings.save_path)
+	_check(is_equal_approx(ViewSettings.zoom_level, 1.5), "chosen zoom is remembered in %s" % ViewSettings.save_path)
 	# phím: − thu nhỏ, = phóng to, con lăn; thông báo ngắn
-	_world.set_zoom(2.5, true)
+	_world.set_zoom(1.875, true)
 	var key := InputEventKey.new()
 	key.pressed = true
 	key.physical_keycode = KEY_MINUS
@@ -621,8 +651,8 @@ func _check_camera_zoom() -> void:
 	wheel.pressed = true
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	_world._unhandled_input(wheel)
-	_check(is_equal_approx(after_minus, 2.0) and is_equal_approx(_world.zoom_target, 3.0) and _world._zoom_toast.visible
-		and _world._zoom_toast.text == "Thu phóng ×3,0", "−/numpad + /wheel step the zoom 2,5→2,0→2,5→3,0 with a toast (%s)" % _world._zoom_toast.text)
+	_check(is_equal_approx(after_minus, 1.5) and is_equal_approx(_world.zoom_target, 2.5) and _world._zoom_toast.visible
+		and _world._zoom_toast.text == "Thu phóng 1x", "−/numpad + /wheel step the zoom 0,75x→0,6x→0,75x→1x with a toast (%s)" % _world._zoom_toast.text)
 	_world.set_zoom(ViewSettings.DEFAULT_ZOOM, true)
 	_world._zoom_toast.visible = false
 	_world.player.position = saved_pos
@@ -678,14 +708,17 @@ func _physics_process(_delta: float) -> bool:
 			_check(map_view.node_center("NV_co_ban_ve_so") is Vector2, "node_center finds the lottery seller (%s)" % str(map_view.node_center("NV_co_ban_ve_so")))
 			_check(map_view.node_center("khong_co_node_nay") == null, "node_center of unknown node is null")
 			_check(_count_visible_boats() == 1, "exactly one visible boat (%d)" % _count_visible_boats())
-			_check(_world.ferry_at_north and is_equal_approx(_world.ferry_boat.position.y, World.BOAT_TOP_NORTH), "boat waits on the player's (north) bank")
+			# v6: nhà mình ở ngã ba kho lúa (bờ nam sông làng) → đò chờ ở bờ nam lúc vào game.
+			_check(_world.ferry_at_north == (World.SPAWN.y < World.RIVER_MID_Y) and is_equal_approx(_world.ferry_boat.position.y,
+				World.BOAT_TOP_NORTH if _world.ferry_at_north else World.BOAT_TOP_SOUTH), "boat waits on the player's bank")
 			_check(not _world.player._blocked_at(World.FERRY_NORTH) and not _world.player._blocked_at(World.FERRY_SOUTH), "both pier ends are walkable")
-			_check(_world.is_blocked(492, 420), "river beside the pier stays blocked")
+			_check(_world.is_blocked(492, 1140), "river beside the pier stays blocked")
 			_check_budget()
 			_check_reachability()
 			_check_wayfinding()
 			_check_market_aisles()
 			_check_lao_ga_kho()
+			_check_meme_carts()
 			_check_arenas()
 			_check_traffic()
 			_check_camera_zoom()
@@ -713,7 +746,7 @@ func _physics_process(_delta: float) -> bool:
 			_check(_world.ferry_at_north, "boat moored on the north bank after the return trip")
 			_check(_count_visible_boats() == 1, "still exactly one boat after a round trip")
 			# Người chơi "xuất hiện" ở bờ nam (vd. tải game) → đò dời sang bờ nam.
-			_world.player.position = Vector2(460, 560)
+			_world.player.position = Vector2(460, 1280)
 			_next()
 		3:
 			if _frames < 3:
@@ -754,7 +787,7 @@ func _physics_process(_delta: float) -> bool:
 			_check(_dialog._option_index == 0 and _dialog.is_option_visible(0), "wrap-around back to the first option")
 			_dialog._chosen.emit(0)
 			_drive = true
-			_world.player.position = Vector2(112, 737)
+			_world.player.position = Vector2(112, 1457)
 			_queue = [
 				[&"fish_house", 1, "fish"], [&"fish_house", 0, "feed"], [&"farm", 0, "farm"],
 				[&"school", 0, "school"], [&"site", 0, "site"], [&"temple", 0, "temple"], [&"lottery", 0, "lottery"],
@@ -762,14 +795,14 @@ func _physics_process(_delta: float) -> bool:
 			_next()
 		6:
 			# Cầu ván cá tra: đi được từ đường làng ra tới cuối cầu, hai bên là nước.
-			_check(_reachable(Rect2i(0, 585, 150, 175), Vector2i(90, 600), Vector2i(112, 737)), "catfish walkway reachable on foot from the south road")
-			_check(_world.is_blocked(70, 752) and _world.is_blocked(70, 720), "water on both sides of the walkway is blocked")
-			_check(_reachable(Rect2i(440, 465, 200, 150), Vector2i(460, 484), Vector2i(500, 590)), "south pier connects to the south road")
-			_check(_reachable(Rect2i(1060, 590, 220, 210), Vector2i(1085, 600), Vector2i(1146, 784)), "brick pile reachable")
-			_check(_reachable(Rect2i(1060, 590, 220, 210), Vector2i(1146, 784), Vector2i(1208, 784)), "brick drop spot reachable from the pile")
-			_check(_reachable(Rect2i(700, 590, 400, 170), Vector2i(1085, 600), Vector2i(899, 740)), "school door reachable")
-			_check(_reachable(Rect2i(700, 590, 400, 470), Vector2i(1085, 600), Vector2i(900, 1046)), "temple incense urn reachable")
-			_check(_reachable(Rect2i(380, 585, 240, 375), Vector2i(500, 600), Vector2i(418, 946)), "ripe rice field reachable")
+			_check(_reachable(Rect2i(0, 1305, 150, 175), Vector2i(90, 1320), Vector2i(112, 1457)), "catfish walkway reachable on foot from the south road")
+			_check(_world.is_blocked(70, 1472) and _world.is_blocked(70, 1440), "water on both sides of the walkway is blocked")
+			_check(_reachable(Rect2i(440, 1185, 200, 150), Vector2i(460, 1204), Vector2i(500, 1310)), "south pier connects to the south road")
+			_check(_reachable(Rect2i(1060, 1310, 220, 210), Vector2i(1085, 1320), Vector2i(1146, 1504)), "brick pile reachable")
+			_check(_reachable(Rect2i(1060, 1310, 220, 210), Vector2i(1146, 1504), Vector2i(1208, 1504)), "brick drop spot reachable from the pile")
+			_check(_reachable(Rect2i(700, 1310, 400, 170), Vector2i(1085, 1320), Vector2i(899, 1460)), "school door reachable")
+			_check(_reachable(Rect2i(700, 1310, 400, 470), Vector2i(1085, 1320), Vector2i(900, 1766)), "temple incense urn reachable")
+			_check(_reachable(Rect2i(380, 1305, 240, 375), Vector2i(500, 1320), Vector2i(418, 1666)), "ripe rice field reachable")
 			_next()
 		7:
 			# Chạy lần lượt từng hoạt động (lần đầu trong ngày): phải có thưởng.
