@@ -142,6 +142,8 @@ const TABLE: Dictionary = {
 	# ---- siêu chiêu (2 vạch)
 	&"thien_cuoc_hoa_long": {"name": "Thiên Cước Hỏa Long", "tag": "SUP_ThienCuocHoaLong", "cat": "SUPER", "cost": 2,
 		"freeze_text": "THIÊN CƯỚC HỎA LONG!", "invuln": [0, 15],
+		# nền đỏ sậm + chớp sáng lúc giáng cước vẽ trong ô art → đã xoá (tools/art/strip_cell_fx.py), engine phủ toàn màn hình
+		"screen_fx": {"frames": [0, 19], "kind": "inferno", "flash": 16},
 		"hits": [
 			{"frames": [8], "dmg": 8, "react": &"vang", "level": Level.MID, "kb": 30.0, "hitstop": 10, "launch": 760.0,
 				"box": Rect2(24, -200, 118, 200)},

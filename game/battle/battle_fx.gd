@@ -12,6 +12,15 @@ var time_scale: float = 1.0:
 			if child is CPUParticles2D:
 				(child as CPUParticles2D).speed_scale = value
 var _bursts: Array[Dictionary] = []
+## Cỡ một "pixel" của vụ nổ (px trận ≈ 1,5 px art của gà) – nổ vuông vức hợp với sprite.
+const BLAST_PX: float = 3.0
+const BLAST_WHITE: Color = Color(1.0, 0.98, 0.85)
+const BLAST_YELLOW: Color = Color(1.0, 0.86, 0.3)
+const BLAST_ORANGE: Color = Color(1.0, 0.52, 0.12)
+const BLAST_RED: Color = Color(0.78, 0.2, 0.08)
+const BLAST_DARK: Color = Color(0.42, 0.1, 0.06)
+const SMOKE: Color = Color(0.32, 0.29, 0.31)
+const SMOKE_LIGHT: Color = Color(0.5, 0.46, 0.46)
 var _feather_texture: Texture2D
 var _dust_texture: Texture2D
 
@@ -127,9 +136,10 @@ func embers(pos: Vector2, amount: int = 8) -> void:
 	get_tree().create_timer(1.0).timeout.connect(p.queue_free)
 
 
-## Vụ nổ (trứng bom, thuốc nổ): quả cầu lửa + vòng sóng + khói + đá văng.
+## Vụ nổ (trứng bom, thuốc nổ): quả cầu lửa PIXEL (ô vuông, viền răng cưa, lớp màu như art) + vòng sóng chấm + khói
+## ô vuông bốc lên + đá văng.
 func explosion(pos: Vector2, radius: float) -> void:
-	_bursts.append({"pos": pos, "kind": 7, "dir": 1, "t": 0.0, "life": 0.55, "size": radius,
+	_bursts.append({"pos": (pos / BLAST_PX).round() * BLAST_PX, "kind": 7, "dir": 1, "t": 0.0, "life": 0.7, "size": radius,
 		"color": Color(1.0, 0.7, 0.25), "seed": randi()})
 	embers(pos, 16)
 	dust(Vector2(pos.x, 0), 14)
@@ -219,14 +229,7 @@ func _draw() -> void:
 					draw_polyline(line, Color(0.22, 0.14, 0.08, 0.85 * (1.0 - k * k)), 3.0)
 			continue
 		if kind == 7:
-			# Quả cầu lửa nở ra rồi tắt dần thành khói.
-			var r: float = size * (0.4 + 0.8 * sqrt(k))
-			draw_circle(pos, r * 1.15, Color(0.25, 0.2, 0.2, 0.45 * (1.0 - k)))
-			draw_circle(pos, r, Color(1.0, 0.45, 0.12, 0.85 * (1.0 - k)))
-			draw_circle(pos, r * 0.65, Color(1.0, 0.8, 0.3, 0.9 * (1.0 - k)))
-			if k < 0.3:
-				draw_circle(pos, r * 0.4, Color(1, 1, 0.9, 1.0 - k * 3.0))
-			draw_arc(pos, size * (0.6 + 1.2 * k), 0.0, TAU, 32, Color(1, 0.95, 0.8, 0.7 * (1.0 - k)), 5.0 * (1.0 - k) + 1.0)
+			_draw_pixel_blast(pos, size, k, rng)
 			continue
 		if kind == 6:
 			var w: float = size * (0.4 + 0.8 * k)
@@ -244,8 +247,8 @@ func _draw() -> void:
 				hexagon.append(pos + Vector2(cos(a), sin(a)) * size * (0.7 + 0.5 * k))
 			draw_polyline(hexagon, fade, 5.0)
 			continue
-		# Vòng sóng.
-		draw_arc(pos, size * (0.3 + 1.1 * k), 0.0, TAU, 24, Color(1, 1, 1, 0.8 * (1.0 - k)), 4.0 * (1.0 - k) + 1.0)
+		# Vòng sóng (ô vuông, không tròn trơn).
+		_pixel_ring(pos, size * (0.3 + 1.1 * k), Color(1, 1, 1, 0.8 * (1.0 - k)), 1 if k > 0.5 else 2)
 		# Tia sáng nhọn.
 		var rays: int = 8 + kind * 4
 		for i in range(rays):
@@ -257,7 +260,7 @@ func _draw() -> void:
 			draw_colored_polygon(PackedVector2Array([
 				pos + dir * inner + side, pos + dir * length, pos + dir * inner - side]), fade)
 		if k < 0.35:
-			draw_circle(pos, size * 0.35 * (1.0 - k * 2.0), Color(1, 1, 1, 0.95))
+			_pixel_disc(pos, size * 0.35 * (1.0 - k * 2.0), Color(1, 1, 1, 0.95))
 		if kind == 2:
 			for bolt in range(5):
 				var p := pos
@@ -266,3 +269,117 @@ func _draw() -> void:
 					p += Vector2(rng.randf_range(-26, 26), rng.randf_range(-26, 26))
 					line.append(p)
 				draw_polyline(line, Color(0.6, 0.85, 1.0, 1.0 - k), 3.0)
+
+
+## Quả cầu lửa vẽ bằng ô vuông BLAST_PX: lõi trắng → vàng → cam → đỏ → viền đỏ sậm; mép răng cưa theo nhiễu góc.
+## Nửa sau tắt dần: lõi rỗng ra, màu sậm lại thành khói, cụm khói ô vuông bốc lên; vòng sóng chấm lan ra ngoài.
+func _draw_pixel_blast(pos: Vector2, size: float, k: float, rng: RandomNumberGenerator) -> void:
+	var px: float = BLAST_PX
+	var bumps: Array[float] = []
+	for i in range(14):
+		bumps.append(rng.randf_range(-0.14, 0.14))
+	var grow: float = minf(1.0, k / 0.25)
+	var r: float = size * (0.35 + 0.65 * sqrt(grow)) * (1.0 + 0.15 * maxf(0.0, k - 0.25))
+	var hollow: float = clampf((k - 0.45) / 0.55, 0.0, 1.0)  # 0 → đặc, 1 → tan hết
+	var cells: int = int(ceil(r * 1.2 / px))
+	for gy in range(-cells, cells + 1):
+		for gx in range(-cells, cells + 1):
+			var off := Vector2(float(gx), float(gy)) * px
+			var dist: float = off.length()
+			if dist > r * 1.2:
+				continue
+			var ang: float = atan2(off.y, off.x)
+			var bi: float = (ang + PI) / TAU * 14.0
+			var i0: int = int(floor(bi)) % 14
+			var edge: float = r * (1.0 + lerpf(bumps[i0], bumps[(i0 + 1) % 14], bi - floor(bi)))
+			var d: float = dist / edge
+			if d > 1.0 or d < hollow * 0.95:
+				continue
+			# lớp màu: sáng ở lõi, sậm ra mép; càng về cuối càng sậm (than → khói)
+			var heat: float = d + k * 0.9
+			var c: Color
+			if heat < 0.35:
+				c = BLAST_WHITE
+			elif heat < 0.6:
+				c = BLAST_YELLOW
+			elif heat < 0.85:
+				c = BLAST_ORANGE
+			elif heat < 1.15:
+				c = BLAST_RED
+			elif heat < 1.4:
+				c = BLAST_DARK
+			else:
+				c = SMOKE
+			if d > 0.9 and heat < 1.15:
+				c = BLAST_DARK  # viền ngoài sậm như art
+			# vùng đang tan: rắc lỗ thưa (dither) cho mép trong lởm chởm
+			if hollow > 0.0 and d < hollow * 1.25 and (gx + gy) % 2 == 0:
+				continue
+			c.a = 1.0 if k < 0.7 else clampf((1.0 - k) / 0.3, 0.0, 1.0)
+			draw_rect(Rect2(pos + off - Vector2(px, px) * 0.5, Vector2(px, px)), c)
+	# vòng sóng chấm (mỗi ô một chấm, cách quãng)
+	if k < 0.5:
+		var ring_r: float = size * (0.8 + 1.4 * k / 0.5)
+		var steps: int = int(ring_r * TAU / (px * 2.0))
+		var ring_c := Color(1.0, 0.95, 0.75, 0.85 * (1.0 - k / 0.5))
+		for i in range(steps):
+			if i % 2 == 1:
+				continue
+			var a: float = TAU * float(i) / float(steps)
+			var q: Vector2 = pos + Vector2(cos(a), sin(a) * 0.55) * ring_r
+			draw_rect(Rect2((q / px).floor() * px, Vector2(px, px)), ring_c)
+	# tia lửa: ô sáng bay thẳng ra
+	for j in range(10):
+		var a: float = rng.randf_range(0.0, TAU)
+		var dist2: float = size * (0.5 + 1.6 * k) * rng.randf_range(0.8, 1.3)
+		if k < 0.6:
+			var q: Vector2 = pos + Vector2(cos(a), sin(a)) * dist2
+			draw_rect(Rect2((q / px).floor() * px, Vector2(px, px)), Color(1.0, 0.9, 0.4, 1.0 - k / 0.6))
+	# khói ô vuông bốc lên (5 cụm), xuất hiện từ giữa đời vụ nổ
+	if k > 0.3:
+		var sk: float = (k - 0.3) / 0.7
+		for j in range(5):
+			var base_a: float = -PI * 0.5 + rng.randf_range(-1.2, 1.2)
+			var start: Vector2 = pos + Vector2(cos(base_a), sin(base_a)) * size * 0.6
+			var c := SMOKE_LIGHT if j % 2 == 0 else SMOKE
+			c.a = 0.85 * (1.0 - sk)
+			var center: Vector2 = start + Vector2(rng.randf_range(-10, 10), -size * 0.9 * sk)
+			var pr: float = size * (0.18 + 0.22 * sk) * rng.randf_range(0.8, 1.2)
+			var n: int = int(ceil(pr / px))
+			for gy in range(-n, n + 1):
+				for gx in range(-n, n + 1):
+					if Vector2(float(gx), float(gy)).length() * px > pr:
+						continue
+					draw_rect(Rect2(((center / px).floor() + Vector2(float(gx), float(gy))) * px, Vector2(px, px)), c)
+
+
+## Đĩa đặc bằng ô BLAST_PX (tâm bám lưới ô).
+func _pixel_disc(pos: Vector2, r: float, c: Color) -> void:
+	var px: float = BLAST_PX
+	var center: Vector2 = (pos / px).round() * px
+	var n: int = int(ceil(r / px))
+	for gy in range(-n, n + 1):
+		var half: float = sqrt(maxf(0.0, r * r - float(gy * gy) * px * px))
+		var w: int = int(round(half / px))
+		if w <= 0 and absf(float(gy)) * px > r:
+			continue
+		draw_rect(Rect2(center + Vector2(-float(w) * px - px * 0.5, float(gy) * px - px * 0.5), Vector2(float(w * 2 + 1) * px, px)), c)
+
+
+## Vòng tròn bằng ô BLAST_PX dày `thick` ô (kiểu vẽ tay pixel: mỗi góc một ô, không trùng lặp).
+func _pixel_ring(pos: Vector2, r: float, c: Color, thick: int = 1) -> void:
+	var px: float = BLAST_PX
+	var center: Vector2 = (pos / px).round() * px
+	var seen: Dictionary = {}
+	for t in range(thick):
+		var rr: float = r - float(t) * px
+		if rr <= 0.0:
+			break
+		var steps: int = maxi(8, int(rr * TAU / px))
+		for i in range(steps):
+			var a: float = TAU * float(i) / float(steps)
+			var cell := Vector2i(roundi(cos(a) * rr / px), roundi(sin(a) * rr / px))
+			if seen.has(cell):
+				continue
+			seen[cell] = true
+			draw_rect(Rect2(center + Vector2(cell) * px - Vector2(px, px) * 0.5, Vector2(px, px)), c)

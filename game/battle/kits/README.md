@@ -57,8 +57,14 @@ Khóa đòn tuỳ chọn:
 - `crouch`, `squash` – đòn cúi; `chain_next` – bấm lại cùng nút trong chuỗi thì thành đòn này (Mổ Nhanh → Mổ Đôi)
 - `proj` [spec…] – đạn (xem `BattleDirector._spawn_spec`): frame, kind, tag | draw (bullet, egg, fire, water, wind, note,
   pebble, feather, chick, lasso, dynamite), offset, vel, gravity, life, hits, every, half, count, spread_y, solo, dmg,
-  react, level, kb, hitstop, launch, burn, mental, stop, pull_in, last {…}, burst {radius, dmg, react, kb, launch}
-- `beam` {frames, y, x0, color, width} – vẽ tia tới mép sân (hitbox vẫn là `hits` với box dài)
+  react, level, kb, hitstop, launch, burn, mental, stop, pull_in, last {…}, burst {radius, dmg, react, kb, launch},
+  cut {frame, rect, flip} – vẽ bằng hình cắt từ một frame của sheet (lính gà con của Gà tre trắng)
+- `beam` {frames, y, x0, color, width} – vẽ tia tới mép sân (hitbox vẫn là `hits` với box dài); thêm `range`, `start`,
+  `grow` thì tia mọc dần từ `start` px (tính từ chân) thêm `grow` px/tick tới tối đa `range` px, và hộp dài của `hits`
+  bị cắt theo đầu tia (laze của Gà trụi lông)
+- `screen_fx` {frames, kind, flash?} – hiệu ứng phủ toàn màn hình dưới người ra chiêu ("time_stop" tím + vệt dọc,
+  "dead_eye" viền tối đỏ, "inferno" đỏ sậm + lửa hắt + tàn lửa) – thay cho nền hiệu ứng vẽ trong ô sheet (đã xoá bằng
+  tools/art/strip_cell_fx.py); `flash`: frame chớp sáng cả màn hình (1 lần mỗi khi vào frame đó)
 - `self_buff` {frame, heal, guard}; `gain_frame` + `gain_ratio` + `taunt_text` + `mental` cho TAUNT; `no_aura`
 
 ## COMMANDS

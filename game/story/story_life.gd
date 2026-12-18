@@ -11,6 +11,7 @@ extends RefCounted
 const LifeState := preload("res://game/sim/life_state.gd")
 const Neighbours := preload("res://game/story/neighbours.gd")
 const Calendar := preload("res://game/data/calendar.gd")
+const Act2Board := preload("res://game/story/act2_board.gd")
 const Tournaments := preload("res://game/data/tournaments.gd")
 const Items := preload("res://game/data/items.gd")
 const Activities := preload("res://game/world/activities.gd")
@@ -555,8 +556,8 @@ static func job_target() -> StringName:
 	return &"npc_ba_lan"
 
 
-## [câu mục tiêu, id mục tiêu] theo thứ tự ưu tiên: khuya → gà đói/yếu → giải tối nay → đi học → quest → tiến trình
-## giải (đủ sức chưa, đủ tiền chưa) → gợi ý theo buổi.
+## [câu mục tiêu, id mục tiêu] Act 2: chỉ nhắc việc gấp (khuya → gà đói/yếu → giải tối nay), còn lại FREE_HINT.
+## main.gd không dùng id để tự chỉ đường ở Act 2 (chỉ hướng dẫn ban đầu – Act 1 – mới tự chỉ).
 func objective() -> Array:
 	var head: String = "%s · %s: " % [GameState.weekday_name(), GameState.period_name()]
 	var m: int = GameState.minutes
@@ -574,58 +575,27 @@ func objective() -> Array:
 		var r: int = GameState.league_round(tid)
 		if r >= 0 and Leagues.days_until_round(tid) == 0 and p >= GameState.Period.CHIEU:
 			return [head + "tối nay %s vòng %d (18:00–22:00)" % [String(Tournaments.info(tid)["name"]), r + 1], Leagues.VENUE[tid]]
-	var quests: Array[String] = LifeState.active_quests()
-	if not quests.is_empty():
-		var step: Dictionary = quest_step(quests[0])
-		return [head + String(step.get("text", "")), StringName(step.get("target", &""))]
+	# Act 2: không tự chỉ việc/đường nữa (dễ chỉ sai: nói chuyện xong vẫn chỉ tới người đó, mặc định chỉ công trường…).
+	# Chỉ nhắc mấy việc gấp ở trên; còn lại để người chơi tự chọn trên bản đồ M (bấm chỗ nào mới hiện đường đi).
 	if LifeState.game_complete:
 		return [head + "Huyền Thoại Đá Gà! Tự do khám phá, đá giao hữu, nuôi thêm gà", &""]
-	for tid in [&"lien_tinh", &"olympic"]:
-		if GameState.is_champion(tid):
-			continue
-		var name: String = String(Tournaments.info(tid)["name"])
-		var venue: StringName = Leagues.VENUE[tid]
-		if tid == &"olympic" and (GameState.active_chicken()["mutations"] as Array).size() < 3:
-			var muts: int = (GameState.active_chicken()["mutations"] as Array).size()
-			if GameState.biotech >= 6:
-				return [head + "Olympic cần gà 3 đột biến (đang %d) – về nhà, bàn học/chuồng gà để đột biến" % muts, &"home"]
-			return [head + "Olympic cần gà 3 đột biến (đang %d): đi học → Technology → Biotech → đột biến" % muts,
-				&"thpt" if GameState.is_school_day() else &"home"]
-		var r2: int = GameState.league_round(tid)
-		if r2 >= 0:
-			var days: int = Leagues.days_until_round(tid)
-			if Leagues.every_evening(tid):
-				return [head + "%s vòng %d tối %s – trong lúc chờ: làm thêm, làm vườn, luyện gà" % [name, r2 + 1,
-					"nay" if days == 0 else "mai"], job_target() if p <= GameState.Period.CHIEU else venue]
-			return [head + "%s vòng %d tối %s (còn %d ngày) – trong lúc chờ: làm thêm, luyện gà" % [name, r2 + 1,
-				Leagues.round_day_name(tid, r2), days], job_target() if p <= GameState.Period.CHIEU else &"home"]
-		var check: Dictionary = GameState.can_enter(tid)
-		if bool(check["ok"]):
-			var first: Dictionary = GameState.opponent_side(String(Tournaments.rounds(tid)[0]))
-			if int(first.get("lv", 1)) - GameState.level >= 3 and p <= GameState.Period.CHIEU:
-				return [head + "gà còn yếu (Lv%d, đối thủ Lv%d+) – đi làm kiếm tiền sắm đồ, luyện gà" % [GameState.level, int(first["lv"])], job_target()]
-			return [head + "đăng ký %s (%s)" % [name, "đá mỗi tối" if Leagues.every_evening(tid) else "đá tối T7, CN"], venue]
-		var reasons: String = " ".join(check["reasons"])
-		if reasons.contains("Bị loại"):
-			return [head + "bị loại tuần này – đi làm, luyện gà, tuần sau đăng ký lại", job_target()]
-		if reasons.contains("lệ phí"):
-			return [head + "cần %s lệ phí %s – đi làm thêm" % [GameState.money_text(int(Tournaments.info(tid)["entry"]["fee"])), name], job_target()]
-		break
-	# Vườn nhà bên cạnh (v6): rau chín thì hái đem bán, luống khát thì tưới.
-	if p <= GameState.Period.CHIEU:
-		var farm: Dictionary = FarmState.counts()
-		if int(farm["ripe"]) > 0:
-			return [head + "vườn nhà có %d luống rau chín – hái đem ra sạp hàng hoá bán" % int(farm["ripe"]), &"farm_house"]
-		if int(farm["thirsty"]) > 0:
-			return [head + "tưới %d luống rau ở vườn nhà bên cạnh" % int(farm["thirsty"]), &"farm_house"]
-	match p:
-		GameState.Period.SANG, GameState.Period.TRUA:
-			return [head + "đi chợ, trò chuyện hàng xóm, nhận việc giúp", &"market"]
-		GameState.Period.CHIEU:
-			return [head + "đi làm thêm kiếm tiền, hoặc về nhà luyện gà", job_target()]
-		GameState.Period.TOI:
-			return [head + "về nhà cho gà ăn, gắn đồ, luyện gà", &"home"]
-	return [head + "về nhà ngủ (tự lưu game)", &"home"]
+	if Act2Board.active():
+		return [head + BOARD_HINT, &""]
+	return [head + FREE_HINT, &""]
+
+
+## Bảng mục tiêu Act 2 (★ vòng kế · ✓/□ đề bài · ○ việc phụ) – [] khi hết Act 2. Xem game/story/act2_board.gd.
+func board() -> Array:
+	if not Act2Board.active():
+		return []
+	var days: int = Leagues.days_until_round(Act2Board.TID)
+	return Act2Board.board(days, Calendar.weekday_name(GameState.day + maxi(days, 0)))
+
+
+## Dòng mục tiêu mặc định của Act 2.
+const FREE_HINT: String = "không biết làm gì thì ấn M rồi đi học, đi làm đi"
+## Act 2 (có bảng mục tiêu): dòng đầu chỉ cách dùng bảng.
+const BOARD_HINT: String = "bấm một dòng bên dưới (hoặc ấn M) để chỉ đường"
 
 
 ## Câu nhắc [E] theo ngữ cảnh cho World.label_overrides.

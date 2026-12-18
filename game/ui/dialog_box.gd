@@ -72,6 +72,10 @@ const PORTRAIT_AREA: Vector2 = Vector2(132, 150)
 ## Một tiếng bíp mỗi BLIP_EVERY ký tự hiện ra.
 const BLIP_EVERY: int = 3
 const ESC_HINT: String = "Esc: thoát"
+## Ô hình đầu dòng lựa chọn (px) và chỗ chừa cho nó; khung xem trước bên phải.
+const ICON_SIZE: float = 28.0
+const ICON_GAP: float = 36.0
+const PREVIEW_AREA: Vector2 = Vector2(136, 136)
 ## Lựa chọn CUỐI mở đầu bằng một trong các chữ này (không phân biệt hoa thường) = lựa chọn "Thôi" mà Esc chọn giùm.
 const CANCEL_PREFIXES: Array[String] = ["thôi", "dạ thôi", "dạ, thôi", "để ", "chưa "]
 
@@ -95,6 +99,14 @@ var _more_down: Label
 var _detail: Label
 var _options: Array = []
 var _details: Array = []
+## Hình từng lựa chọn (Texture2D hoặc null): ô nhỏ đầu dòng + khung xem trước lớn bên phải (game/ui/item_icons.gd).
+var _icons: Array = []
+var _previews: Array = []
+var _row_icons: Array[TextureRect] = []
+var _preview_box: PanelContainer
+var _preview: TextureRect
+var _row_icon_style: StyleBoxEmpty
+var _row_icon_selected_style: StyleBoxFlat
 var _option_index: int = 0
 var _option_top: int = 0
 var _mode: int = 0 # 0 ẩn, 1 thoại, 2 lựa chọn, 3 nhập tên
@@ -200,6 +212,10 @@ func _ready() -> void:
 	_row_selected_style.bg_color = Color(0.86, 0.72, 0.5, 0.55)
 	_row_selected_style.set_content_margin_all(0)
 	_row_style = StyleBoxEmpty.new()
+	_row_icon_style = StyleBoxEmpty.new()
+	_row_icon_style.content_margin_left = ICON_GAP
+	_row_icon_selected_style = _row_selected_style.duplicate()
+	_row_icon_selected_style.content_margin_left = ICON_GAP
 
 	_panel = PanelContainer.new()
 	_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -285,6 +301,22 @@ func _ready() -> void:
 	hint_margin.add_theme_constant_override("margin_right", 30) # chừa chỗ cho dấu ▼
 	hint_margin.add_child(_hint)
 	box.add_child(hint_margin)
+	# Khung xem trước món đang chọn (chỉ hiện khi choose() có hình).
+	_preview_box = PanelContainer.new()
+	_preview_box.add_theme_stylebox_override("panel", UISkin.panel_style(&"slot", 6.0))
+	_preview_box.custom_minimum_size = PREVIEW_AREA + Vector2(16, 16)
+	_preview_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_preview_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_preview_box.visible = false
+	row.add_child(_preview_box)
+	var pcenter := CenterContainer.new()
+	_preview_box.add_child(pcenter)
+	_preview = TextureRect.new()
+	_preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_preview.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_preview.custom_minimum_size = PREVIEW_AREA
+	pcenter.add_child(_preview)
 
 	# Bảng tên (ván gỗ) nhô lên trên khung, dấu ▼ chờ bấm, mũi tên chỉ lựa chọn: đặt tay mỗi khung hình.
 	_plate = UISkin.make_panel(&"plate", 4.0)
@@ -369,10 +401,15 @@ func say(lines: Array) -> void:
 
 ## details (tuỳ chọn): mô tả cho từng lựa chọn, hiện dưới câu hỏi khi lựa chọn đó đang được chọn.
 ## cancel_index: lựa chọn mà Esc trả về; −2 (mặc định) = tự dò (find_cancel_option), −1 = Esc không làm gì.
-func choose(speaker: String, prompt: String, options: Array, details: Array = [], cancel_index: int = -2) -> int:
+## icons / previews (tuỳ chọn): Texture2D (hoặc null) cho từng lựa chọn – hình nhỏ đầu dòng và hình lớn khung bên phải
+## (previews trống → phóng to icons). Tiệm/chợ dùng game/ui/item_icons.gd.
+func choose(speaker: String, prompt: String, options: Array, details: Array = [], cancel_index: int = -2,
+		icons: Array = [], previews: Array = []) -> int:
 	_mode = 2
 	_options = options
 	_details = details
+	_icons = icons
+	_previews = previews
 	_option_index = 0
 	_option_top = 0
 	_body = prompt
@@ -488,6 +525,9 @@ func _set_choice_layout(on: bool) -> void:
 	_text.size_flags_vertical = Control.SIZE_FILL if on else Control.SIZE_EXPAND_FILL
 	if not on:
 		_detail.visible = false
+		_preview_box.visible = false
+		_icons = []
+		_previews = []
 
 
 func _visible_option_count() -> int:
@@ -508,6 +548,16 @@ func _refresh_options() -> void:
 		_list.add_child(row)
 		_list.move_child(row, _list.get_child_count() - 2) # trước dòng ▼
 		_rows.append(row)
+		var ic := TextureRect.new()
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.size = Vector2(ICON_SIZE, ICON_SIZE)
+		ic.position = Vector2(0, -1)
+		row.add_child(ic)
+		_row_icons.append(ic)
+	var with_icons: bool = _has_any(_icons)
 	for r in range(_rows.size()):
 		var row: Label = _rows[r]
 		row.visible = r < shown
@@ -517,7 +567,14 @@ func _refresh_options() -> void:
 		var selected: bool = i == _option_index
 		row.text = String(_options[i])
 		row.add_theme_color_override("font_color", OPTION_SELECTED_COLOR if selected else OPTION_COLOR)
-		row.add_theme_stylebox_override("normal", (_row_selected_style as StyleBox) if selected else (_row_style as StyleBox))
+		var style: StyleBox = (_row_selected_style as StyleBox) if selected else (_row_style as StyleBox)
+		if with_icons:
+			style = (_row_icon_selected_style as StyleBox) if selected else (_row_icon_style as StyleBox)
+		row.add_theme_stylebox_override("normal", style)
+		var ic: TextureRect = _row_icons[r]
+		ic.texture = _icons[i] as Texture2D if i < _icons.size() else null
+		ic.visible = with_icons and ic.texture != null
+		ic.modulate = Color.WHITE if selected else Color(1, 1, 1, 0.85)
 	var windowed: bool = count > shown
 	_more_up.visible = windowed
 	_more_down.visible = windowed
@@ -530,6 +587,21 @@ func _refresh_options() -> void:
 		detail = String(_options[_option_index])
 	_detail.text = detail
 	_detail.visible = detail != ""
+	var big: Texture2D = null
+	if _option_index < _previews.size():
+		big = _previews[_option_index] as Texture2D
+	if big == null and _option_index < _icons.size():
+		big = _icons[_option_index] as Texture2D
+	_preview.texture = big
+	# Có hình ở bất kỳ lựa chọn nào thì giữ khung (khỏi nhảy bố cục khi sang dòng "Thôi").
+	_preview_box.visible = _has_any(_previews) or _has_any(_icons)
+
+
+static func _has_any(arr: Array) -> bool:
+	for t in arr:
+		if t is Texture2D:
+			return true
+	return false
 
 
 func _move(step: int) -> void:

@@ -23,7 +23,13 @@ const ART: String = "res://game/art/arena/"
 ## &"lien_tinh" (sới tỉnh: khán đài mái tôn, băng rôn) và &"olympic" (nhà thi đấu trong nhà, đèn pha, huy hiệu gà
 ## vàng) – ảnh từ tools/art/build_arena_venues.py (arena_<biến thể>_<lớp>.png, thiếu lớp nào thì dùng lớp Ao Làng).
 ## Biên sân mô phỏng KHÔNG đổi (GDD: sàn Olympic 1.400 px – OPEN).
-const VARIANTS: Array[StringName] = [&"chieu", &"toi", &"lien_tinh", &"olympic"]
+const VARIANTS: Array[StringName] = [&"chieu", &"toi", &"lien_tinh", &"olympic", &"san_tap"]
+## Sân tập sau nhà (tools/art/build_san_tap.py): [ảnh, thị sai ngang h, z]. Gốc thế giới SAN_TAP_ORIGIN, PX = 2.
+const SAN_TAP: String = "res://game/art/arena/san_tap/"
+const SAN_TAP_ORIGIN: Vector2 = Vector2(-400, -1100)
+const SAN_TAP_LAYERS: Array = [[&"sky", 0.1, -40], [&"far", 0.4, -36], [&"yard", 1.0, -18], [&"light", 1.0, 30],
+	[&"front", 1.12, 52]]
+const SAN_TAP_FRAMES: int = 16
 const VENUES: Array[StringName] = [&"lien_tinh", &"olympic"]
 const OLY_TOP: Color = Color8(10, 12, 26)
 const OLY_LOW: Color = Color8(26, 26, 44)
@@ -160,6 +166,8 @@ var _crowd_tex: Texture2D
 var _tiers: ArenaTiers
 var _vignette: Sprite2D
 var _confetti: Confetti
+## Dải khung động của sân tập (khói bếp, bụi nắng): Sprite2D hframes = SAN_TAP_FRAMES.
+var _strips: Array[Sprite2D] = []
 var _spots: Array[Polygon2D] = []
 ## Vệt sáng đèn pha trên sàn Olympic (chạy theo góc quét của từng chùm).
 var _spot_pools: Array[Sprite2D] = []
@@ -240,6 +248,11 @@ func configure(config: Dictionary) -> void:
 		variant = &"toi"
 	else:
 		variant = &"chieu"
+	# Thời tiết: cấu hình trận ghi đè được; trận hướng dẫn luôn trời đẹp.
+	if config.has("weather"):
+		weather = config["weather"]
+	elif String(config.get("mode", "")) == "tutorial":
+		weather = {"none": true}
 
 
 func _ready() -> void:
@@ -247,6 +260,13 @@ func _ready() -> void:
 	_rng.seed = 2026
 	if not variant in VARIANTS:
 		variant = &"chieu"
+	if variant == &"san_tap":
+		_build_san_tap()
+		_build_atmosphere()
+		_build_weather()
+		_build_walls()
+		follow_camera(Vector2(500, -150))
+		return
 	var evening: bool = variant == &"toi"
 	_props_tex = load(ART + "arena_props.png")
 	_crowd_tex = load(ART + "arena_crowd.png")
@@ -261,9 +281,66 @@ func _ready() -> void:
 	_apply_variant_tints(evening)
 	_build_venue()
 	_build_atmosphere()
+	_build_weather()
 	_build_walls()
 	follow_camera(Vector2(500, -150))
 	_update_crowd(0.0)
+
+
+## Sân tập sau nhà: trời, lũy tre xa (thị sai), sân nhà vườn (cùng gà), nắng chiều cộng sáng, lá chuối tiền cảnh,
+## khói bếp + bụi nắng động. Không khán giả. Bao cát (tượng gà rơm) do BattleDirector gắn vào thân đối thủ.
+func _build_san_tap() -> void:
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SAN_TAP + "san_tap.json"))
+	for def in SAN_TAP_LAYERS:
+		var key: StringName = def[0]
+		var holder := Node2D.new()
+		holder.name = "Layer_%s" % key
+		holder.z_index = int(def[2])
+		add_child(holder)
+		var sprite := Sprite2D.new()
+		sprite.name = "Art"
+		sprite.texture = load(SAN_TAP + String(key) + ".png")
+		sprite.centered = false
+		sprite.scale = Vector2(PX, PX)
+		sprite.position = SAN_TAP_ORIGIN
+		holder.add_child(sprite)
+		if key == &"light":
+			var mat := CanvasItemMaterial.new()
+			mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+			sprite.material = mat
+			sprite.modulate = Color(1, 1, 1, 0.45)
+		var entry: Dictionary = {"node": holder, "h": float(def[1]), "vy": 0.0, "key": key}
+		_layers[key] = entry
+		_layer_list.append(entry)
+	# Mảng màu ngoài ảnh: trời phía trên, cỏ phía dưới (camera rung / gà bị hất cao).
+	var top := ColorRect.new()
+	top.color = Color8(79, 148, 208)
+	top.position = Vector2(-3000, -6000)
+	top.size = Vector2(7000, 4900 + 2)
+	top.z_index = -1
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layers[&"sky"]["node"].add_child(top)
+	var grass := ColorRect.new()
+	grass.color = Color8(96, 160, 70)
+	grass.position = Vector2(-3000, SAN_TAP_ORIGIN.y + 678.0 * PX)
+	grass.size = Vector2(7000, 3000)
+	grass.z_index = -1
+	grass.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layers[&"yard"]["node"].add_child(grass)
+	for spec in [[&"smoke", &"yard", 1], [&"dust", &"light", 1]]:
+		var box: Array = meta.get(String(spec[0]), [])
+		if box.size() < 4:
+			continue
+		var anim := Sprite2D.new()
+		anim.name = String(spec[0]).capitalize()
+		anim.texture = load(SAN_TAP + String(spec[0]) + ".png")
+		anim.hframes = SAN_TAP_FRAMES
+		anim.centered = false
+		anim.scale = Vector2(PX, PX)
+		anim.position = SAN_TAP_ORIGIN + Vector2(float(box[0]), float(box[1])) * PX
+		anim.z_index = int(spec[2])
+		_layers[spec[1]]["node"].add_child(anim)
+		_strips.append(anim)
 
 
 func _make_layer(key: StringName) -> Node2D:
@@ -485,10 +562,34 @@ func _build_tiers() -> void:
 
 ## Không khí chung: viền tối quanh khung hình (vignette, bám camera), hoa giấy khi reo hò (sân tỉnh / Olympic),
 ## vệt nắng xuyên mái tôn (Liên tỉnh).
+## Thời tiết hôm nay trên sới ngoài trời (chiều/tối/sân tập): mưa, sương, âm u, giông – giữ cố định suốt trận.
+## weather: {} = đọc Weather.at() lúc dựng; truyền {"rain":…} để ép (test/cắt cảnh); {"none": true} để tắt.
+var weather: Dictionary = {}
+var weather_fx: CanvasLayer
+
+
+func _build_weather() -> void:
+	if variant in VENUES or weather.has("none"):
+		return
+	const Weather := preload("res://game/sim/weather.gd")
+	const WeatherFX := preload("res://game/world/weather_fx.gd")
+	var state: Dictionary = weather if not weather.is_empty() else Weather.at()
+	if float(state.get("rain", 0.0)) <= 0.01 and float(state.get("fog", 0.0)) <= 0.01 and float(state.get("cloud", 0.0)) <= 0.01:
+		return
+	weather_fx = WeatherFX.new()
+	weather_fx.name = "Weather"
+	weather_fx.follow = self
+	weather_fx.set_fixed(state)
+	var night: float = 0.7 if variant == &"toi" else 0.0
+	weather_fx.night_source = func() -> float: return night
+	add_child(weather_fx)
+
+
 func _build_atmosphere() -> void:
 	var tint: Color = {
 		&"chieu": Color(0.22, 0.12, 0.04, 0.30), &"toi": Color(0.04, 0.02, 0.12, 0.55),
 		&"lien_tinh": Color(0.10, 0.08, 0.10, 0.32), &"olympic": Color(0.0, 0.0, 0.06, 0.62),
+		&"san_tap": Color(0.22, 0.12, 0.04, 0.24),
 	}.get(variant, Color(0, 0, 0, 0.3))
 	var grad := Gradient.new()
 	grad.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
@@ -781,6 +882,9 @@ func _update_crowd(delta: float) -> void:
 
 
 func _update_props() -> void:
+	var strip_frame: int = int(_time * 10.0) % SAN_TAP_FRAMES
+	for anim in _strips:
+		anim.frame = strip_frame
 	var step: int = int(_time / 0.08)
 	for a in _anims:
 		var n: int = a.order.length()

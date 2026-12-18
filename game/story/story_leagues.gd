@@ -2,9 +2,10 @@ extends RefCounted
 
 ## GIẢI ĐẤU SAU ACT 1 (GDD 7.4, 9.3) + giao hữu + "Gọi tay trong" (báo công an) + các mốc truyện lớn:
 ## kết Act 1 → mở Act 2 (Chú Tư đưa bản đồ vẽ tay), giấc mơ ông nội sau Liên tỉnh (mở Olympic), kết game sau Olympic.
-## Lịch giải (owner duyệt, v6): Liên tỉnh đá MỖI TỐI (Tournaments.weekdays đủ 7 ngày), 18:00–22:00, mỗi lần ghé đá
-## một vòng, tối đa rounds_per_evening vòng một tối. Olympic giữ lịch cuối tuần: vòng 1–3 tối Thứ 7, vòng 4–5 tối Chủ
-## nhật. Thua = bị loại tới tuần sau (GameState.tournament_result). Lỡ hẹn: tối kế tiếp có giải đá tiếp.
+## Lịch giải (owner duyệt 2026-12-14): Liên tỉnh đá tối Thứ 2 / Thứ 4 / Thứ 6, 18:00–22:00, mỗi tối một vòng; thua thì
+## tối giải kế tiếp đá lại vòng đó (retry_round). Olympic giữ lịch cuối tuần: vòng 1–3 tối Thứ 7, vòng 4–5 tối Chủ
+## nhật; thua = bị loại tới tuần sau (GameState.tournament_result). Lỡ hẹn: ngày giải kế tiếp đá tiếp.
+## "Gọi tay trong": mỗi POLICE_COOLDOWN_DAYS ngày một lần (LifeState.police_ready).
 ## Bố ráp (sống sót 30 giây + chạy thoát): vòng bị hoãn 2 ngày (dời sang buổi giải kế tiếp), chủ gà đối thủ bị phạt nên
 ## lần gặp lại gà nó yếu hơn (−1 Lv, −0,1 skill mỗi lần; dùng một lần), không thưởng, không mất Thể trạng, chút EXP.
 ## main.gd giữ một thể hiện: leagues = StoryLeagues.new(self).
@@ -15,6 +16,8 @@ const Calendar := preload("res://game/data/calendar.gd")
 const Activities := preload("res://game/world/activities.gd")
 const Audio := preload("res://game/audio/audio_director.gd")
 const HomeState := preload("res://game/home/home_state.gd")
+const Act2Board := preload("res://game/story/act2_board.gd")
+const RivalIntro := preload("res://game/ui/rival_intro.gd")
 const ESCAPE_GAME_PATH: String = "res://game/escape/escape_game.gd"
 const ESCAPE_CUTSCENE_PATH: String = "res://game/escape/escape_cutscene.gd"
 
@@ -41,9 +44,27 @@ func _dialog() -> DialogBox:
 
 # =================================================================== lịch giải (tĩnh – StoryLife cũng dùng)
 
-## Giải đá mỗi tối (weekdays đủ 7 ngày) – vòng nào cũng đá được bất kỳ tối nào.
+## Vòng nào cũng đá được ở bất kỳ ngày giải nào (Liên tỉnh: T2/T4/T6) – hoặc giải đá đủ 7 tối.
 static func every_evening(tid: StringName) -> bool:
-	return (Tournaments.info(tid).get("weekdays", []) as Array).size() >= 7
+	var info: Dictionary = Tournaments.info(tid)
+	return bool(info.get("any_round", false)) or (info.get("weekdays", []) as Array).size() >= 7
+
+
+## Tên các ngày giải ("Thứ 2, Thứ 4, Thứ 6"; đủ 7 ngày: "mỗi tối").
+static func match_days_text(tid: StringName) -> String:
+	var wds: Array = Tournaments.info(tid).get("weekdays", [])
+	if wds.size() >= 7:
+		return "mỗi tối"
+	var names: PackedStringArray = []
+	for wd in wds:
+		names.append(Calendar.WEEKDAY_NAMES[int(wd)])
+	return ", ".join(names)
+
+
+## Hôm nay là ngày giải (đúng thứ trong weekdays).
+static func is_match_day(tid: StringName, day: int = -1) -> bool:
+	var d: int = GameState.day if day < 0 else day
+	return (Tournaments.info(tid).get("weekdays", []) as Array).has(Calendar.weekday(d))
 
 
 ## Thứ đá vòng r (giải cuối tuần: vòng 1–3 ngày đầu, còn lại ngày sau). Giải mỗi tối: −1 (tối nào cũng được).
@@ -59,7 +80,17 @@ static func round_weekday(tid: StringName, r: int) -> int:
 ## Tên ngày đá vòng r (giải mỗi tối: "mỗi tối", không thì "Thứ 7"/"Chủ nhật"…).
 static func round_day_name(tid: StringName, r: int) -> String:
 	var wd: int = round_weekday(tid, r)
-	return "mỗi tối" if wd < 0 else Calendar.WEEKDAY_NAMES[wd]
+	if wd >= 0:
+		return Calendar.WEEKDAY_NAMES[wd]
+	var days: int = days_until_round(tid)
+	if days < 0 or (Tournaments.info(tid).get("weekdays", []) as Array).size() >= 7:
+		return "mỗi tối"
+	return Calendar.weekday_name(GameState.day + days)
+
+
+## Thua không bị loại: ngày giải kế tiếp đá lại vòng đó (Tournaments retry_round).
+static func retry_round(tid: StringName) -> bool:
+	return bool(Tournaments.info(tid).get("retry_round", false))
 
 
 ## Số vòng tối đa đá trong một tối (mặc định 5 = không giới hạn thực tế).
@@ -79,6 +110,8 @@ static func days_until_round(tid: StringName) -> int:
 		if day < LifeState.postponed_until(tid):
 			continue
 		if wd < 0:
+			if not is_match_day(tid, day):
+				continue
 			if d == 0 and LifeState.today("league_rounds:" + String(tid)) >= rounds_per_evening(tid):
 				continue
 			return d
@@ -99,8 +132,13 @@ static func round_block_reason(tid: StringName) -> String:
 		return "Giải đang tạm hoãn vì vụ bố ráp. Vòng %d dời qua tối %s tuần tới." % [r + 1,
 			Calendar.WEEKDAY_NAMES[round_weekday(tid, r)]]
 	if every_evening(tid):
+		var wait: int = days_until_round(tid)
 		if LifeState.today("league_rounds:" + String(tid)) >= rounds_per_evening(tid):
-			return "Tối nay con đá đủ %d vòng rồi, cho gà nghỉ. Mai tối đá vòng %d nghen." % [rounds_per_evening(tid), r + 1]
+			return "Tối nay con đá rồi, cho gà nghỉ. Vòng %d đá tối %s (còn %d ngày)." % [r + 1,
+				Calendar.weekday_name(GameState.day + wait), wait]
+		if not is_match_day(tid):
+			return "Giải chỉ đá tối %s. Vòng %d đá tối %s (còn %d ngày) – mấy bữa nay lo chuẩn bị." % [
+				match_days_text(tid), r + 1, Calendar.weekday_name(GameState.day + wait), wait]
 	elif GameState.weekday() != round_weekday(tid, r):
 		return "Vòng %d đá tối %s (còn %d ngày). Hôm nay %s hổng có vòng của con." % [r + 1,
 			Calendar.WEEKDAY_NAMES[round_weekday(tid, r)], days_until_round(tid), GameState.weekday_name()]
@@ -108,7 +146,7 @@ static func round_block_reason(tid: StringName) -> String:
 		return "Vòng đấu bắt đầu lúc 18:00. Bây giờ mới %s – đi làm, chăm gà rồi tối quay lại." % GameState.time_text()
 	if not GameState.can_spend(GameState.TIME_BATTLE):
 		if every_evening(tid):
-			return "Trễ quá rồi, sới đóng lúc 22:00. Tối mai đá tiếp vòng %d nghen." % (r + 1)
+			return "Trễ quá rồi, sới đóng lúc 22:00. Tối giải kế tiếp đá tiếp vòng %d nghen." % (r + 1)
 		return "Trễ quá rồi, sới đóng lúc 22:00. Vòng %d dời qua tối %s tuần sau." % [r + 1, Calendar.WEEKDAY_NAMES[round_weekday(tid, r)]]
 	return ""
 
@@ -146,6 +184,8 @@ func venue(tid: StringName) -> void:
 		await dlg.say([[who, "Ồ hô! Nhà vô địch Ao Làng đây rồi bà con ơi! Tui là Sáu Lộc, bầu sới Liên tỉnh miền Tây – sới lớn nhứt từ Bến Tre tới Cà Mau!"],
 			[who, "Ở đây đá năm vòng, toàn gà có chủ có tên, có đồ có nghề. Gà làng mà lên đây hổng sắm đồ là… ăn hành à nghen!"]])
 	LifeState.add_today("met:" + String(tid))
+	if tid == Act2Board.TID and GameState.league_round(tid) >= 0 and not Act2Board.rival_seen(Act2Board.rival_id()):
+		await rival_intro(tid)
 	while true:
 		var options: Array = []
 		var details: Array = []
@@ -171,6 +211,10 @@ func venue(tid: StringName) -> void:
 			details.append("Đăng ký bằng %s (Lv%d). %s" % [GameState.chicken_name, GameState.level,
 				"Đủ điều kiện." if bool(check["ok"]) else " ".join(check["reasons"])])
 			actions.append("register")
+		if tid == Act2Board.TID and r >= 0 and not GameState.is_champion(tid):
+			options.append("Xem hồ sơ đối thủ vòng %d" % (r + 1))
+			details.append("Coi lại con gà sắp gặp: điểm mạnh và đề bài chuẩn bị.")
+			actions.append("rival")
 		var spar_left: int = SPAR_PER_DAY - LifeState.today("spar")
 		options.append("Đá giao hữu (còn %d keo hôm nay)" % maxi(spar_left, 0))
 		details.append("Đá cho quen tay, thắng có chút tiền xâu + EXP. Từ chiều tới khuya, tối đa %d keo/ngày." % SPAR_PER_DAY)
@@ -188,6 +232,8 @@ func venue(tid: StringName) -> void:
 				await dlg.say([[who, "Tên %s với con %s khắc trên bảng vàng rồi đó! Bà con miệt này ai cũng biết." % [GameState.player_name, GameState.chicken_name]]])
 			"schedule":
 				await dlg.say([[who, round_block_reason(tid)]])
+			"rival":
+				await rival_intro(tid)
 			"register":
 				await register(tid)
 			"round":
@@ -208,9 +254,10 @@ func _rules(tid: StringName) -> void:
 	var who: String = ORGANISER[tid]
 	var schedule: String = "Năm vòng: vòng 1–3 đá tối Thứ Bảy, bán kết với chung kết tối Chủ nhật, từ 6 giờ tới 10 giờ tối. Mỗi trận ba hiệp, thắng hai."
 	if every_evening(tid):
-		schedule = "Năm vòng, đá MỖI TỐI từ 6 giờ tới 10 giờ – tối nào rảnh thì ghé, một tối đá tối đa %d vòng. Mỗi trận ba hiệp, thắng hai." % rounds_per_evening(tid)
+		schedule = "Năm vòng, đá tối %s từ 6 giờ tới 10 giờ, mỗi tối một vòng. Mỗi trận ba hiệp, thắng hai. Giữa hai tối giải là thời gian chuẩn bị." % match_days_text(tid)
 	var lines: Array = [[who, schedule],
-		[who, "Thắng mỗi vòng %s, vô địch %s%s. Thua vòng nào là về nhà, tuần sau đăng ký lại." % [
+		[who, ("Thắng mỗi vòng %s, vô địch %s%s. Thua thì hổng bị loại: tối giải kế tiếp đá lại đúng vòng đó." if retry_round(tid)
+			else "Thắng mỗi vòng %s, vô địch %s%s. Thua vòng nào là về nhà, tuần sau đăng ký lại.") % [
 			GameState.money_text(int(info["round_prize"])), GameState.money_text(int(info["prize_money"])),
 			(" + %d Biotech" % int(info["prize_biotech"])) if int(info["prize_biotech"]) > 0 else ""]]]
 	if bool(info["hell_mode"]):
@@ -237,8 +284,10 @@ func register(tid: StringName) -> void:
 		await dlg.say([[who, "Chưa được em ơi: %s" % GameState.last_error]])
 		return
 	await dlg.say([[who, "Ghi tên rồi! %s – gà %s. Lệ phí %s, cảm ơn em!" % [GameState.player_name, GameState.chicken_name,
-		GameState.money_text(int(info["entry"]["fee"]))]],
-		["", main.life.league_line()]])
+		GameState.money_text(int(info["entry"]["fee"]))]]])
+	if tid == Act2Board.TID:
+		await rival_intro(tid)
+	await dlg.say([["", main.life.league_line()]])
 
 
 ## Một vòng giải: chào sân, Chú Tư gọi điện dặn, trận (qua màn chuẩn bị), kết quả.
@@ -276,8 +325,17 @@ func play_round(tid: StringName) -> void:
 	match outcome:
 		"won":
 			var tour: Dictionary = res.get("league", {})
+			if tid == Act2Board.TID:
+				Act2Board.clear_loss()
 			if bool(tour.get("champion", false)):
 				await champion(tid)
+			elif tid == Act2Board.TID:
+				# Act 2: thắng vòng → mảnh manh mối gà chín cựa → cắt cảnh giới thiệu đối thủ kế (Chú Tư gọi điện dặn).
+				var next_side: Dictionary = GameState.next_league_opponent(tid)
+				await dlg.say([[who, "Thắng rồi bà con ơi! %s vô vòng trong!" % GameState.chicken_name]])
+				await clue_scene(String(Act2Board.rival(String(opp.get("id", ""))).get("clue", "")))
+				await rival_intro(tid, [["Chú Tư (điện thoại)", "Reng reng… Chú nghe người ta kể rồi! " + main.life.opponent_tip(next_side)]])
+				await dlg.say([["", main.life.league_line()]])
 			else:
 				var next: Dictionary = GameState.next_league_opponent(tid)
 				await dlg.say([[who, "Thắng rồi bà con ơi! %s vô vòng trong!" % GameState.chicken_name],
@@ -285,11 +343,37 @@ func play_round(tid: StringName) -> void:
 						main.life.opponent_tip(next)]],
 					["", main.life.league_line()]])
 		"lost", "caught":
-			await dlg.say([[who, "Tiếc quá! %s dừng bước ở %s. Tuần sau đăng ký lại nghen em." % [GameState.chicken_name, round_name.to_lower()]],
-				["Chú Tư (điện thoại)", "Hông sao con. Về đi làm, sắm đồ, luyện gà. Thua keo này bày keo khác!"]])
+			if retry_round(tid):
+				var wait: int = days_until_round(tid)
+				await dlg.say([[who, "Tiếc quá! %s thua %s. Tối %s (còn %d ngày) đá lại vòng này nghen em." % [GameState.chicken_name,
+					round_name.to_lower(), Calendar.weekday_name(GameState.day + wait), wait]],
+					["Chú Tư (điện thoại)", "Hông sao con. Coi lại vì sao thua, về luyện cho kỹ. Thua keo này bày keo khác!"]])
+			else:
+				await dlg.say([[who, "Tiếc quá! %s dừng bước ở %s. Tuần sau đăng ký lại nghen em." % [GameState.chicken_name, round_name.to_lower()]],
+					["Chú Tư (điện thoại)", "Hông sao con. Về đi làm, sắm đồ, luyện gà. Thua keo này bày keo khác!"]])
 		"raid":
 			await dlg.say([[who, "(Trên loa) …Do sự cố… ngoài ý muốn… giải %s tạm hoãn hai ngày! Bà con về nghỉ!" % String(Tournaments.info(tid)["name"])],
 				["", main.life.league_line()]])
+
+
+## Cắt cảnh giới thiệu đối thủ vòng hiện tại của giải (Act 2: Liên tỉnh). extra: lời thoại thêm cuối cảnh.
+func rival_intro(tid: StringName, extra: Array = []) -> void:
+	var rid: String = Act2Board.rival_id()
+	if tid != Act2Board.TID or rid == "":
+		return
+	var side: Dictionary = weaken(GameState.next_league_opponent(tid))
+	var cut := RivalIntro.new()
+	main.add_child(cut)
+	await cut.play_rival(rid, side, extra)
+
+
+## Một mảnh manh mối gà chín cựa (bỏ qua nếu đã có).
+func clue_scene(id: String) -> void:
+	if not Act2Board.give_clue(id):
+		return
+	var cut := RivalIntro.new()
+	main.add_child(cut)
+	await cut.play_clue(id)
 
 
 func champion(tid: StringName) -> void:
@@ -302,6 +386,9 @@ func champion(tid: StringName) -> void:
 			(" + %d Biotech" % int(info["prize_biotech"])) if int(info["prize_biotech"]) > 0 else "", String(info["prize_title"])]],
 		["Chú Tư (điện thoại)", "Con ơi… chú khóc rồi nè. Ông nội bây mà còn…"]])
 	if tid == &"lien_tinh":
+		var cut := RivalIntro.new()
+		main.add_child(cut)
+		await cut.play_finale(GameState.player_name)
 		await dream()
 	elif tid == &"olympic":
 		await ending()
@@ -489,6 +576,7 @@ func spar(venue_id: StringName) -> void:
 	if outcome == "back":
 		return
 	LifeState.add_today("spar")
+	Act2Board.record_spar()
 	if outcome == "won":
 		main.life.on_spar_won()
 		await dlg.say([[String(side["owner"]), "Thua rồi! Gà em đá hay thiệt. Tiền xâu đây."]])
@@ -503,13 +591,14 @@ static func police_refusal(config: Dictionary) -> String:
 	if not bool(config.get("police_ok", false)) or GameState.current_act() < 2:
 		return "Bạn rút điện thoại ra… Chú Tư giựt lại liền: «Giải làng mình mà báo công an chi con! Đá đàng hoàng đi!»"
 	if not LifeState.police_ready():
-		return "Tuần này «gọi tay trong» một lần rồi, gọi nữa người ta nghi. (Tuần sau mới gọi được.)"
+		return "Mới «gọi tay trong» bữa %s, gọi nữa người ta nghi. (Từ %s mới gọi được.)" % [
+			Calendar.weekday_name(LifeState.police_day), Calendar.weekday_name(LifeState.police_day + LifeState.POLICE_COOLDOWN_DAYS)]
 	return ""
 
 
 ## Cảnh gọi điện thầm thì trước trận (sau khi được phép).
 func police_call_scene(side: Dictionary, config: Dictionary) -> void:
-	LifeState.police_week = GameState.week()
+	LifeState.police_day = GameState.day
 	var place: String = "sới Liên tỉnh" if String(config.get("tid", "")) == "lien_tinh" else ("nhà thi đấu Olympic" if String(config.get("tid", "")) == "olympic" else "sới gà")
 	await _dialog().say([
 		["", "Bạn lẻn ra sau chuồng, bấm số thật nhỏ…"],
@@ -666,7 +755,8 @@ func act2_morning() -> void:
 	await dlg.say([
 		["", "%s · %s. Sáng sớm có tiếng gõ cửa." % [GameState.weekday_name(), GameState.time_text()]],
 		["Chú Tư", "Dậy chưa nhà vô địch! Chú có cái này cho con nè."],
-		["Chú Tư", "Giải Liên tỉnh miền Tây – gà khắp miệt dưới tụ về: Bến Tre, Cà Mau, Châu Đốc, Vĩnh Long, Cần Thơ. Năm vòng, tối nào cũng đá – rảnh tối nào thì ghé tối đó."],
+		["Chú Tư", "Giải Liên tỉnh miền Tây – gà khắp miệt dưới tụ về: Bến Tre, Cà Mau, Châu Đốc, Vĩnh Long, Cần Thơ. Năm vòng, đá tối Thứ 2, Thứ 4, Thứ 6 – mỗi tối một vòng."],
+		["Chú Tư", "Giữa hai tối giải là thời gian chuẩn bị: coi đối thủ mạnh chỗ nào, về luyện đúng chỗ đó. Cái bảng việc góc trên bên trái ghi hết cho con."],
 		["Chú Tư", "Sới nằm tuốt phía đông, qua chợ Bình Kê rồi đi xuống. Chú vẽ cái bản đồ nè – vẽ tay hơi xấu, ráng coi."],
 		["", "Nhận «Bản đồ vẽ tay của Chú Tư». Bấm M để mở bản đồ lớn."],
 		["Chú Tư", "Mà nói trước: gà ở đó Lv6 tới Lv10, có đồ có nghề. Con phải đi làm kiếm tiền sắm đồ, luyện gà, làm vườn, đi buôn – rảnh thì ghé lớp cho mẹ vui."],

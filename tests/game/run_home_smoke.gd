@@ -85,12 +85,24 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## Chờ điều kiện tối đa max_frames khung VÀ ít nhất max_frames/60 giây thật (headless chạy nhanh hơn 60 khung/giây,
+## còn fade/hold của game đếm giây thật).
 func _until(cond: Callable, max_frames: int = 600) -> bool:
-	for i in range(max_frames):
+	var t0: int = Time.get_ticks_msec()
+	var i: int = 0
+	while i < max_frames or Time.get_ticks_msec() - t0 < max_frames * 1000 / 60:
 		if cond.call():
 			return true
 		await process_frame
+		i += 1
 	return bool(cond.call())
+
+
+## Bấm một phím trên bảng khi bảng đã sẵn sàng (không bận hold()).
+func _press(panel: CanvasLayer, action: StringName) -> void:
+	await _until(func() -> bool: return not is_instance_valid(panel) or bool(panel.call("is_waiting")), 180)
+	panel.call("press", action)
+	await _frames(2)
 
 
 func _reset_state() -> void:
@@ -126,10 +138,45 @@ func _nav(panel: CanvasLayer, id: StringName) -> bool:
 
 
 func _choose(panel: CanvasLayer, id: StringName, frames: int = 3) -> bool:
+	# Bảng còn bận (hold() đếm giây thật, headless chạy nhanh hơn 60 khung/giây): chờ nó quay lại menu rồi mới bấm.
+	var t0: int = Time.get_ticks_msec()
+	while is_instance_valid(panel) and not bool(panel.call("is_waiting")) and Time.get_ticks_msec() - t0 < 3000:
+		await process_frame
 	var ok: bool = _nav(panel, id)
 	panel.call("press", &"confirm")
 	await _frames(frames)
 	return ok
+
+
+func _practice_director() -> Node:
+	for n in root.get_children():
+		if n is BattleDirector and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+## Sân tập: chờ BattleDirector "practice" (nền san_tap, bao cát), giả lập số đòn trúng rồi rời sân.
+func _run_practice(hits: int) -> void:
+	await _until(func() -> bool: return _practice_director() != null, 300)
+	var d: Node = _practice_director()
+	_check(d != null and StringName(d.get("mode")) == &"practice", "training opens the practice yard")
+	if d == null:
+		return
+	var arena: Node = d.get("arena")
+	_check(arena != null and StringName(arena.get("variant")) == &"san_tap", "practice yard uses the san_tap backdrop")
+	_check(d.get("_dummy") != null, "practice opponent is the straw dummy")
+	await _frames(4)
+	d.set("practice_hits", hits)
+	# Rời sân bằng phím như người chơi: Esc (bảng tạm dừng) → S (chọn «Rời sân tập») → E.
+	for code in [KEY_ESCAPE, KEY_S, KEY_E]:
+		for down in [true, false]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = code
+			ev.pressed = down
+			Input.parse_input_event(ev)
+		await _frames(3)
+	await _until(func() -> bool: return _practice_director() == null, 300)
+	await _frames(3)
 
 
 func _open(id: StringName) -> CanvasLayer:
@@ -297,10 +344,17 @@ func _test_yard_chickens() -> void:
 		var side: Dictionary = GameState.chicken_side(i)
 		var body: Array = side.get("colors", {}).get("body", [0.0, 1.0, 1.0])
 		var want := Vector3(float(body[0]), float(body[1]), float(body[2]))
+		var want_hue: float = float(side.get("hue", 0.0))
+		if Moves.kit_for_side(side) != Moves.KIT_ROOSTER:
+			# Art mới: màu đặc trưng của giống chỉ được lệch nhẹ (FighterView.RECOLOR_LIMIT).
+			var lim: Vector3 = FighterView.RECOLOR_LIMIT
+			want = Vector3(clampf(want.x, -lim.x, lim.x), clampf(want.y, 1.0 - lim.y, 1.0 + lim.y),
+				clampf(want.z, 1.0 - lim.z, 1.0 + lim.z))
+			want_hue = clampf(want_hue, -lim.x, lim.x)
 		if mat == null or not String(mat.shader.resource_path).ends_with("rooster.gdshader") \
 				or not bool(mat.get_shader_parameter("use_mask")) or seen_mats.has(mat) \
 				or not (mat.get_shader_parameter("body_hsv") as Vector3).is_equal_approx(want) \
-				or not is_equal_approx(float(mat.get_shader_parameter("hue_shift")), float(side.get("hue", 0.0))):
+				or not is_equal_approx(float(mat.get_shader_parameter("hue_shift")), want_hue):
 			mats_ok = false
 		var mask: Texture2D = mat.get_shader_parameter("part_mask") if mat != null else null
 		var sprite: Sprite2D = chicks[i].get_node(^"Body")
@@ -579,7 +633,7 @@ func _test_walk_and_key() -> void:
 	# lửa bếp chạy khung
 	var fire: Sprite2D = _home.find_child("s_bep_lua_chay_anim", true, false) as Sprite2D
 	var f0: int = fire.frame if fire != null else -1
-	await _frames(12)
+	await _until(func() -> bool: return fire == null or fire.frame != f0, 30)
 	_check(fire != null and fire.hframes == Data.FRAMES and fire.frame != f0, "stove fire animates (%d frames)" % Data.FRAMES)
 	# phím E thật ở trước bội gà đầu tiên → mở bảng chăm gà
 	player.position = Layout.coop_stand(0)
@@ -634,12 +688,19 @@ func _test_coop_actions() -> void:
 		await _choose(p, kind)
 		_check(float(c["condition"]) == mid, "pet care %s only once per day" % kind)
 	_check(HomeState.bond(int(c["id"])) == 3, "bond grows with care (%d)" % HomeState.bond(int(c["id"])))
-	# tập luyện
+	# tập luyện: ra sân tập (BattleDirector "practice"); chưa đủ đòn thì không tính, đủ thì EXP + 1 giờ
 	var m0: int = GameState.minutes
 	var xp1: int = int(c["xp"]) + 1000 * int(c["level"])
-	await _choose(p, &"train", 40)
+	await _choose(p, &"train", 2)
+	await _run_practice(3)
+	await _until(func() -> bool: return bool(p.call("is_waiting")), 200)
+	_check(int(c["trained_today"]) == 0 and GameState.minutes == m0, "short practice costs no time and no training slot")
+	await _choose(p, &"train", 2)
+	await _run_practice(BattleDirector.PRACTICE_GOAL)
+	await _until(func() -> bool: return bool(p.call("is_waiting")), 200)
 	_check(int(c["trained_today"]) == 1 and GameState.minutes == m0 + 60, "training costs 1 hour and counts per day")
 	_check(int(c["xp"]) + 1000 * int(c["level"]) > xp1, "training gives EXP")
+	_check(_home.visible and _home.process_mode == Node.PROCESS_MODE_INHERIT and p.visible, "home + panel shown again after the yard")
 	# A/D đổi gà
 	p.call("press", &"left")
 	await _frames(2)
@@ -752,17 +813,14 @@ func _test_mutation_rename_sell_kho() -> void:
 	await _choose(p, &"yes", 50)
 	_check((GameState.chickens[0]["mutations"] as Array).has(&"fast_muscle") and GameState.biotech == 5,
 		"mutate Fast Muscle costs 6 Biotech")
-	p.call("press", &"cancel")
-	await _frames(2)
+	await _press(p, &"cancel")
 	# đổi tên
 	_name_answer = "Ô Mun Hai"
 	await _choose(p, &"rename", 30)
 	_check(String(GameState.chickens[0]["name"]) == "Ô Mun Hai", "rename through the name dialog")
 	# bán con thứ 3 (Lẹ)
-	p.call("press", &"right")
-	await _frames(2)
-	p.call("press", &"right")
-	await _frames(2)
+	await _press(p, &"right")
+	await _press(p, &"right")
 	_check(int(p.get("index")) == 2, "D moves to the third chicken")
 	var price: int = GameState.sell_price(2)
 	var money0: int = GameState.money
@@ -770,8 +828,7 @@ func _test_mutation_rename_sell_kho() -> void:
 	await _choose(p, &"yes", 10)
 	_check(GameState.chickens.size() == 2 and GameState.money == money0 + price, "sell chicken pays %d" % price)
 	# Khô Gà con thứ 2 (Mun – Đông Tảo)
-	p.call("press", &"right")
-	await _frames(2)
+	await _press(p, &"right")
 	var idx: int = int(p.get("index"))
 	var kg: float = GameState.kho_ga_yield(idx)
 	await _choose(p, &"kho_ga")
@@ -892,6 +949,7 @@ func _test_upgrade_desk_family() -> void:
 	_dlg_choice = 0
 	var t0: int = int(GameState.chickens[0]["trained_today"])
 	_home.call("interact", &"post")
+	await _run_practice(BattleDirector.PRACTICE_GOAL)
 	await _until(func() -> bool: return not bool(_home.get("busy")), 200)
 	_check(int(GameState.chickens[0]["trained_today"]) == t0 + 1, "training post trains the picked chicken")
 
@@ -1202,7 +1260,7 @@ func _test_camera_zoom() -> void:
 	_check(z1 > z0 and z2 > z1, "= key and mouse wheel zoom in (%.2f → %.2f → %.2f)" % [z0, z1, z2])
 	for i in range(6):
 		_home.call("step_zoom", 1)
-	await _frames(40)
+	await _until(func() -> bool: return is_equal_approx(cam.zoom.x, HomeScene.ZOOM_STEPS[-1]), 120)
 	_check(is_equal_approx(cam.zoom.x, HomeScene.ZOOM_STEPS[-1]), "zoom in stops at the last step (%.2f)" % cam.zoom.x)
 	HomeScene.zoom_index = HomeScene.DEFAULT_ZOOM_INDEX
 
@@ -1328,9 +1386,12 @@ func _test_main_integration() -> void:
 		_check(not bool(world.get("visible")), "main: world hidden while at home")
 		var hud: Node = _main.get("clock_hud")
 		_check(hud.get("world") == home and bool(hud.get("visible")), "main: clock HUD follows the home scene")
-		await _frames(30)
+		await _until(func() -> bool: return false, 60) # ≥ 1 giây thật: xong fade vào nhà (_session đã chờ finished)
 		home.call("leave", false)
 		var back: bool = await _until(func() -> bool: return not bool(_main.get("_busy")) and bool(world.get("visible")), 400)
+		if not back or _find_home() != null:
+			print("   busy %s world visible %s home %s dialog %s" % [str(_main.get("_busy")), str(world.get("visible")),
+				str(_find_home()), str(_current_dialog().is_open())])
 		_check(back and _find_home() == null, "main: leaving home restores the village")
 		_check(hud.get("world") == world, "main: clock HUD back on the village")
 	# Vô nhà → giường → ngủ
@@ -1338,7 +1399,7 @@ func _test_main_integration() -> void:
 	_dlg_choice = 0
 	_main.call("_on_interact", &"home")
 	await _until(func() -> bool: return _find_home() != null and _find_home().visible and not bool(world.get("visible")), 400)
-	await _frames(30)
+	await _until(func() -> bool: return false, 60)
 	home = _find_home()
 	if home != null:
 		home.call("interact", &"bed")

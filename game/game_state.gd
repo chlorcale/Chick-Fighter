@@ -26,6 +26,8 @@ const ACTIVITIES_SCRIPT: String = "res://game/world/activities.gd"
 const FarmState := preload("res://game/sim/farm_state.gd")
 const TradeState := preload("res://game/sim/trade_state.gd")
 const Blessings := preload("res://game/sim/blessings.gd")
+## Xe của người chơi + đồ độ + thành tích trường đua (mục [bike]).
+const BikeState := preload("res://game/sim/bike_state.gd")
 
 enum Stage {
 	PROLOGUE,       # hồi ức ông nội
@@ -83,7 +85,7 @@ const CAM_EXP: int = 20
 ## Cap level theo Act (GDD 7.5): Act 1 Lv5, Act 2 Lv15, Act 3–4 Lv30.
 const ACT_LEVEL_CAPS: Array[int] = [5, 15, 30, 30]
 ## Chuồng (GDD 6, 7.2): sức chứa theo cấp chuồng 1..5; giá nâng lên cấp 2..5 = 0,5 / 1,5 / 4 / 10 triệu.
-const COOP_CAPACITY: Array[int] = [3, 5, 8, 12, 20]
+const COOP_CAPACITY: Array[int] = [6, 8, 12, 16, 20] # owner 2026-12-14: chuồng đầu 6 con (trước 3)
 const COOP_UPGRADE_PRICE: Array[int] = [500000, 1500000, 4000000, 10000000]
 ## Thể trạng (GDD 6.1): 0..100. Ngủ +30 (tối đa 100), bỏ đói (chưa ăn Lúa trong ngày) −20, thua trận −15,
 ## ăn Lúa → 100. Dưới 50 → −10% ATK trong trận.
@@ -266,6 +268,7 @@ static func reset() -> void:
 	FarmState.reset()
 	TradeState.reset()
 	Blessings.reset()
+	BikeState.reset()
 	_notify_time()
 
 
@@ -1483,7 +1486,7 @@ static func can_enter(tid: StringName, index: int = -1, check_day: bool = false)
 		reasons.append("Gà phải qua ít nhất %d đột biến." % int(entry["min_mutations"]))
 	if not bool(progress.get("registered", false)) and money < int(entry["fee"]):
 		reasons.append("Không đủ lệ phí %s." % money_text(int(entry["fee"])))
-	if int(progress.get("eliminated_week", 0)) == week():
+	if int(progress.get("eliminated_week", 0)) == week() and not bool(Tournaments.info(tid).get("retry_round", false)):
 		reasons.append("Bị loại tuần này rồi, tuần sau đăng ký lại.")
 	if check_day and not is_tournament_day(tid):
 		reasons.append("Hôm nay không có giải.")
@@ -1553,7 +1556,8 @@ static func match_config(tid: StringName) -> Dictionary:
 
 
 ## Ghi kết quả trận giải của gà đang chọn (gọi record_result bên trong – KHÔNG cộng EXP). Thắng: tiền vòng, sang vòng
-## kế; thắng chung kết: tiền + Biotech + danh hiệu, mở Act kế. Thua: bị loại, tuần sau đăng ký lại.
+## kế; thắng chung kết: tiền + Biotech + danh hiệu, mở Act kế. Thua: bị loại, tuần sau đăng ký lại – trừ giải có
+## retry_round (Liên tỉnh): giữ vòng, ngày giải kế tiếp đá lại (out.retry).
 ## Trả về {ok, champion, eliminated, money, biotech, title}.
 static func tournament_result(tid: StringName, won: bool) -> Dictionary:
 	var out: Dictionary = {"ok": false, "champion": false, "eliminated": false, "money": 0, "biotech": 0, "title": 0}
@@ -1564,6 +1568,11 @@ static func tournament_result(tid: StringName, won: bool) -> Dictionary:
 	out["ok"] = true
 	record_result(won)
 	if not won:
+		if bool(info.get("retry_round", false)):
+			# Liên tỉnh: không bị loại – ngày giải kế tiếp đá lại đúng vòng này.
+			progress["lost_day"] = day
+			out["retry"] = true
+			return out
 		progress["registered"] = false
 		progress["round"] = 0
 		progress["eliminated_week"] = week()
@@ -1650,6 +1659,7 @@ static func save() -> void:
 	cfg.set_value("farm", "data", FarmState.to_dict())
 	cfg.set_value("trade", "data", TradeState.to_dict())
 	cfg.set_value("blessing", "data", Blessings.to_dict())
+	cfg.set_value("bike", "data", BikeState.to_dict())
 	cfg.save(save_path)
 
 
@@ -1725,6 +1735,8 @@ static func _load_v6(cfg: ConfigFile) -> void:
 	TradeState.from_dict(trade if trade is Dictionary else {})
 	var bless: Variant = cfg.get_value("blessing", "data", {})
 	Blessings.from_dict(bless if bless is Dictionary else {})
+	var bike: Variant = cfg.get_value("bike", "data", {})
+	BikeState.from_dict(bike if bike is Dictionary else {})
 
 
 ## Save v1: một con gà (chicken_name/breed/level/exp/wins) + cờ owns_*/equip_*. Ngày nằm ở file thế giới

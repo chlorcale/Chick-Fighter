@@ -16,6 +16,7 @@ const Activities := preload("res://game/world/activities.gd")
 const Goods := preload("res://game/data/goods.gd")
 const Fortunes := preload("res://game/data/fortunes.gd")
 const TradeState := preload("res://game/sim/trade_state.gd")
+const ItemIcons := preload("res://game/ui/item_icons.gd")
 const Blessings := preload("res://game/sim/blessings.gd")
 const TempleGame := preload("res://game/world/minigames/temple_game.gd")
 const SaltGame := preload("res://game/world/minigames/salt_game.gd")
@@ -69,9 +70,10 @@ static func _chua_khmer(r: Node) -> Dictionary:
 	var lit: bool = Blessings.incense_today()
 	var drawn: bool = Activities.is_done(&"xin_xam")
 	var options: Array = ["Thắp hương cầu phước (15 phút)" + (" – thắp rồi" if lit else ""),
-		"Xin xăm (30 phút)" + (" – mai xin tiếp" if drawn else ""), "Hỏi chuyện chùa", "Thôi"]
+		"Xin xăm (30 phút)" + (" – mai xin tiếp" if drawn else ""), "Hỏi chuyện chùa", "Xem bảng công đức", "Thôi"]
 	var details: Array = ["Có phước cả ngày: ra chợ bán hàng được giá hơn %d%%, vé số dễ trúng hơn chút." % int(round(Blessings.INCENSE_BONUS * 100.0)),
-		"Thắp hương rồi lắc ống xăm, rút một thẻ có số. Quẻ thượng thì bữa đó buôn bán thêm lời.", "", ""]
+		"Thắp hương rồi lắc ống xăm, rút một thẻ có số. Quẻ thượng thì bữa đó buôn bán thêm lời.", "",
+		"Tấm bảng khắc tên những người ủng hộ người làm game (kèm mã QR để ủng hộ).", ""]
 	var pick: int = await r.dialog.choose(MONK, "Mô Phật. Con vô lễ Phật hả? Chùa mình lúc nào cũng mở cửa đón bà con.",
 		options, details)
 	match pick:
@@ -93,6 +95,12 @@ static func _chua_khmer(r: Node) -> Dictionary:
 		2:
 			await _say(r, [[MONK, "Chùa Khmer mình mái cong nhiều tầng, đầu đao hình rắn thần Naga. Bà con Khmer, Kinh, Hoa trong xóm đều ghé lễ Phật."],
 				[MONK, "Mùa lễ hội thì có đua ghe ngo, vui lắm. Con rảnh thì ghé phụ chùa quét sân nghen."]])
+			return {"cancelled": true}
+		3:
+			var host: Node = r.get_parent()
+			if host != null and host.has_method("show_donate"):
+				await host.call("show_donate", true)
+			await _say(r, [[MONK, "Ai có lòng thì chùa ghi tên lên bảng. Có hay không cũng là bà con xóm mình cả, con."]])
 			return {"cancelled": true}
 	return {"cancelled": true}
 
@@ -174,7 +182,12 @@ static func _buy_source(r: Node, who: String, source: StringName) -> bool:
 			Goods.trend_mark(id, GameState.day), TradeState.count(id), Goods.unit(id)])
 	options.append("Thôi")
 	details.append("")
-	var pick: int = await r.dialog.choose(who, "Mua tận gốc rẻ hơn ngoài chợ. Lấy món nào con?", options, details)
+	var icons: Array = []
+	var previews: Array = []
+	for id in ids:
+		icons.append(ItemIcons.goods_icon(id))
+		previews.append(ItemIcons.goods_icon(id, 112))
+	var pick: int = await r.dialog.choose(who, "Mua tận gốc rẻ hơn ngoài chợ. Lấy món nào con?", options, details, -2, icons, previews)
 	if pick < 0 or pick >= ids.size():
 		return false
 	var id: StringName = ids[pick]

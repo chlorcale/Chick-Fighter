@@ -276,14 +276,12 @@ func _test_interactables() -> void:
 
 
 func _test_league_every_evening() -> void:
-	_check(Leagues.every_evening(&"lien_tinh") and not Leagues.every_evening(&"olympic"), "Liên tỉnh every evening, Olympic weekends")
-	_check(Leagues.round_weekday(&"lien_tinh", 0) == -1 and Leagues.round_day_name(&"lien_tinh", 3) == "mỗi tối", "every-evening round day")
+	_check(Leagues.every_evening(&"lien_tinh") and not Leagues.every_evening(&"olympic"), "Liên tỉnh any round on its days, Olympic weekends")
+	_check(Leagues.round_weekday(&"lien_tinh", 0) == -1 and Leagues.match_days_text(&"lien_tinh") == "Thứ 2, Thứ 4, Thứ 6",
+		"Liên tỉnh plays Mon/Wed/Fri (%s)" % Leagues.match_days_text(&"lien_tinh"))
 	_check(Leagues.round_weekday(&"olympic", 0) == 5 and Leagues.round_weekday(&"olympic", 4) == 6, "Olympic keeps Sat/Sun rounds")
-	var all_days: bool = true
-	for wd in range(7):
-		if not (Tournaments.info(&"lien_tinh")["weekdays"] as Array).has(wd):
-			all_days = false
-	_check(all_days and Leagues.rounds_per_evening(&"lien_tinh") == 3, "Liên tỉnh weekdays 0..6, 3 rounds per evening")
+	_check(Tournaments.info(&"lien_tinh")["weekdays"] == [0, 2, 4] and Leagues.rounds_per_evening(&"lien_tinh") == 1
+		and Leagues.retry_round(&"lien_tinh") and not Leagues.retry_round(&"olympic"), "Liên tỉnh: T2/T4/T6, one round per evening, retry on loss")
 
 
 # =================================================================== trang mini-game

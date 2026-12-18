@@ -8,6 +8,10 @@ extends RefCounted
 
 enum Level { MID, HIGH, LOW }
 
+## Lính gà con (mũ trắng, giáo tăm) cắt từ frame cuối SP_GoiLinh (frame 135, con lính đứng riêng) – đạn "chick" vẽ lại
+## đúng con lính của art thay vì hình tròn vẽ bằng code. Art quay trái → lật.
+const SOLDIER: Dictionary = {"frame": 135, "rect": Rect2(0, 62, 38, 30), "flip": true}
+
 const DEF: Dictionary = {
 	"sheet_path": "res://game/art/fighters/tre_trang_sheet.png", "mask_path": "res://game/art/fighters/tre_trang_mask.png",
 	"meta": "res://game/art/fighters/tre_trang.json", "foot": Vector2(66, 92), "scale": 2.0, "body_scale": 0.9,
@@ -132,7 +136,7 @@ const TABLE: Dictionary = {
 		"cancel": []},
 	# Gọi Lính Gà Con: hô xung phong, gà con đâm giáo tăm (f8–f9) rồi cả đội chạy tiếp dọc mặt đất (đạn, 3 nhịp).
 	&"goi_linh": {"name": "Gọi Lính Gà Con", "tag": "SP_GoiLinh", "cat": "SP",
-		"proj": [{"frame": 8, "kind": "chick", "draw": "chick", "offset": Vector2(100, -14), "vel": Vector2(3.5, 0),
+		"proj": [{"frame": 8, "kind": "chick", "draw": "chick", "cut": SOLDIER, "offset": Vector2(100, -14), "vel": Vector2(3.5, 0),
 			"life": 90, "hits": 3, "every": 8, "half": Vector2(36, 18), "dmg": 3, "react": "nhe", "kb": 6.0,
 			"hitstop": 2, "last": {"react": &"nang", "kb": 30.0, "hitstop": 4}, "sfx": "jump", "pitch": 1.6}],
 		"hits": [{"frames": [7, 8], "dmg": 4, "react": &"nhe", "level": Level.MID, "kb": 6.0, "hitstop": 4,
@@ -142,7 +146,7 @@ const TABLE: Dictionary = {
 	# Đại Quân Xung Trận: hai hàng gà con ào lên giẫm (f4–f8), đồng loạt ném trứng nổ (f11–f13), đội lính chạy tiếp.
 	&"dai_quan": {"name": "Đại Quân Xung Trận", "tag": "SUP_DaiQuanXungTran", "cat": "SUPER", "cost": 2,
 		"freeze_text": "ĐẠI QUÂN XUNG TRẬN!", "invuln": [0, 2],
-		"proj": [{"frame": 8, "kind": "chick_army", "draw": "chick", "solo": false, "offset": Vector2(110, -14),
+		"proj": [{"frame": 8, "kind": "chick_army", "draw": "chick", "cut": SOLDIER, "solo": false, "offset": Vector2(110, -14),
 			"vel": Vector2(4.5, 0), "life": 80, "hits": 3, "every": 8, "half": Vector2(40, 18), "dmg": 2, "react": "nhe",
 			"kb": 4.0, "hitstop": 2, "count": 2, "spread_x": 46.0, "sfx": "jump", "pitch": 1.6}],
 		"hits": [

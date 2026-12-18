@@ -1,0 +1,36 @@
+{
+ "version": 1,
+ "atlas": "res://game/art/world_map/patches.png",
+ "patches": [
+  {
+   "name": "san_bong_bong",
+   "kind": "ground",
+   "region": [
+    0,
+    0,
+    509,
+    165
+   ],
+   "pos": [
+    1446,
+    1797
+   ],
+   "sort_y": 0
+  },
+  {
+   "name": "mieu_quan_cong",
+   "kind": "sort",
+   "region": [
+    510,
+    0,
+    41,
+    11
+   ],
+   "pos": [
+    2456,
+    2503
+   ],
+   "sort_y": 2566
+  }
+ ]
+}

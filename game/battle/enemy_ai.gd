@@ -208,6 +208,14 @@ func reach(role: String) -> float:
 	return float(_info[role]["reach"]) if _info.has(role) else 0.0
 
 
+## Tầm của chiêu "projectile": tia laze có tầm ("beam" {range}) thì không bắn khi đối thủ ở ngoài tầm; đạn bay thì vô hạn.
+func _proj_reach() -> float:
+	var m: Dictionary = _info.get("projectile", {})
+	if m.has("beam") and (m["beam"] as Dictionary).has("range"):
+		return float(m["beam"]["range"]) - 20.0
+	return INF
+
+
 func think(view: Dictionary) -> int:
 	_tick += 1
 	_history.append(view)
@@ -462,8 +470,8 @@ func _decide(view: Dictionary, seen: Dictionary, distance: float, lead: float, d
 		state = State.OKI
 	elif bool(seen["opp_counter"]) and skill > 0.4:
 		state = State.SPACE # thấy thế Phản Đòn thì không đánh vào
-	elif distance > 330.0 and _info.has("projectile") and _rng.randf() < 0.15 + 0.35 * skill * (1.0 - aggr * 0.5) \
-			and not _repetitive("zone"):
+	elif distance > 330.0 and _info.has("projectile") and distance < _proj_reach() \
+			and _rng.randf() < 0.15 + 0.35 * skill * (1.0 - aggr * 0.5) and not _repetitive("zone"):
 		state = State.ZONE
 	elif gust_weapon and distance > 170.0 and distance < 560.0 and not bool(view.get("my_gust_out", false)) \
 			and _rng.randf() < (0.25 + 0.35 * skill) * (0.6 if relentless else 1.0) and not _repetitive("gust"):

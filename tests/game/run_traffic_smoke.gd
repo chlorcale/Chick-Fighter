@@ -16,6 +16,7 @@ extends SceneTree
 ## - World tạm dừng thì mọi thứ đứng yên
 ## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/game/run_traffic_smoke.gd
 
+const NpcWalk := preload("res://game/world/npc_walk.gd")
 const Activities := preload("res://game/world/activities.gd")
 const ViewSettings := preload("res://game/world/view_settings.gd")
 const PlayerBoat := preload("res://game/world/player_boat.gd")
@@ -214,8 +215,9 @@ func _physics_process(_delta: float) -> bool:
 			var hidden_ok: bool = true
 			for w in _peds.walkers:
 				if _world.map_view.has_node_named(w["id"]):
-					hidden_ok = hidden_ok and _world.map_view.is_node_hidden(w["id"])
-			_check(hidden_ok, "walkers' static map sprites are hidden")
+					# người không có lối đi quanh nhà (giám khảo, khán giả trong sới) giữ hình gốc trên bản đồ
+					hidden_ok = hidden_ok and _world.map_view.is_node_hidden(w["id"]) != bool(w.get("stuck", false))
+			_check(hidden_ok, "walkers' static map sprites are hidden (stuck ones keep the painted sprite)")
 			_check(not _world.map_view.is_node_hidden("NV_co_ban_ve_so") and not _world.map_view.is_node_hidden("N_npc_ba_Lan_ban_com"),
 				"story NPCs / vendors (keep_static) stay on the map")
 			for v in _traffic.vehicles:
@@ -576,6 +578,43 @@ func _physics_process(_delta: float) -> bool:
 				if w.get("stuck", false):
 					stuck.append(w["id"])
 			_check(int(_peds.call("outside_count")) == _peds.walkers.size(), "in the morning everyone comes out again (%d/%d out, stuck %s)" % [_peds.call("outside_count"), _peds.walkers.size(), str(stuck)])
+			# Hình 4 hướng + mưa (2026-12-17).
+			var four: int = 0
+			var dirs: Dictionary = {}
+			for w in _peds.walkers:
+				if bool(w.get("four_way", false)):
+					four += 1
+					dirs[int(w["dir"])] = true
+			_check(four >= _peds.walkers.size() - 3, "pedestrians use 4-direction walk sprites (%d/%d)" % [four, _peds.walkers.size()])
+			_check(dirs.size() >= 3, "pedestrians face several directions while walking (%s)" % str(dirs.keys()))
+			_tmp = {"outside": _peds.call("outside_count")}
+			NpcWalk.force_rain = 1
+			_next_to(70)
+		70:
+			if _frames < 60 * 45:
+				return false
+			var outside_r: int = _peds.call("outside_count")
+			var coats: int = 0
+			var bare: int = 0
+			for w in _peds.walkers:
+				if int(w["state"]) != 4 and not bool(w.get("going_home", false)):
+					if bool(w.get("coat", false)):
+						coats += 1
+					else:
+						bare += 1
+			_check(outside_r < int(_tmp["outside"]) * 0.75 and outside_r > 0, "rain: some pedestrians run home (outside %d → %d)" % [_tmp["outside"], outside_r])
+			_check(coats > 0 and bare == 0, "rain: everyone still out wears a raincoat (%d coats, %d without)" % [coats, bare])
+			NpcWalk.force_rain = 0
+			_next_to(71)
+		71:
+			if _frames < 90:
+				return false
+			var coats_after: int = 0
+			for w in _peds.walkers:
+				if bool(w.get("coat", false)):
+					coats_after += 1
+			_check(coats_after == 0 and int(_peds.call("outside_count")) == _peds.walkers.size(), "rain stops: coats off, everyone comes out again")
+			NpcWalk.force_rain = -1
 			# World tạm dừng.
 			_world.set_active(false)
 			_tmp = {"veh": [], "peds": [], "boat": _boat.center}
@@ -583,7 +622,7 @@ func _physics_process(_delta: float) -> bool:
 				_tmp["veh"].append(v.s)
 			for w in _peds.walkers:
 				_tmp["peds"].append(w["pos"])
-			_next()
+			_next_to(26)
 		26:
 			if _frames < 60:
 				return false

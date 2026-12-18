@@ -82,6 +82,39 @@ var _base_bike_pos: Vector2 = Vector2.ZERO
 var _hl_beam: Sprite2D
 var _hl_lamp: Sprite2D
 const NightLights := preload("res://game/world/night_lights.gd")
+## Độ xe (tiệm Bảy Đen): màu sơn, tốc độ/độ bốc, pô phun lửa, màu đèn – đọc BikeState mỗi khi xe đổi.
+const BikeState := preload("res://game/sim/bike_state.gd")
+const BikeParts := preload("res://game/data/bike_parts.gd")
+## Đổi màu sơn xe Dream trên bản đồ: ba sắc đỏ đô của tools/art/build_dream_bike.py (PLUM, PLUM_L, PLUM_D) → màu mới.
+const PAINT_SHADER: String = """
+shader_type canvas_item;
+uniform vec4 paint : source_color = vec4(0.541, 0.141, 0.243, 1.0);
+const vec3 P0 = vec3(138.0, 36.0, 62.0) / 255.0;
+const vec3 P1 = vec3(178.0, 62.0, 88.0) / 255.0;
+const vec3 P2 = vec3(92.0, 22.0, 44.0) / 255.0;
+void fragment() {
+	vec4 c = COLOR;
+	if (distance(c.rgb, P0) < 0.03) {
+		c.rgb = paint.rgb;
+	} else if (distance(c.rgb, P1) < 0.03) {
+		c.rgb = clamp(paint.rgb * 1.22 + vec3(0.07), 0.0, 1.0);
+	} else if (distance(c.rgb, P2) < 0.03) {
+		c.rgb = paint.rgb * 0.66;
+	}
+	COLOR = c;
+}
+"""
+## Thời gian lên hết ga (giây) với độ bốc 100; bốc cao thì nhanh hơn.
+const BIKE_RAMP: float = 0.55
+static var _paint_shader: Shader
+var _bike_ver: int = -1
+var _bike_stats: Dictionary = {}
+var _bike_speed: float = 0.0
+var _flames: BikeFlames
+var _fire_timer: float = 0.0
+var _moving_time: float = 0.0
+var _fired_start: bool = false
+var _light_color: Color = Color(1.0, 0.86, 0.55)
 
 
 func _ready() -> void:
@@ -107,6 +140,14 @@ func _ready() -> void:
 	_bike.centered = false
 	_bike.visible = false
 	add_child(_bike)
+	if _paint_shader == null:
+		_paint_shader = Shader.new()
+		_paint_shader.code = PAINT_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = _paint_shader
+	_bike.material = mat
+	_flames = BikeFlames.new()
+	add_child(_flames)
 	_hl_beam = Sprite2D.new()
 	_hl_beam.texture = NightLights.headlight_texture()
 	_hl_beam.material = NightLights.add_material()
@@ -163,9 +204,9 @@ func _update_headlight() -> void:
 		_hl_beam.scale = Vector2(1.5, 0.8)
 	_hl_lamp.position = lamp + (_bike.position - _base_bike_pos)
 	_hl_lamp.scale = Vector2(0.32, 0.32)
-	_hl_lamp.self_modulate = NightLights._scaled(1.15 * lv)
+	_hl_lamp.self_modulate = NightLights._scaled(1.15 * lv) * _light_color
 	_hl_beam.position = beam
-	_hl_beam.self_modulate = NightLights._scaled(0.85 * lv)
+	_hl_beam.self_modulate = NightLights._scaled(0.85 * lv) * _light_color
 	# đi lên: chùm sáng phía trước (trên) xe – vẽ sau thân xe sẽ đè người; giữ dưới thân bằng thứ tự con
 
 
@@ -191,7 +232,7 @@ func _physics_process(delta: float) -> void:
 		var entry: Array = DIRECTIONS[direction_index]
 		facing = entry[0]
 		_set_anim(String(entry[1]))
-		_remainder += (BIKE_SPEED if riding else WALK_SPEED) * delta
+		_remainder += (_ride_speed(delta) if riding else WALK_SPEED) * delta
 		var steps: int = int(_remainder)
 		_remainder -= float(steps)
 		var step: Vector2i = entry[0]
@@ -206,11 +247,17 @@ func _physics_process(delta: float) -> void:
 				position += nudge
 				continue
 			position = next
+	if direction_index < 0:
+		_bike_speed = 0.0
+		_moving_time = 0.0
+		_fired_start = false
 	_advance_anim(delta)
+	_sync_bike()
 	_update_bike_fx(delta, direction_index >= 0)
 	_update_headlight()
 	if riding:
 		Audio.engine(true, 1.0 if direction_index >= 0 else 0.0) # tiếng máy theo tay ga
+		Audio.engine_pitch = 1.18 if bool(_bike_stats.get("loud", false)) else 1.0
 
 
 ## Nan hoa quay (xe ngang) và khói ống xả khi đang ngồi trên xe.
@@ -241,6 +288,45 @@ func _update_bike_fx(delta: float, moving: bool) -> void:
 	if not moving:
 		drift *= 0.4
 	_smoke.emit(global_position + tip, drift)
+	_fire(delta, moving, tip, drift)
+
+
+## Tốc độ chạy xe hiện tại (px/s): lên ga dần theo độ bốc, tối đa BIKE_SPEED × hệ số tốc độ của đồ độ.
+func _ride_speed(delta: float) -> float:
+	var s: Dictionary = _bike_stats if not _bike_stats.is_empty() else BikeState.stats()
+	var top: float = BIKE_SPEED * clampf(pow(float(s["speed"]) / 100.0, 0.8), 0.8, 1.6)
+	var ramp: float = BIKE_RAMP * 100.0 / maxf(float(s["accel"]), 40.0)
+	if _bike_speed < top * 0.35:
+		_bike_speed = top * 0.35 # đề pa: vọt ngay một khúc
+	_bike_speed = move_toward(_bike_speed, top, top / ramp * delta)
+	_moving_time += delta
+	return _bike_speed
+
+
+## Đọc lại xe khi BikeState đổi (độ xe, mua xe): màu sơn, màu đèn, chỉ số.
+func _sync_bike() -> void:
+	if _bike_ver == BikeState.version:
+		return
+	_bike_ver = BikeState.version
+	var bike: Dictionary = BikeState.current()
+	_bike_stats = BikeParts.stats(bike)
+	(_bike.material as ShaderMaterial).set_shader_parameter("paint", BikeParts.paint_color(bike))
+	_light_color = BikeParts.light_color(bike)
+
+
+## Pô xăng lửa: vừa rồ ga (mới chạy) phụt một lưỡi lửa dài + tiếng nổ; chạy đều thì thỉnh thoảng nổ lụp bụp.
+func _fire(delta: float, moving: bool, tip: Vector2, drift: Vector2) -> void:
+	if not bool(_bike_stats.get("fire", false)) or not moving:
+		return
+	_fire_timer -= delta
+	var start: bool = _moving_time < 0.2 and not _fired_start
+	if start:
+		_fired_start = true
+	if start or _fire_timer <= 0.0:
+		_fire_timer = randf_range(0.5, 1.4)
+		var dir: Vector2 = Vector2(signf(drift.x), 0.0) if absf(drift.x) > 0.1 else Vector2(0, signf(drift.y))
+		_flames.burst(global_position + tip, dir, start)
+		Audio.sfx(&"backfire", -6.0 if start else -12.0, randf_range(0.9, 1.15))
 
 
 ## Xe đỗ (không người): Node2D gốc ở điểm chạm đất, chứa sprite xe ngang có viền.

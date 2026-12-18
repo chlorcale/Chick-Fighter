@@ -17,7 +17,7 @@ const DIR := "res://game/audio/"
 const BUS_MUSIC := &"Music"
 const BUS_AMB := &"Ambience"
 const BUS_SFX := &"Sfx"
-const LAYERS: Array[StringName] = [&"birds", &"leaves", &"river", &"crickets", &"crowd", &"village"]
+const LAYERS: Array[StringName] = [&"birds", &"leaves", &"river", &"crickets", &"crowd", &"village", &"rain"]
 const TRACKS: Array[StringName] = [&"village", &"title", &"memory", &"battle", &"final", &"race"]
 ## Track logic → các bài (tên file không đuôi trong DIR). "village" từ buổi Tối dùng "village_night".
 const PLAYLISTS: Dictionary = {
@@ -152,6 +152,10 @@ static func ambience_layer(layer: StringName, level: float) -> void:
 static func sfx(sfx_name: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	if is_instance_valid(instance):
 		instance._play_sfx(sfx_name, volume_db, pitch)
+
+
+## Cao độ tiếng máy xe người chơi (×): xe độ móc pô / pô lửa hú cao hơn (player.gd đặt).
+static var engine_pitch: float = 1.0
 
 
 static func engine(active: bool, throttle: float = 0.0) -> void:
@@ -536,5 +540,5 @@ func _process_engine(delta: float) -> void:
 	_engine_run.gain = run_gain
 	_engine_idle.player.volume_db = linear_to_db(maxf(idle_gain, 0.0001)) + ENGINE_TRIM_DB
 	_engine_run.player.volume_db = linear_to_db(maxf(run_gain, 0.0001)) + ENGINE_TRIM_DB
-	_engine_idle.player.pitch_scale = 1.0 + 1.5 * minf(_throttle, 0.4)
-	_engine_run.player.pitch_scale = 0.75 + 0.4 * _throttle
+	_engine_idle.player.pitch_scale = (1.0 + 1.5 * minf(_throttle, 0.4)) * engine_pitch
+	_engine_run.player.pitch_scale = (0.75 + 0.4 * _throttle) * engine_pitch

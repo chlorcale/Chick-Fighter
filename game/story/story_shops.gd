@@ -14,6 +14,8 @@ const Breeds := preload("res://game/data/breeds.gd")
 const Audio := preload("res://game/audio/audio_director.gd")
 const Goods := preload("res://game/data/goods.gd")
 const TradeState := preload("res://game/sim/trade_state.gd")
+## Hình món đồ trong khung mua bán (ô nhỏ đầu dòng + khung xem trước; trang bị = gà đang chọn mặc thử).
+const ItemIcons := preload("res://game/ui/item_icons.gd")
 
 const SHOP_MINUTES: int = 5
 const DISCOUNT: float = 0.10
@@ -63,7 +65,13 @@ func open(id: StringName) -> void:
 		&"market_food":
 			await market_food()
 		&"market_chicken":
+			# mèo đen vỗ tay hiện clip (có tiếng) trên đầu suốt lúc mua bán (chủ dự án 2026-12-17)
+			var w: Node = main.get("world")
+			if w != null and w.has_method("show_meme_clip"):
+				w.show_meme_clip()
 			await market_chicken()
+			if w != null and is_instance_valid(w) and w.has_method("hide_meme_clip"):
+				w.hide_meme_clip()
 		&"cat_shop":
 			await cat_shop()
 		&"market_seeds":
@@ -160,7 +168,13 @@ func item_shop(keeper: String, greeting: String, stock: Array[StringName], disco
 		var wallet: String = "Con đang có %s" % GameState.money_text(GameState.money)
 		if GameState.kho_ga > 0.0:
 			wallet += " · %s kg Khô Gà" % String.num(GameState.kho_ga, 2)
-		var pick: int = await dlg.choose(keeper, "%s %s." % [greeting, wallet], options, details)
+		var icons: Array = []
+		var previews: Array = []
+		for act in actions:
+			var item_id: StringName = StringName(act[0]) if act is Array else &""
+			icons.append(ItemIcons.item_icon(item_id) if item_id != &"" else null)
+			previews.append(ItemIcons.item_preview(item_id) if item_id != &"" else null)
+		var pick: int = await dlg.choose(keeper, "%s %s." % [greeting, wallet], options, details, -2, icons, previews)
 		var action: Variant = actions[pick]
 		if action is String:
 			return "" if action == "exit" else String(action)
@@ -293,7 +307,17 @@ func market_chicken() -> void:
 		options.append("Thôi")
 		details.append("")
 		actions.append(["exit", 0])
-		var pick: int = await dlg.choose(who, "*vỗ tay vỗ tay* Hehehe! Gà giống đây! Mua về nuôi hay bán bớt cũng được. Con đang có %s." % GameState.money_text(GameState.money), options, details)
+		var icons: Array = []
+		var previews: Array = []
+		for act in actions:
+			var b_id: int = -99
+			if String(act[0]) == "buy":
+				b_id = int(act[1])
+			elif String(act[0]) == "sell":
+				b_id = int(GameState.chickens[int(act[1])].get("breed", 0))
+			icons.append(ItemIcons.breed_icon(b_id) if b_id != -99 else null)
+			previews.append(ItemIcons.breed_icon(b_id, 136) if b_id != -99 else null)
+		var pick: int = await dlg.choose(who, "*vỗ tay vỗ tay* Hehehe! Gà giống đây! Mua về nuôi hay bán bớt cũng được. Con đang có %s." % GameState.money_text(GameState.money), options, details, -2, icons, previews)
 		var a: Array = actions[pick]
 		match String(a[0]):
 			"buy":
@@ -361,7 +385,13 @@ func market_seeds() -> void:
 		options.append("Thôi")
 		details.append("")
 		actions.append("exit")
-		var pick: int = await dlg.choose(who, "%s Con đang có %s." % [greet, GameState.money_text(GameState.money)], options, details)
+		var icons: Array = []
+		var previews: Array = []
+		for act in actions:
+			icons.append(ItemIcons.seed_icon(act[0]) if act is Array else null)
+			previews.append(ItemIcons.seed_icon(act[0], 112) if act is Array else null)
+		var pick: int = await dlg.choose(who, "%s Con đang có %s." % [greet, GameState.money_text(GameState.money)], options, details,
+			-2, icons, previews)
 		var a: Variant = actions[pick]
 		if a is String:
 			if a == "how":
@@ -424,8 +454,13 @@ func market_produce() -> void:
 		options.append("Thôi")
 		details.append("")
 		actions.append("exit")
+		var icons: Array = []
+		var previews: Array = []
+		for act in actions:
+			icons.append(ItemIcons.goods_icon(act[0]) if act is Array else null)
+			previews.append(ItemIcons.goods_icon(act[0], 112) if act is Array else null)
 		var pick: int = await dlg.choose(who, "Dạ, quý khách có gì bán ạ? Tui trả giá chợ hôm nay. Con đang có %s." % GameState.money_text(GameState.money),
-			options, details)
+			options, details, -2, icons, previews)
 		var a: Variant = actions[pick]
 		var got: int = 0
 		if a is String:

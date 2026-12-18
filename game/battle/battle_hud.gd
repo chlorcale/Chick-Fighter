@@ -74,6 +74,7 @@ var _combos: Array[Dictionary] = [{}, {}]
 var _popups: Array[Dictionary] = []
 var _portraits: Array[TextureRect] = []
 var _pause_index: int = 0
+var _pause_page: int = 0
 var _bar_shake: Array[float] = [0.0, 0.0]
 var _bar_flash: Array[float] = [0.0, 0.0]
 var _debris: Array[Dictionary] = []
@@ -256,6 +257,7 @@ func toggle_pause() -> void:
 	var tree := get_tree()
 	tree.paused = not tree.paused
 	_pause_index = 0
+	_pause_page = 0
 
 
 func _process(delta: float) -> void:
@@ -347,11 +349,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	match code:
 		KEY_W, KEY_UP, KEY_S, KEY_DOWN:
 			_pause_index = 1 - _pause_index
+		KEY_A, KEY_LEFT:
+			_pause_page -= 1
+		KEY_D, KEY_RIGHT:
+			_pause_page += 1
 		KEY_ESCAPE:
 			toggle_pause()
 		KEY_E, KEY_J, KEY_ENTER, KEY_SPACE:
+			var picked: int = _pause_index # toggle_pause() đặt lại _pause_index = 0
 			toggle_pause()
-			if _pause_index == 1:
+			if picked == 1:
 				director.forfeit()
 
 
@@ -659,17 +666,27 @@ func _draw_hud() -> void:
 
 
 ## Bảng tạm dừng: tiêu đề + lựa chọn ở dải trên, bảng chiêu (khung gỗ, giấy) chiếm phần dưới màn hình.
+## Bảng chiêu dài (nhiều đòn + combo) chia trang – A/D lật trang; không dòng nào tràn ra ngoài khung.
 func _draw_pause(w: float, h: float) -> void:
 	_canvas.draw_rect(Rect2(0, 0, w, h), Color(0, 0, 0, 0.7))
 	var player: BattleDirector.Fighter = director.fighters[0]
-	var moves: Array = Moves.move_list(player.kit)
-	var row_h: float = 30.0
-	var panel := Rect2(32, 16, w - 64.0, minf(h - 32.0, 218.0 + row_h * float(moves.size())))
-	UISkin.draw_panel(_canvas, panel, &"wood")
+	var panel := Rect2(32, 16, w - 64.0, h - 32.0)
 	var inner_x: float = panel.position.x + 30.0
 	var inner_w: float = panel.size.x - 60.0
+	var top: float = panel.position.y + 152.0
+	var bottom: float = panel.end.y - 44.0
+	var pages: Array = pause_pages(player.kit, String(player.kdef.get("combos", "")), inner_w, bottom - top)
+	_pause_page = clampi(_pause_page, 0, pages.size() - 1)
+	var rows: Array = pages[_pause_page]
+	if pages.size() == 1:
+		# vừa một trang: khung ôm nội dung
+		var used: float = 0.0
+		for r in rows:
+			used += float(r["h"])
+		panel.size.y = minf(panel.size.y, 152.0 + used + 30.0)
+	UISkin.draw_panel(_canvas, panel, &"wood")
 	_text(Vector2(inner_x, panel.position.y + 76.0), "TẠM DỪNG", UISkin.FS_HUGE, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 0)
-	var options: Array[String] = ["Tiếp tục", "Bỏ cuộc (tính thua)"]
+	var options: Array[String] = ["Tiếp tục", "Rời sân tập" if director.mode == &"practice" else "Bỏ cuộc (tính thua)"]
 	var ox: float = inner_x + UISkin.text_size("TẠM DỪNG", UISkin.FS_HUGE, true).x + 56.0
 	for i in range(2):
 		var sel: bool = i == _pause_index
@@ -679,17 +696,87 @@ func _draw_pause(w: float, h: float) -> void:
 		_text(Vector2(ox, oy), options[i], UISkin.FS_BODY, UISkin.INK_RED if sel else UISkin.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, -1,
 			sel, 0)
 	_canvas.draw_rect(Rect2(inner_x, panel.position.y + 100.0, inner_w, 2.0), Color(UISkin.INK_SOFT, 0.5))
-	_text(Vector2(inner_x, panel.position.y + 136.0), "BẢNG CHIÊU", UISkin.FS_BODY, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 0)
-	_text(Vector2(inner_x, panel.position.y + 136.0), "J = L · K = M · L = H · H = S", UISkin.FS_BODY, UISkin.INK_SOFT,
+	_text(Vector2(inner_x, panel.position.y + 134.0), "BẢNG CHIÊU", UISkin.FS_BODY, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 0)
+	_text(Vector2(inner_x, panel.position.y + 134.0), "J = L · K = M · L = H · H = S", UISkin.FS_BODY, UISkin.INK_SOFT,
 		HORIZONTAL_ALIGNMENT_RIGHT, inner_w, false, 0)
-	var y: float = panel.position.y + 170.0
-	var key_x: float = inner_x + inner_w * 0.6
-	for entry in moves:
-		_text(Vector2(inner_x, y), String(entry[0]), UISkin.FS_BODY, UISkin.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false, 0)
-		_text(Vector2(key_x, y), String(entry[1]), UISkin.FS_BODY, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, -1, true, 0)
-		y += row_h
-	_text(Vector2(inner_x, minf(y + 6.0, panel.end.y - 26.0)), String(player.kdef["combos"]), UISkin.FS_BODY, UISkin.INK_SOFT,
-		HORIZONTAL_ALIGNMENT_LEFT, inner_w, false, 0)
+	var y: float = top
+	for r in rows:
+		var base: float = y + 22.0
+		match String(r["kind"]):
+			"move":
+				_text(Vector2(inner_x, base), String(r["name"]), UISkin.FS_BODY, UISkin.INK, HORIZONTAL_ALIGNMENT_LEFT, -1, false, 0)
+				var kb: float = base + (30.0 if bool(r["split"]) else 0.0)
+				_text(Vector2(inner_x, kb), String(r["keys"]), UISkin.FS_BODY, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_RIGHT, inner_w,
+					true, 0)
+			"note":
+				_text(Vector2(inner_x, base), String(r["name"]), UISkin.FS_BODY, UISkin.INK_SOFT, HORIZONTAL_ALIGNMENT_LEFT, -1, false, 0)
+			"head":
+				_canvas.draw_rect(Rect2(inner_x, y + 4.0, inner_w, 2.0), Color(UISkin.INK_SOFT, 0.35))
+				_text(Vector2(inner_x, base + 6.0), String(r["name"]), UISkin.FS_BODY, UISkin.INK_RED, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					true, 0)
+			"combo":
+				_canvas.draw_rect(Rect2(inner_x + 6.0, y + 12.0, 6.0, 6.0), UISkin.INK_RED)
+				_text(Vector2(inner_x + 24.0, base), String(r["name"]), UISkin.FS_BODY, UISkin.INK, HORIZONTAL_ALIGNMENT_LEFT, -1,
+					false, 0)
+		y += float(r["h"])
+	if pages.size() > 1:
+		var foot: String = "◄ A   Trang %d/%d   D ►" % [_pause_page + 1, pages.size()]
+		_text(Vector2(inner_x, panel.end.y - 18.0), foot, UISkin.FS_BODY, UISkin.INK_SOFT, HORIZONTAL_ALIGNMENT_RIGHT, inner_w,
+			true, 0)
+
+
+## Chia bảng chiêu thành trang: [[{kind: move|note|head|combo, name, keys, split, h}…]…]. Tên đòn + phím chung một hàng nếu
+## đủ chỗ, không thì phím xuống hàng dưới; combo tách theo "·", mỗi combo một hàng (combo quá dài thì bẻ tiếp).
+static func pause_pages(kit_id: StringName, combos: String, width: float, height: float) -> Array:
+	var rows: Array = []
+	for entry in Moves.move_list(kit_id):
+		var label: String = String(entry[0])
+		var keys: String = String(entry[1])
+		if keys == "":
+			for line in _wrap_text(label, width):
+				rows.append({"kind": "note", "name": line, "keys": "", "split": false, "h": 30.0})
+			continue
+		var split: bool = UISkin.text_size(label, UISkin.FS_BODY).x + UISkin.text_size(keys, UISkin.FS_BODY, true).x + 24.0 > width
+		rows.append({"kind": "move", "name": label, "keys": keys, "split": split, "h": 60.0 if split else 30.0})
+	var list: String = combos.strip_edges()
+	if list.begins_with("Combo:"):
+		list = list.substr(6)
+	var items: PackedStringArray = list.split("·", false)
+	if not items.is_empty():
+		rows.append({"kind": "head", "name": "COMBO GỢI Ý", "keys": "", "split": false, "h": 40.0})
+		for item in items:
+			for line in _wrap_text(item.strip_edges(), width - 24.0):
+				rows.append({"kind": "combo", "name": line, "keys": "", "split": false, "h": 30.0})
+	var pages: Array = [[]]
+	var used: float = 0.0
+	for r in rows:
+		var rh: float = float(r["h"])
+		if used + rh > height and not (pages[-1] as Array).is_empty():
+			pages.append([])
+			used = 0.0
+		if String(r["kind"]) == "combo" and (pages[-1] as Array).is_empty() and pages.size() > 1:
+			# combo sang trang mới: lặp lại tiêu đề cho dễ hiểu
+			pages[-1].append({"kind": "head", "name": "COMBO GỢI Ý (tiếp)", "keys": "", "split": false, "h": 40.0})
+			used = 40.0
+		pages[-1].append(r)
+		used += rh
+	return pages
+
+
+## Bẻ dòng theo từ cho vừa width (FS_BODY).
+static func _wrap_text(text: String, width: float) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line: String = ""
+	for word in text.split(" ", false):
+		var trial: String = word if line == "" else line + " " + word
+		if line != "" and UISkin.text_size(trial, UISkin.FS_BODY).x > width:
+			out.append(line)
+			line = word
+		else:
+			line = trial
+	if line != "":
+		out.append(line)
+	return out
 
 
 ## Lớp dưới HUD: phủ màu K.O., viền đỏ nhịp tim khi máu thấp.
@@ -726,7 +813,7 @@ func _draw_cinematic(w: float, h: float) -> void:
 			_draw_plate(i, w, h)
 	if _vs > 0.0:
 		_draw_vs(w, h)
-	if director.phase == BattleDirector.Phase.INTRO and director.mode != &"tutorial" and director.cinematics:
+	if director.phase == BattleDirector.Phase.INTRO and not director.untimed() and director.cinematics:
 		_text(Vector2(0, 162), "J / K / L / H: bỏ qua", UISkin.FS_BODY, Color(1, 1, 1, 0.6 + 0.3 * sin(_time * 4.0)),
 			HORIZONTAL_ALIGNMENT_CENTER, w, false, 4)
 	if not _callout.is_empty():
@@ -814,7 +901,7 @@ func _draw_round_pips(i: int) -> void:
 func _draw_clock(w: float) -> void:
 	var gx: float = roundf(w * 0.5 - LAYOUT_W)
 	var origin := Vector2(gx + EMBLEM_POS.x * PX, EMBLEM_POS.y * PX)
-	var urgent: bool = director.overtime or (director.clock_ticks < 600 and director.mode != &"tutorial")
+	var urgent: bool = director.overtime or (director.clock_ticks < 600 and not director.untimed())
 	var pulse: float = 0.5 + 0.5 * sin(_time * 10.0)
 	var tint := Color.WHITE
 	if urgent and director.phase == BattleDirector.Phase.FIGHT:
@@ -825,7 +912,7 @@ func _draw_clock(w: float) -> void:
 		_canvas.draw_texture(emblem, Vector2.ZERO, tint)
 		_reset_xf()
 	var label: String = "--" # font pixel không có "∞"
-	if director.mode != &"tutorial":
+	if not director.untimed():
 		label = "%02d" % int(ceil(float(maxi(director.clock_ticks, 0)) / 60.0))
 	var color: Color = Color(1.0, 0.95, 0.72)
 	if urgent:

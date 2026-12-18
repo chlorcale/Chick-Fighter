@@ -302,7 +302,7 @@ def build_fisher(out_dir):
     """fisher_front.png: 2 khung ngang, mỗi khung 53 × (cao + EXTRA_ROWS). Gốc khung = góc trên-trái của node bản đồ."""
     people = Image.open(os.path.join(out_dir, "people_atlas.png")).convert("RGBA")
     frames = []
-    for i, (x, y, w, h) in enumerate(FISHER_REGIONS):
+    for i, (x, y, w, h) in enumerate(_fisher_regions(out_dir)):
         src = np.array(people.crop((x, y, x + w, y + h)))
         frames.append(_fisher_front(src, i))
     fh = max(f.shape[0] for f in frames)
@@ -312,6 +312,19 @@ def build_fisher(out_dir):
     path = os.path.join(out_dir, "fisher_front.png")
     Image.fromarray(sheet, "RGBA").save(path, optimize=True)
     return path
+
+
+def _fisher_regions(out_dir):
+    """Ô của ông câu cá trong people_atlas.png – đọc từ people.json (atlas đóng gói lại thì toạ độ đổi;
+    FISHER_REGIONS cũ chỉ dùng khi không tìm thấy)."""
+    try:
+        with open(os.path.join(out_dir, "people.json"), encoding="utf-8") as f:
+            for person in json.load(f)["people"]:
+                if person.get("id") == "NV_ong_cau_ca":
+                    return [list(r) for r in person["regions"]]
+    except (OSError, KeyError, ValueError):
+        pass
+    return FISHER_REGIONS
 
 
 def _fisher_front(src, k):

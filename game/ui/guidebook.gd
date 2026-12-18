@@ -73,6 +73,8 @@ var blocked: Callable
 var open: bool = false
 var tab: int = 0
 var guide_index: int = 0
+## Trang con của mục hướng dẫn đang mở (mục dài chia nhiều trang, A/D lật).
+var guide_page: int = 0
 var branch_index: int = 0
 var selected: StringName = &""
 
@@ -214,7 +216,13 @@ func _nav(dir: Vector2i) -> void:
 		0:
 			if dir.y != 0:
 				guide_index = posmod(guide_index + dir.y, GUIDE.size())
+				guide_page = 0
 				_sfx.play(&"select", -8.0)
+			elif dir.x != 0:
+				var before: int = guide_page
+				guide_page = maxi(0, guide_page + dir.x)
+				if guide_page != before:
+					_sfx.play(&"card", -10.0, 1.2)
 		1:
 			move_selection(dir)
 
@@ -348,7 +356,7 @@ func _draw_book() -> void:
 	var hint: String = "[Q/E] đổi trang · [V/Esc] đóng"
 	match tab:
 		0:
-			hint = "[W/S] chọn mục · " + hint
+			hint = "[W/S] chọn mục · [A/D] lật trang · " + hint
 		1:
 			hint = "[W/A/S/D] chọn · [Tab] đổi nhánh · " + hint
 	UISkin.draw_text(_canvas, Vector2(book.position.x, book.end.y + 14), hint, UISkin.FS_SMALL, UISkin.CREAM, true,
@@ -398,32 +406,92 @@ func _draw_guide(page: Rect2) -> void:
 	var entry: Array = GUIDE[guide_index]
 	UISkin.draw_icon(_canvas, entry[1], Vector2(x + 24, page.position.y + 22), 2.0)
 	UISkin.draw_text(_canvas, Vector2(x + 58, page.position.y + 34), String(entry[0]), UISkin.FS_BODY, UISkin.INK, true)
-	y = page.position.y + 64.0
+	var top: float = page.position.y + 64.0
+	var pages: Array = guide_pages(guide_index, w, page.end.y - 34.0 - top)
+	guide_page = clampi(guide_page, 0, pages.size() - 1)
+	y = top
 	var body_font: Font = UISkin.font()
-	for para in entry[2]:
+	for blk in pages[guide_page]:
+		if String(blk["kind"]) == "key":
+			# phím bàn phím: ô sáng, chữ mực ×2; mô tả bẻ dòng bên phải ô phím
+			var cap_w: float = float(blk["cap_w"])
+			var cap := Rect2(x, y, cap_w, 36.0)
+			UISkin.draw_panel(_canvas, cap, &"slot")
+			_canvas.draw_rect(Rect2(cap.position.x + 2.0, cap.end.y - 4.0, cap.size.x - 4.0, 2.0), Color(0.82, 0.68, 0.46))
+			UISkin.draw_text(_canvas, Vector2(cap.position.x, UISkin.baseline_in(cap.position.y - 2.0, cap.size.y, UISkin.FS_BODY)),
+				String(blk["cap"]), UISkin.FS_BODY, UISkin.INK, false, HORIZONTAL_ALIGNMENT_CENTER, cap.size.x)
+			var tx: float = x + float(blk["tx"])
+			_canvas.draw_multiline_string(body_font, Vector2(tx, UISkin.baseline_in(y, 36.0, UISkin.FS_BODY)).round(),
+				String(blk["text"]), HORIZONTAL_ALIGNMENT_LEFT, w - float(blk["tx"]), UISkin.FS_BODY, -1, UISkin.INK)
+		else:
+			_canvas.draw_multiline_string(body_font, Vector2(x, y + body_font.get_ascent(UISkin.FS_BODY)).round(),
+				String(blk["text"]), HORIZONTAL_ALIGNMENT_LEFT, w, UISkin.FS_BODY, -1, UISkin.INK)
+		y += float(blk["h"])
+	if pages.size() > 1:
+		UISkin.draw_text(_canvas, Vector2(x, page.end.y - 8.0), "◄ A   Trang %d/%d   D ►" % [guide_page + 1, pages.size()],
+			UISkin.FS_BODY, UISkin.INK_RED, true, HORIZONTAL_ALIGNMENT_RIGHT, w)
+
+
+## Chia nội dung một mục hướng dẫn thành các trang con vừa chiều cao height (px):
+## [[{kind: "key"|"text", text, h, cap, cap_w, tx}…]…]. Đoạn văn quá dài thì bẻ theo dòng sang trang sau.
+func guide_pages(index: int, width: float, height: float) -> Array:
+	var blocks: Array = []
+	var line_h: float = UISkin.font().get_height(UISkin.FS_BODY)
+	for para in GUIDE[index][2]:
 		var text: String = String(para)
 		if text.begins_with("@"):
 			text = String(StoryLife.TUTORIALS.get(text.substr(1), ""))
 		if text.begins_with("KEY:"):
 			var parts: PackedStringArray = text.substr(4).split("|")
-			# phím bàn phím: ô sáng, chữ mực ×2
 			var cap_w: float = maxf(UISkin.text_size(parts[0], UISkin.FS_BODY).x + 24.0, 40.0)
-			var cap := Rect2(x, y, cap_w, 36.0)
-			UISkin.draw_panel(_canvas, cap, &"slot")
-			_canvas.draw_rect(Rect2(cap.position.x + 2.0, cap.end.y - 4.0, cap.size.x - 4.0, 2.0), Color(0.82, 0.68, 0.46))
-			UISkin.draw_text(_canvas, Vector2(cap.position.x, UISkin.baseline_in(cap.position.y - 2.0, cap.size.y, UISkin.FS_BODY)),
-				parts[0], UISkin.FS_BODY, UISkin.INK, false, HORIZONTAL_ALIGNMENT_CENTER, cap.size.x)
-			var tx: float = x + maxf(cap_w, 112.0) + 14.0
-			UISkin.draw_text(_canvas, Vector2(tx, UISkin.baseline_in(y, 36.0, UISkin.FS_BODY)), parts[1] if parts.size() > 1 else "",
-				UISkin.FS_BODY, UISkin.INK)
-			y += 40.0
+			var tx: float = maxf(cap_w, 112.0) + 14.0
+			var desc: String = parts[1] if parts.size() > 1 else ""
+			var lines: int = _wrapped_lines(desc, UISkin.FS_BODY, width - tx)
+			blocks.append({"kind": "key", "text": desc, "cap": parts[0], "cap_w": cap_w, "tx": tx,
+				"h": maxf(40.0, 4.0 + float(lines) * line_h)})
 			continue
 		if text == "":
 			continue
-		var lines: int = _wrapped_lines(text, UISkin.FS_BODY, w)
-		_canvas.draw_multiline_string(body_font, Vector2(x, y + body_font.get_ascent(UISkin.FS_BODY)).round(), text,
-			HORIZONTAL_ALIGNMENT_LEFT, w, UISkin.FS_BODY, -1, UISkin.INK)
-		y += lines * body_font.get_height(UISkin.FS_BODY) + 10.0
+		for chunk in _split_lines(text, width):
+			blocks.append({"kind": "text", "text": chunk[0], "h": float(chunk[1]) * line_h + 10.0, "lines": chunk[1]})
+	# xếp trang; đoạn văn dài hơn phần còn lại của trang thì cắt theo dòng
+	var pages: Array = [[]]
+	var used: float = 0.0
+	for b in blocks:
+		var blk: Dictionary = b
+		var h: float = float(blk["h"])
+		while used + h > height and not (pages[-1] as Array).is_empty():
+			if String(blk["kind"]) == "text":
+				var room: int = int(floor((height - used - 10.0) / line_h))
+				if room >= 2:
+					var parts: Array = _split_at_line(String(blk["text"]), width, room)
+					if String(parts[1]) == "":
+						break
+					pages[-1].append({"kind": "text", "text": parts[0], "h": float(room) * line_h + 10.0})
+					blk = {"kind": "text", "text": parts[1],
+						"h": float(_wrapped_lines(parts[1], UISkin.FS_BODY, width)) * line_h + 10.0}
+					h = float(blk["h"])
+			pages.append([])
+			used = 0.0
+		pages[-1].append(blk)
+		used += h
+	return pages
+
+
+## Đoạn văn → [[đoạn, số dòng]] (một phần tử; giữ API để sau này tách theo đoạn).
+func _split_lines(text: String, width: float) -> Array:
+	return [[text, _wrapped_lines(text, UISkin.FS_BODY, width)]]
+
+
+## Cắt đoạn văn sau `count` dòng (theo cách bẻ dòng của TextParagraph): [phần đầu, phần còn lại].
+func _split_at_line(text: String, width: float, count: int) -> Array:
+	var tp := TextParagraph.new()
+	tp.add_string(text, UISkin.font(), UISkin.FS_BODY)
+	tp.width = width
+	if tp.get_line_count() <= count:
+		return [text, ""]
+	var cut: int = tp.get_line_range(count - 1).y
+	return [text.substr(0, cut).strip_edges(), text.substr(cut).strip_edges()]
 
 
 func _wrapped_lines(text: String, size: int, width: float) -> int:

@@ -19,14 +19,25 @@ extends Node2D
 ## - Tối (GameState Period TOI/KHUYA): 70% về nhà rồi vào trong (ẩn), sáng ra lại; 30% vẫn đi dạo → đêm vắng hơn.
 ##   Khuya (0:00–5:00) vẫn tính là đêm. Người đi chợ của MarketCrowd vãn dần theo giờ (market_crowd.gd open_share).
 ## - Hoạt ảnh: 3 người có chu kỳ đi 7 khung trong tranh dùng khung thật (đi đông/tây); người chỉ có 2 khung đứng nhún
-##   dùng bước giả: đổi khung + nhún 1 px + nghiêng nhẹ + lật ngang theo hướng đi.
+##   dùng bước chân ghép: khung tách thân + 2 chân (nửa trái/phải các hàng dưới), chân thay nhau nhấc 1 px + đưa
+##   tới/lùi, thân nhún theo nhịp (nhịp nhanh theo tốc độ đi), lật ngang theo hướng đi.
+## - (2026-12-17) Hình đi 4 hướng như nhân vật chính (game/world/npc_walk.gd, sinh từ chính hình NPC bởi
+##   tools/art/build_npc_walk.py): xuống/lên/trái/phải, khung bước theo quãng đường (không trượt chân), đi theo đường đã
+##   duỗi thẳng (bỏ điểm thẳng hàng) và không khựng ở mỗi ô. Mưa: ~45 % chạy về nhà (nhanh gấp đôi), số còn lại mặc
+##   áo mưa; tạnh thì ra lại. Không đứng/đi chỗ bị mái che, sạp, tán cây vẽ đè lên chân (npc_occlude.png: ô đó nặng ×6
+##   khi tìm đường, không chọn làm chỗ dừng) → hết cảnh "cụt nửa người".
 ## - Hiệu năng: chỉ người trong vùng camera nới 0,5 khung mỗi phía được cập nhật đủ (tối đa MAX_NEAR); người ở xa đi
 ##   tiếp theo đường đã tính với nhịp 4 Hz, ẩn node.
 
+const NpcWalk := preload("res://game/world/npc_walk.gd")
 const PEOPLE_PATH: String = "res://game/art/world_map/people.json"
 const ATLAS_PATH: String = "res://game/art/world_map/people_atlas.png"
 const CELL: int = 8
-const GRID: Vector2i = Vector2i(640, 270)
+const GRID: Vector2i = Vector2i(640, 360)
+## Mưa: tỉ lệ (trên 10) chạy về nhà; số còn lại mặc áo mưa. Chạy về nhanh gấp RUN_SPEED.
+const RAIN_HOME_SHARE: int = 45
+const RUN_SPEED: float = 2.1
+const OCCLUDED_WEIGHT: float = 6.0
 const MAX_NEAR: int = 48
 const MAX_TRIP: float = 800.0
 const AVOID_R: float = 9.0
@@ -76,6 +87,7 @@ var _lane := PackedByteArray() # 1 = ô thuộc làn xe máy
 var _task: int = -1
 var _atlas: Texture2D
 var _night: bool = false
+var _rain: bool = false
 var _period_check: float = 0.0
 var _chat_check: float = 0.0
 var _tick: int = 0
@@ -97,7 +109,9 @@ func _ready() -> void:
 	_lane = _lane_mask()
 	var nav: PackedByteArray = world.get("_nav")
 	var lane: PackedByteArray = _lane
-	_task = WorkerThreadPool.add_task(_build_grid.bind(nav, lane), true, "Pedestrians A*")
+	var occ: PackedByteArray = NpcWalk.occlusion_mask()
+	var occ_size: Vector2i = NpcWalk.occlusion_size()
+	_task = WorkerThreadPool.add_task(_build_grid.bind(nav, lane, occ, occ_size), true, "Pedestrians A*")
 
 
 func _add_walker(person: Dictionary) -> void:
@@ -105,26 +119,49 @@ func _add_walker(person: Dictionary) -> void:
 	var regions: Array = person["regions"]
 	var holder := Node2D.new()
 	holder.name = "Walker_" + id
-	var sprite := Sprite2D.new()
-	sprite.texture = _atlas
-	sprite.centered = false
-	sprite.region_enabled = true
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	holder.add_child(sprite)
 	var pos := Vector2(person["pos"][0], person["pos"][1])
 	var topleft := Vector2(person["topleft"][0], person["topleft"][1])
 	var size0 := Vector2(person["size"][0], person["size"][1])
+	# Rig: gốc = giữa chân (lật ngang quanh đây). Thân + 2 chân (nửa trái/phải của các hàng dưới cùng) để người chỉ có
+	# khung đứng vẫn bước chân thật: chân trước nhấc lên 1 px và đưa tới, chân sau lùi, thân nhún theo nhịp bước.
+	var rig := Node2D.new()
+	rig.name = "Rig"
+	rig.position = Vector2(roundf(topleft.x - pos.x + size0.x * 0.5), topleft.y + size0.y - pos.y)
+	holder.add_child(rig)
+	var parts: Array[Sprite2D] = []
+	var four_way: bool = NpcWalk.has_row(id) and not WALK_SETS.has(id)
+	for i in (1 if four_way else 3):
+		var part := Sprite2D.new()
+		part.texture = _atlas
+		part.centered = false
+		part.region_enabled = true
+		part.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		rig.add_child(part)
+		parts.append(part)
+	var sprite: Sprite2D = parts[0]
+	if four_way:
+		# hình 4 hướng: gốc chân của ô trùng gốc holder (chân thật trên bản đồ)
+		rig.position = Vector2.ZERO
+		sprite.texture = NpcWalk.sheet()
+		sprite.position = -NpcWalk.foot()
+		parts.append(sprite)
+		parts.append(sprite)
 	var w: Dictionary = {
 		"id": id, "role": String(person.get("role", "passerby")), "home": pos, "pos": pos, "holder": holder,
-		"sprite": sprite, "regions": regions, "anchor_dx": topleft.x - pos.x + size0.x * 0.5,
+		"sprite": sprite, "rig": rig, "legs": [parts[1], parts[2]], "regions": regions, "anchor_dx": topleft.x - pos.x + size0.x * 0.5,
 		"anchor_bottom": topleft.y + size0.y - pos.y, "state": St.PENDING, "timer": rng.randf_range(0.5, 6.0),
 		"path": PackedVector2Array(), "pi": 0, "dest": pos, "speed": rng.randf_range(22.0, 32.0), "anim": rng.randf() * 4.0,
 		"face": 1.0 if rng.randf() < 0.5 else -1.0, "wait": 0.0, "chat_cd": rng.randf_range(0.0, 20.0), "partner": -1,
 		"night_home": (walkers.size() * 7 + 3) % 10 < NIGHT_HOME_SHARE, "walk_set": WALK_SETS.get(id, {}),
 		"near": false, "moving": false, "detour": false, "index": walkers.size(),
+		"four_way": four_way, "dir": NpcWalk.Dir.DOWN, "dist": 0.0, "vel": Vector2.ZERO, "coat": false, "run": false,
+		"rain_home": (walkers.size() * 13 + 7) % 100 < RAIN_HOME_SHARE,
 	}
 	walkers.append(w)
-	_set_frame(w, int(w["walk_set"].get("idle", 0)) if not (w["walk_set"] as Dictionary).is_empty() else 0, 0.0)
+	if four_way:
+		_npc_frame(w)
+	else:
+		_set_frame(w, int(w["walk_set"].get("idle", 0)) if not (w["walk_set"] as Dictionary).is_empty() else 0, 0)
 	holder.position = pos
 	if world.get("map_view") != null:
 		if world.map_view.has_node_named(id):
@@ -158,7 +195,8 @@ func _lane_mask() -> PackedByteArray:
 
 
 ## Luồng phụ: dựng lưới đi 8 px + AStarGrid2D.
-func _build_grid(nav: PackedByteArray, lane: PackedByteArray) -> void:
+func _build_grid(nav: PackedByteArray, lane: PackedByteArray, occ: PackedByteArray = PackedByteArray(),
+		occ_size: Vector2i = Vector2i.ZERO) -> void:
 	var nav_w: int = GRID.x * 2
 	var walk := PackedByteArray()
 	walk.resize(GRID.x * GRID.y)
@@ -173,6 +211,9 @@ func _build_grid(nav: PackedByteArray, lane: PackedByteArray) -> void:
 	for cy in range(GRID.y):
 		for cx in range(GRID.x):
 			var i0: int = (cy * 2) * nav_w + cx * 2
+			if i0 + nav_w + 1 >= nav.size():
+				astar.set_point_solid(Vector2i(cx, cy), true)
+				continue
 			var a: int = nav[i0] & nav[i0 + 1] & nav[i0 + nav_w] & nav[i0 + nav_w + 1]
 			var ok: bool = (a & 1) != 0 and (a & 16) != 0
 			var cell := Vector2i(cx, cy)
@@ -181,10 +222,15 @@ func _build_grid(nav: PackedByteArray, lane: PackedByteArray) -> void:
 				continue
 			walk[cy * GRID.x + cx] = 1
 			var road: bool = ((nav[i0] | nav[i0 + 1] | nav[i0 + nav_w] | nav[i0 + nav_w + 1]) & 4) != 0
+			var weight: float = 1.0
 			if lane[cy * GRID.x + cx] == 1:
-				astar.set_point_weight_scale(cell, 4.0)
+				weight = 4.0
 			elif not road:
-				astar.set_point_weight_scale(cell, 1.6)
+				weight = 1.6
+			if not occ.is_empty() and cx < occ_size.x and cy < occ_size.y and occ[cy * occ_size.x + cx] > 127:
+				weight *= OCCLUDED_WEIGHT # chân bị mái/sạp/tán cây che → đi vòng nếu được
+			if weight != 1.0:
+				astar.set_point_weight_scale(cell, weight)
 	# Vùng liền (4 hướng) của lưới 8 px: chỉ tìm đường trong cùng vùng (A* tới ô không tới được sẽ quét cả bản đồ).
 	var comp := PackedInt32Array()
 	comp.resize(GRID.x * GRID.y)
@@ -231,15 +277,18 @@ func _finish_grid() -> void:
 	for role in ROLE_SPOTS:
 		var list: Array[Vector2] = []
 		for p in ROLE_SPOTS[role]:
-			var snap_pos: Variant = nearest_walkable(p, 10)
+			var snap_pos: Variant = nearest_walkable(p, 10, true)
 			if snap_pos != null:
 				list.append(snap_pos)
 		_spots[role] = list
 	for w in walkers:
-		var snap_pos: Variant = nearest_walkable(w["home"], 6)
+		var snap_pos: Variant = nearest_walkable(w["home"], 6, true)
 		if snap_pos == null:
-			w["state"] = St.INSIDE # không có chỗ đi được quanh nhà → đứng yên như tranh (không xảy ra với dữ liệu hiện tại)
+			# không có chỗ đi được quanh nhà (vd. giám khảo, khán giả trong sới) → đứng yên như tranh: hiện lại hình gốc
+			w["state"] = St.INSIDE
 			w["stuck"] = true
+			if world.get("map_view") != null and world.map_view.has_node_named(String(w["id"])):
+				world.map_view.set_node_hidden(String(w["id"]), false)
 			continue
 		w["home_cell"] = snap_pos
 		w["pos"] = snap_pos
@@ -271,8 +320,16 @@ func is_lane(p: Vector2) -> bool:
 	return not _lane.is_empty() and _lane[c.y * GRID.x + c.x] == 1
 
 
-## Tâm ô đi được gần nhất trong bán kính (ô), hoặc null.
-func nearest_walkable(p: Vector2, radius: int) -> Variant:
+## Tâm ô đi được gần nhất trong bán kính (ô), hoặc null. clear: ưu tiên ô không bị che chân (không có thì lấy ô thường).
+func nearest_walkable(p: Vector2, radius: int, clear: bool = false) -> Variant:
+	if clear:
+		var best_clear: Variant = _nearest_walkable(p, radius, true)
+		if best_clear != null:
+			return best_clear
+	return _nearest_walkable(p, radius, false)
+
+
+func _nearest_walkable(p: Vector2, radius: int, clear: bool) -> Variant:
 	var c0: Vector2i = cell_of(p)
 	for r in range(radius + 1):
 		var best: Variant = null
@@ -285,6 +342,8 @@ func nearest_walkable(p: Vector2, radius: int) -> Variant:
 				if c.x < 0 or c.y < 0 or c.x >= GRID.x or c.y >= GRID.y or _walk[c.y * GRID.x + c.x] != 1:
 					continue
 				var center := Vector2(c * CELL) + Vector2(CELL / 2, CELL / 2)
+				if clear and NpcWalk.occluded(center):
+					continue
 				var d: float = center.distance_squared_to(p)
 				if d < best_d:
 					best_d = d
@@ -307,7 +366,21 @@ func find_path(from: Vector2, to: Vector2) -> PackedVector2Array:
 		a = cell_of(snap_pos)
 	if _astar.is_point_solid(b) or _comp[a.y * GRID.x + a.x] != _comp[b.y * GRID.x + b.x]:
 		return PackedVector2Array()
-	return _astar.get_point_path(a, b)
+	return simplify_path(_astar.get_point_path(a, b))
+
+
+## Bỏ các điểm thẳng hàng (đi một mạch theo đoạn thẳng thay vì khựng từng ô 8 px).
+static func simplify_path(path: PackedVector2Array) -> PackedVector2Array:
+	if path.size() < 3:
+		return path
+	var out := PackedVector2Array([path[0]])
+	for i in range(1, path.size() - 1):
+		var d0: Vector2 = (path[i] - path[i - 1]).sign()
+		var d1: Vector2 = (path[i + 1] - path[i]).sign()
+		if d0 != d1:
+			out.append(path[i])
+	out.append(path[path.size() - 1])
+	return out
 
 
 ## Cùng vùng liền (đi bộ tới được) không.
@@ -375,24 +448,38 @@ func _near_rect() -> Rect2:
 func _update_night() -> void:
 	# Tối/khuya; sau nửa đêm Calendar.period_of() trả về SANG nên xét thêm giờ (0:00–5:00 vẫn là đêm).
 	var night: bool = GameState.period() >= GameState.Period.TOI or GameState.minutes < 5 * 60
-	if night == _night:
+	var rain: bool = NpcWalk.raining()
+	if night == _night and rain == _rain:
 		return
 	_night = night
+	_rain = rain
 	# (Người đi chợ của MarketCrowd tự vãn dần theo giờ – market_crowd.gd open_share.)
 	for w in walkers:
 		if w.get("stuck", false):
 			continue
-		if night and bool(w["night_home"]):
+		var home: bool = wants_home(w)
+		w["coat"] = rain and not home
+		if home and int(w["state"]) != St.INSIDE:
 			w["going_home"] = true
+			w["run"] = rain and bool(w["rain_home"]) and not (night and bool(w["night_home"]))
 			_go(w, w["home_cell"])
-		elif not night and w["state"] == St.INSIDE:
+		elif not home and int(w["state"]) == St.INSIDE:
 			w["state"] = St.IDLE
 			w["timer"] = rng.randf_range(0.5, 8.0)
 			w["going_home"] = false
+			w["run"] = false
 			w["pos"] = w["home_cell"]
 			(w["holder"] as Node2D).position = (w["pos"] as Vector2).round()
-		elif not night:
+		elif not home:
 			w["going_home"] = false
+			w["run"] = false
+		if bool(w["four_way"]):
+			w["npc_key"] = -1
+
+
+## Người này nên ở trong nhà lúc này: tối (70 % người) hoặc mưa (45 % người chạy về, số kia mặc áo mưa).
+func wants_home(w: Dictionary) -> bool:
+	return (_night and bool(w["night_home"])) or (_rain and bool(w["rain_home"]))
 
 
 ## Chọn chỗ đến tiếp theo theo vai.
@@ -447,6 +534,8 @@ func _arrive(w: Dictionary) -> void:
 		return
 	w["state"] = St.IDLE
 	w["timer"] = rng.randf_range(4.0, 14.0)
+	if NpcWalk.occluded(w["pos"]):
+		w["timer"] = rng.randf_range(0.2, 0.6) # đứng đây bị che chân → đi tiếp ngay
 
 
 func _update_walker(w: Dictionary, delta: float, player_pos: Vector2) -> void:
@@ -458,7 +547,7 @@ func _update_walker(w: Dictionary, delta: float, player_pos: Vector2) -> void:
 			w["moving"] = false
 			w["timer"] = float(w["timer"]) - delta
 			if float(w["timer"]) <= 0.0:
-				if _night and bool(w["night_home"]):
+				if wants_home(w):
 					w["going_home"] = true
 					_go(w, w["home_cell"])
 				else:
@@ -516,8 +605,12 @@ func _walk_step(w: Dictionary, delta: float, player_pos: Vector2) -> void:
 		return
 	if not is_lane(pos):
 		w["crossing"] = false
-	var step_len: float = float(w["speed"]) * delta
+	var step_len: float = float(w["speed"]) * (RUN_SPEED if bool(w.get("run", false)) else 1.0) * delta
 	var new_pos: Vector2 = pos.move_toward(target, step_len)
+	# tới điểm gấp khúc giữa khung: đi tiếp phần còn lại sang đoạn sau (không khựng mỗi góc)
+	var left_over: float = step_len - pos.distance_to(target)
+	if left_over > 0.0 and pi + 1 < path.size() and not is_lane(path[pi + 1]):
+		new_pos = target.move_toward(path[pi + 1], left_over)
 	# Né người chơi.
 	if new_pos.distance_to(player_pos) < AVOID_R + 3.0 and new_pos.distance_to(player_pos) <= pos.distance_to(player_pos):
 		w["wait"] = float(w["wait"]) + delta
@@ -527,12 +620,19 @@ func _walk_step(w: Dictionary, delta: float, player_pos: Vector2) -> void:
 		return
 	w["wait"] = 0.0
 	var dir: Vector2 = target - pos
+	w["vel"] = new_pos - pos
+	w["dist"] = float(w["dist"]) + pos.distance_to(new_pos)
 	if absf(dir.x) > 0.2:
 		w["face"] = signf(dir.x)
+	w["vert"] = absf(dir.y) > absf(dir.x) * 1.5 # đi dọc: chân chỉ nhấc, không đưa tới/lùi ngang
 	w["pos"] = new_pos
 	w["moving"] = true
 	(w["holder"] as Node2D).position = new_pos.round()
-	if new_pos.distance_to(target) < 0.3:
+	if left_over > 0.0 and pi + 1 < path.size() and not is_lane(path[pi + 1]):
+		w["pi"] = pi + 1
+		if new_pos.distance_to(path[pi + 1]) < 0.3:
+			w["pi"] = pi + 2
+	elif new_pos.distance_to(target) < 0.3:
 		w["pi"] = pi + 1
 
 
@@ -595,7 +695,7 @@ func _update_far(w: Dictionary, dt: float) -> void:
 			if int(w["state"]) != St.IDLE or float(w["timer"]) <= 0.0:
 				if int(w["state"]) == St.CURB:
 					w["state"] = St.WALK
-				elif _night and bool(w["night_home"]):
+				elif wants_home(w):
 					w["going_home"] = true
 					_go(w, w["home_cell"])
 				else:
@@ -603,7 +703,7 @@ func _update_far(w: Dictionary, dt: float) -> void:
 					_go(w, _pick_destination(w))
 		St.WALK:
 			var path: PackedVector2Array = w["path"]
-			var left: float = float(w["speed"]) * dt
+			var left: float = float(w["speed"]) * (RUN_SPEED if bool(w.get("run", false)) else 1.0) * dt
 			var pos: Vector2 = w["pos"]
 			while left > 0.0 and int(w["pi"]) < path.size():
 				var target: Vector2 = path[int(w["pi"])]
@@ -628,7 +728,7 @@ func _try_chats() -> void:
 	var cands: Array[Dictionary] = []
 	for w in walkers:
 		if bool(w["near"]) and int(w["state"]) == St.WALK and float(w["chat_cd"]) <= 0.0 and not is_lane(w["pos"]) \
-				and not bool(w.get("going_home", false)):
+				and not bool(w.get("going_home", false)) and not NpcWalk.occluded(w["pos"]):
 			cands.append(w)
 	for i in range(cands.size()):
 		var a: Dictionary = cands[i]
@@ -667,46 +767,89 @@ func start_chat(a: Dictionary, b: Dictionary) -> void:
 
 
 func _animate(w: Dictionary, delta: float) -> void:
-	var holder: Node2D = w["holder"]
+	if bool(w["four_way"]):
+		if bool(w["moving"]):
+			w["dir"] = NpcWalk.dir_from(w["vel"], int(w["dir"]))
+		elif int(w["state"]) == St.CHAT:
+			w["dir"] = NpcWalk.Dir.RIGHT if float(w["face"]) > 0.0 else NpcWalk.Dir.LEFT
+		_npc_frame(w)
+		return
 	var wset: Dictionary = w["walk_set"]
 	var face: float = float(w["face"])
+	var rig: Node2D = w["rig"]
+	w["anim"] = float(w["anim"]) + delta
+	var t: float = float(w["anim"])
 	if bool(w["moving"]):
-		w["anim"] = float(w["anim"]) + delta
-		var t: float = float(w["anim"])
 		if not wset.is_empty():
 			var cycle: Array = wset["east"] if face > 0.0 else wset["west"]
-			_set_frame(w, int(cycle[int(t / 0.14) % cycle.size()]), 0.0)
-			holder.skew = 0.0
+			_set_frame(w, int(cycle[int(t / 0.14) % cycle.size()]), 0)
+			rig.scale.x = 1.0
 		else:
-			var step_v: int = int(t / 0.2) % 2
-			_set_frame(w, step_v, -1.0 if step_v == 1 else 0.0)
-			(w["sprite"] as Sprite2D).flip_h = face < 0.0
-			holder.skew = 0.06 * face
+			# bước giả 4 nhịp (mỗi nhịp tỉ lệ nghịch tốc độ): chụm – chân trái bước – chụm – chân phải bước
+			var beat: float = 0.11 * 27.0 / maxf(float(w["speed"]), 1.0)
+			_set_frame(w, 0, int(t / beat) % 4 + 1)
+			rig.scale.x = -1.0 if face < 0.0 else 1.0
 	else:
-		holder.skew = 0.0
-		w["anim"] = float(w["anim"]) + delta
 		if not wset.is_empty():
+			rig.scale.x = 1.0
 			if int(w["state"]) == St.CHAT:
 				var cycle: Array = wset["east"] if face > 0.0 else wset["west"]
-				_set_frame(w, int(cycle[0]), 0.0)
+				_set_frame(w, int(cycle[0]), 0)
 			else:
-				_set_frame(w, int(wset["idle"]), 0.0)
+				_set_frame(w, int(wset["idle"]), 0)
 		else:
 			# đứng nhún hai khung như tranh
-			_set_frame(w, 1 if fmod(float(w["anim"]), 1.6) > 0.8 else 0, 0.0)
-			(w["sprite"] as Sprite2D).flip_h = int(w["state"]) == St.CHAT and face < 0.0
+			_set_frame(w, 1 if fmod(t, 1.6) > 0.8 else 0, 0)
+			rig.scale.x = -1.0 if int(w["state"]) == St.CHAT and face < 0.0 else 1.0
 
 
-func _set_frame(w: Dictionary, index: int, bob: float) -> void:
-	var key: int = index * 4 + int(-bob)
+## Số hàng chân (dưới cùng) của một khung cao h px.
+static func leg_rows(h: int) -> int:
+	return clampi(int(roundf(float(h) * 0.26)), 5, 12)
+
+
+## Đặt khung + tư thế bước. step: 0 = đứng (1 hình liền), 1/3 = chụm chân (thân nhún xuống), 2 = chân trái (phía
+## trước khi quay phải) nhấc + đưa tới, 4 = chân phải. Toạ độ tính theo rig (gốc giữa chân, lật bằng scale.x).
+func _set_frame(w: Dictionary, index: int, step: int) -> void:
+	var vert: bool = bool(w.get("vert", false))
+	var key: int = index * 16 + step * 2 + int(vert)
 	if int(w.get("frame_key", -1)) == key:
 		return
 	w["frame_key"] = key
 	var regions: Array = w["regions"]
 	var r: Array = regions[clampi(index, 0, regions.size() - 1)]
+	var rx: int = int(r[0])
+	var ry: int = int(r[1])
+	var rw: int = int(r[2])
+	var rh: int = int(r[3])
+	var left: float = -floorf(float(rw) * 0.5)
 	var sprite: Sprite2D = w["sprite"]
-	sprite.region_rect = Rect2(r[0], r[1], r[2], r[3])
-	sprite.position = Vector2(roundf(float(w["anchor_dx"]) - float(r[2]) * 0.5), float(w["anchor_bottom"]) - float(r[3]) + bob)
+	var legs: Array = w["legs"]
+	var leg_l: Sprite2D = legs[0]
+	var leg_r: Sprite2D = legs[1]
+	if step == 0:
+		sprite.region_rect = Rect2(rx, ry, rw, rh)
+		sprite.position = Vector2(left, -rh)
+		leg_l.visible = false
+		leg_r.visible = false
+		return
+	var lr: int = leg_rows(rh)
+	var half: int = rw / 2
+	# thân nhún: chụm chân (đỡ cả người) thấp hơn 1 px so với lúc đang sải bước
+	var bob: float = 0.0 if step == 2 or step == 4 else 1.0
+	sprite.region_rect = Rect2(rx, ry, rw, rh - lr)
+	sprite.position = Vector2(left, -rh + bob)
+	leg_l.visible = true
+	leg_r.visible = true
+	leg_l.region_rect = Rect2(rx, ry + rh - lr, half, lr)
+	leg_r.region_rect = Rect2(rx + half, ry + rh - lr, rw - half, lr)
+	# chân nhấc: lên 1 px, đưa về phía trước 1 px; chân kia lùi 1 px (rig đã lật theo hướng đi → +x là phía trước)
+	var lift_l: float = -1.0 if step == 2 else 0.0
+	var lift_r: float = -1.0 if step == 4 else 0.0
+	var dx_l: float = 0.0 if vert else (1.0 if step == 2 else (-1.0 if step == 4 else 0.0))
+	var dx_r: float = -dx_l
+	leg_l.position = Vector2(left + dx_l, -lr + lift_l)
+	leg_r.position = Vector2(left + half + dx_r, -lr + lift_r)
 
 
 # =================================================================== truy vấn
@@ -732,6 +875,16 @@ func visible_count() -> int:
 func outside_count() -> int:
 	var n: int = 0
 	for w in walkers:
-		if int(w["state"]) != St.INSIDE:
+		if int(w["state"]) != St.INSIDE or bool(w.get("stuck", false)):
 			n += 1
 	return n
+
+
+## Hình 4 hướng: chọn ô theo hướng + khung bước (theo quãng đường) + áo mưa; chỉ đổi region khi khác.
+func _npc_frame(w: Dictionary) -> void:
+	var frame: int = NpcWalk.walk_frame(float(w["dist"])) if bool(w["moving"]) else 1
+	var key: int = int(w["dir"]) * 8 + frame * 2 + int(bool(w["coat"]))
+	if int(w.get("npc_key", -1)) == key:
+		return
+	w["npc_key"] = key
+	(w["sprite"] as Sprite2D).region_rect = NpcWalk.region(String(w["id"]), int(w["dir"]), frame, bool(w["coat"]))

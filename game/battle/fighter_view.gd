@@ -59,19 +59,33 @@ var _foot: Vector2 = FOOT
 var _kscale: float = SCALE
 
 
+## Biên độ đổi màu tối đa cho art mới: (lệch hue, ±sat, ±value) – giữ màu đặc trưng của giống, chỉ khác nhau chút ít.
+const RECOLOR_LIMIT := Vector3(0.035, 0.2, 0.2)
+
+
 ## p_kit rỗng: shader đổi màu toàn bộ hình (cách cũ). Có kit: dùng mặt nạ bộ phận của kit.
 static func make_material(p_hue: float, p_sat: float, p_kit: StringName = &"", p_colors: Dictionary = {},
 		p_gear: Array = []) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://game/battle/rooster.gdshader")
-	mat.set_shader_parameter("hue_shift", p_hue)
-	mat.set_shader_parameter("saturation", p_sat)
+	# Art mới (bộ giống 2026-12) vẽ sẵn màu đặc trưng của giống (đuôi vàng gà tre, lông trắng, gà ác đen): chỉ cho lệch
+	# màu nhẹ. Bảng màu đối thủ/gà nở được chỉnh cho art rooster cũ (đuôi xanh đen) – lệch hue −0,22 trên đuôi vàng ra hồng.
+	var natural: bool = p_kit != &"" and p_kit != Moves.KIT_ROOSTER
+	mat.set_shader_parameter("hue_shift", clampf(p_hue, -RECOLOR_LIMIT.x, RECOLOR_LIMIT.x) if natural else p_hue)
+	mat.set_shader_parameter("saturation", clampf(p_sat, 1.0 - RECOLOR_LIMIT.y, 1.0 + RECOLOR_LIMIT.y) if natural else p_sat)
 	if p_kit != &"":
 		mat.set_shader_parameter("use_mask", true)
 		mat.set_shader_parameter("part_mask", Moves.kit(p_kit)["mask"])
 		for part in ["body", "neck", "tail", "legs", "comb"]:
 			var v: Array = p_colors.get(part, [0.0, 1.0, 1.0])
-			mat.set_shader_parameter(part + "_hsv", Vector3(float(v[0]), float(v[1]), float(v[2])))
+			var hsv := Vector3(float(v[0]), float(v[1]), float(v[2]))
+			if natural:
+				# Đuôi là nét nhận diện giống (đuôi vàng gà tre, đuôi trắng…) – không đổi hue, chỉ đậm/nhạt chút ít.
+				var hue_lim: float = 0.0 if part == "tail" else RECOLOR_LIMIT.x
+				hsv = Vector3(clampf(hsv.x, -hue_lim, hue_lim),
+					clampf(hsv.y, 1.0 - RECOLOR_LIMIT.y, 1.0 + RECOLOR_LIMIT.y),
+					clampf(hsv.z, 1.0 - RECOLOR_LIMIT.z, 1.0 + RECOLOR_LIMIT.z))
+			mat.set_shader_parameter(part + "_hsv", hsv)
 		apply_gear(mat, p_kit, p_gear)
 	return mat
 

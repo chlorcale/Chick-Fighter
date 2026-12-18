@@ -113,9 +113,10 @@ func _main_options() -> Array:
 			"Chăm như thú cưng: +%d%% Thể trạng, thêm thân thiết. Mỗi ngày một lần." % int(HomeState.CARE[kind]["condition"]),
 			reason != "", reason))
 	var trained: int = int(c["trained_today"])
-	opts.append(opt(&"train", "Tập luyện (1 giờ) · %d/%d" % [trained, GameState.TRAIN_PER_DAY],
-		"+%d EXP, −%d%% Thể trạng, tốn 1 giờ. Cần Thể trạng từ %d%%." % [GameState.TRAIN_EXP_BASE + GameState.TRAIN_EXP_PER_LEVEL
-		* int(c["level"]), int(GameState.TRAIN_CONDITION_COST), int(GameState.TRAIN_MIN_CONDITION)]))
+	opts.append(opt(&"train", "Ra sân tập (1 giờ) · %d/%d" % [trained, GameState.TRAIN_PER_DAY],
+		"Ra sân sau tập chiêu với tượng gà rơm. Trúng đủ %d đòn: +%d EXP, −%d%% Thể trạng, tốn 1 giờ. Cần Thể trạng từ %d%%."
+		% [BattleDirector.PRACTICE_GOAL, GameState.TRAIN_EXP_BASE + GameState.TRAIN_EXP_PER_LEVEL * int(c["level"]),
+		int(GameState.TRAIN_CONDITION_COST), int(GameState.TRAIN_MIN_CONDITION)]))
 	opts.append(opt(&"equip", "Trang bị (6 ô)", "Gắn / tháo đồ mua ở tiệm Cô Ba, chợ, xe khô gà Lão Gà Khô. Coi chỉ số trước → sau."))
 	var locked: bool = GameState.current_act() < Mutations.UNLOCK_ACT
 	opts.append(opt(&"mutate", "Đột biến (Biotech)", "Đổi Biotech lấy đột biến – có lợi có hại, VĨNH VIỄN.",
@@ -299,19 +300,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _train() -> void:
 	var lv: int = int(_c()["level"])
-	var r: Dictionary = GameState.train(index)
-	if not bool(r["ok"]):
-		message(GameState.last_error, BAD)
-		_play(&"sad")
+	var home: Node = get_parent()
+	if home == null or not home.has_method("run_practice"):
 		return
-	_play(&"happy")
-	Audio.sfx(&"step_dirt", -6.0, 0.8)
-	var text_out: String = "Tập cọc một giờ: +%d EXP, −%d%% Thể trạng. Giờ: %s." % [int(r["exp"]),
-		int(GameState.TRAIN_CONDITION_COST), GameState.time_text()]
+	var why: String = home.call("practice_block", index)
+	if why != "":
+		message(why, BAD)
+		await hold(0.6)
+	var r: Dictionary = await home.call("run_practice", index)
+	_play(&"happy" if bool(r["trained"]) else &"sad")
+	var text_out: String = home.call("practice_text", r)
 	if int(_c()["level"]) > lv:
 		text_out += " LÊN CẤP %d!" % int(_c()["level"])
 		Audio.sfx(&"levelup", -4.0)
-	message(text_out, GOOD)
+	message(text_out, GOOD if bool(r["trained"]) else BAD)
 	if bool(r["day_over"]):
 		_result["day_over"] = true
 	await hold(0.4)

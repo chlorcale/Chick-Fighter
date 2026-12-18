@@ -402,7 +402,9 @@ func _test_world_ui() -> void:
 	_check(overlay.get("guide_id") == &"ruong_muoi" and (overlay.get("_guide_node") as Node2D).visible,
 		"guide stays on after closing the map (ground trail visible)")
 	world.player.position = World.PLACES[&"market"]["pos"]
-	await _frames(70)
+	var t_stray: int = Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t_stray < 1300:  # kiểm lại mỗi 0.25 s, xin đường lại cách nhau ≥0.8 s – đợi theo giây thật, không theo khung
+		await process_frame
 	overlay.call("wait_guide")
 	var moved: PackedVector2Array = overlay.get("guide_route")
 	_check(moved.size() >= 2 and moved[0].distance_to(World.PLACES[&"market"]["pos"]) < 32.0,

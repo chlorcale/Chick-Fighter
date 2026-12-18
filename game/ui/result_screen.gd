@@ -158,10 +158,11 @@ func _draw_screen() -> void:
 		_text(Vector2(0, h * 0.22), "THẮNG!" if won else "THUA…", 66, Color(1.0, 0.85, 0.3) if won else Color(0.75, 0.8, 0.95), true)
 	# Bảng kết quả: khung gỗ sẫm sau phần thưởng, EXP, Thể trạng.
 	var y: float = roundf(h * 0.33)
-	var panel_h: float = rewards.size() * 30.0 + 246.0
+	var lines: Array = _wrapped_rewards()
+	var panel_h: float = lines.size() * 30.0 + 246.0
 	UISkin.draw_panel(_canvas, Rect2(roundf(w * 0.5 - 300.0), y - 34.0, 600.0, panel_h), &"dark")
-	for line in rewards:
-		_text(Vector2(0, y), line, UISkin.FS_BODY, Color(1, 1, 1))
+	for pair in lines:
+		_text(Vector2(0, y), String(pair[0]), UISkin.FS_BODY, pair[1])
 		y += 30.0
 	y += 16.0
 	_text(Vector2(0, y), "%s · Lv%d" % [_name, _shown_level], UISkin.FS_BODY, Color(1.0, 0.9, 0.6), true)
@@ -190,3 +191,29 @@ func _draw_screen() -> void:
 		_text(Vector2(0, cy + 56.0), "LÊN CẤP %d!  HP và ATK tăng" % _shown_level, UISkin.FS_BODY, Color(1.0, 0.85, 0.3, pulse), true)
 	if _remaining <= 0.0:
 		_text(Vector2(0, h - 36.0), "[E] tiếp tục ▼", UISkin.FS_BODY, Color(0.8, 0.76, 0.66))
+
+
+## Dòng phần thưởng xuống hàng cho vừa khung 600 px (dòng "Vì sao thua…" dài); [chữ, màu]. Dòng phân tích tô cam nhạt.
+var _wrap_cache: Array = []
+var _wrap_key: String = "<none>"
+
+
+func _wrapped_rewards() -> Array:
+	var key: String = "\n".join(rewards)
+	if key == _wrap_key:
+		return _wrap_cache
+	_wrap_key = key
+	_wrap_cache = []
+	for line in rewards:
+		var color: Color = Color(1.0, 0.78, 0.55) if line.begins_with("Vì sao thua") or line.begins_with("Ghi lên bảng") \
+			else Color(1, 1, 1)
+		var cur: String = ""
+		for word in line.split(" "):
+			var next: String = word if cur == "" else cur + " " + word
+			if cur != "" and UISkin.text_size(next, UISkin.FS_BODY, false).x > 560.0:
+				_wrap_cache.append([cur, color])
+				cur = "   " + word
+			else:
+				cur = next
+		_wrap_cache.append([cur, color])
+	return _wrap_cache

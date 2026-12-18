@@ -15,19 +15,29 @@ const Activities := preload("res://game/world/activities.gd")
 const ActivityRunner := preload("res://game/world/activity_runner.gd")
 const Audio := preload("res://game/audio/audio_director.gd")
 const RaceGame := preload("res://game/world/race/race_game.gd")
+const BrawlRace := preload("res://game/world/race/brawl_race.gd")
+const BikeState := preload("res://game/sim/bike_state.gd")
+const BikeParts := preload("res://game/data/bike_parts.gd")
 const RaceRiders := preload("res://game/world/race/race_riders.gd")
 const DayNight := preload("res://game/world/day_night.gd")
+const WeatherFX := preload("res://game/world/weather_fx.gd")
 const ClockHud := preload("res://game/ui/clock_hud.gd")
 const HomeState := preload("res://game/home/home_state.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
 const StoryLife := preload("res://game/story/story_life.gd")
 const StoryShops := preload("res://game/story/story_shops.gd")
 const StoryLeagues := preload("res://game/story/story_leagues.gd")
+const Act2Board := preload("res://game/story/act2_board.gd")
 ## Đời sống mở rộng v6: vườn nhà bên cạnh, võng, sạp hàng hoá (game/story/story_v6.gd); phước chùa/miếu.
 const StoryV6 := preload("res://game/story/story_v6.gd")
 const Blessings := preload("res://game/sim/blessings.gd")
 const Guidebook := preload("res://game/ui/guidebook.gd")
 const AchievementToast := preload("res://game/ui/achievement_toast.gd")
+## Menu Esc (tạm dừng / lưu / cài đặt / thoát) + cài đặt người chơi (âm lượng, toàn màn hình, chỉ đường người mới).
+const PauseMenu := preload("res://game/ui/pause_menu.gd")
+const GameSettings := preload("res://game/ui/game_settings.gd")
+## Cắt cảnh mở đầu có hình (miền Tây → sới gà hồi ức → gà chín cựa → mười năm sau), Esc bỏ qua.
+const IntroCutscene := preload("res://game/ui/intro_cutscene.gd")
 
 var world: World
 var dialog: DialogBox
@@ -42,6 +52,7 @@ var _last_money: int = -1
 var _last_level: int = -1
 ## Ánh sáng ngày/đêm (con của world) và đồng hồ góc trên phải (tự ẩn khi world ẩn).
 var day_night: Node2D
+var weather_fx: CanvasLayer
 var clock_hud: CanvasLayer
 ## Tầng đời sống/truyện (game/story/**).
 var life: RefCounted
@@ -57,6 +68,9 @@ var test_auto_cutscene: bool = false
 ## Sổ tay V (hướng dẫn + cây thành tựu + sổ tay) và thông báo "Thành tựu mới!" (game/ui, game/sim/achievements.gd).
 var guidebook: CanvasLayer
 var achievement_toast: CanvasLayer
+var pause_menu: PauseMenu
+## Màn «Ủng hộ tác giả» / «Bảng công đức» (menu Esc, màn tiêu đề, Chùa Khmer).
+var donate_screen: DonateScreen
 var _ach_timer: float = 0.0
 var _ach_prev: Dictionary = {}
 var _match_director: Node = null
@@ -69,6 +83,8 @@ func _ready() -> void:
 	# Pixel art ở mọi nơi: chữ/ảnh phóng nguyên lần không nhoè (nút nào cần mịn tự đặt LINEAR – vd. lớp ảnh bản đồ M).
 	get_tree().root.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	add_child(Audio.new()) # nhạc nền + âm thanh môi trường (game/audio/audio_director.gd)
+	add_child(PostFx.new()) # hậu kỳ màu + bloom + viền tối trên cảnh, dưới giao diện (game/fx/post_fx.gd)
+	GameSettings.apply() # âm lượng + toàn màn hình người chơi đã chỉnh (user://chick_fighter_settings.cfg)
 	dialog = DialogBox.new()
 	add_child(dialog)
 	var fade_layer := CanvasLayer.new()
@@ -87,10 +103,44 @@ func _ready() -> void:
 	guidebook.set("dialog", dialog)
 	guidebook.set("blocked", func() -> bool: return _busy or race != null)
 	add_child(guidebook)
+	pause_menu = PauseMenu.new()
+	pause_menu.guidebook = guidebook
+	pause_menu.save_requested.connect(save_all)
+	pause_menu.exit_requested.connect(_on_exit_requested)
+	add_child(pause_menu)
+	donate_screen = DonateScreen.new()
+	add_child(donate_screen) # sau pause_menu: nhận phím trước khi bảng tạm dừng nuốt
+	pause_menu.donate = donate_screen
 	life = StoryLife.new(self)
 	shops = StoryShops.new(self)
 	leagues = StoryLeagues.new(self)
 	v6 = StoryV6.new(self)
+	# Cảnh báo giả tưởng – một lần mỗi lần mở game, trước màn tiêu đề (game/ui/disclaimer_screen.gd).
+	var notice := DisclaimerScreen.new()
+	add_child(notice)
+	await notice.run()
+	_title_loop()
+
+
+## Lưu toàn bộ tiến trình (menu Esc "Lưu game", ngủ qua đêm dùng cùng bộ file).
+func save_all() -> void:
+	GameState.save()
+	Activities.save()
+	HomeState.save_state()
+	LifeState.save()
+	Achievements.save()
+	if world != null and world.map_overlay != null:
+		world.map_overlay.call("save_reveal")
+
+
+## Menu Esc: về màn hình tiêu đề hoặc thoát hẳn game.
+func _on_exit_requested(to_title: bool) -> void:
+	if not to_title:
+		get_tree().quit()
+		return
+	_busy = true
+	await _fade_to(1.0, 0.5)
+	_busy = false
 	_title_loop()
 
 
@@ -113,6 +163,13 @@ func _title_loop() -> void:
 	Audio.ambience({&"river": 0.25, &"crickets": 0.2})
 	await _fade_to(0.0, 0.8)
 	var choice: String = await title.run()
+	while choice in ["settings", "donate"]:
+		if choice == "donate":
+			await show_donate(false)
+		else:
+			pause_menu.open_settings_only()
+			await pause_menu.closed
+		choice = await title.run()
 	await _fade_to(1.0)
 	title.queue_free()
 	match choice:
@@ -153,17 +210,9 @@ func _title_loop() -> void:
 func _new_game() -> void:
 	_fade.color.a = 1.0
 	GameState.player_name = await dialog.ask_name("", "Tên của bạn là gì? (mặc định: Tư Gà)", "Tư Gà")
-	var cut := Cutscene.new()
-	add_child(cut)
-	Audio.music(&"memory")
-	Audio.ambience({&"crickets": 0.5, &"leaves": 0.2})
-	await cut.play([
-		["", "Xã Bình Kê, miền Tây Nam Bộ. Mười năm trước…"],
-		["", "Một buổi chiều, ông nội dắt thằng cháu bảy tuổi ra sân đình coi đá gà."],
-		["Ông nội", "Coi kỹ nghen con. Gà hay là gà biết đọc đối thủ: lúc nào tới, lúc nào lui."],
-		["Ông nội", "Hồi xưa vua Hùng kén rể, đòi voi chín ngà, gà chín cựa, ngựa chín hồng mao. Con gà chín cựa đó… là huyền thoại."],
-		["", "Mười năm sau."],
-	])
+	var intro: IntroCutscene = IntroCutscene.new()
+	add_child(intro)
+	await intro.play_intro()
 	_spawn_world()
 	# game mới: bản đồ M phủ sương lại từ đầu (chỉ hiện dần chỗ đã đi qua)
 	if world.map_overlay != null:
@@ -173,6 +222,7 @@ func _new_game() -> void:
 	await dialog.say([
 		["Mẹ", "%s ơi, dậy chưa con? Ăn sáng rồi ra sân đình kiếm chú Tư đi con. Chú dặn hoài à, nhớ về sớm nghen." % GameState.player_name],
 		[GameState.player_name, "Dạ, con đi liền!"],
+		["", "Mẹo: đi theo vệt chỉ đường dưới đất và dấu [!] vàng trên đầu người cần gặp. [M] mở bản đồ, [V] mở sổ tay, [Esc] tạm dừng / lưu game."],
 	])
 	GameState.stage = S.GO_CHU_TU
 	_refresh_status()
@@ -195,6 +245,12 @@ func _spawn_world() -> void:
 	day_night.world = world
 	day_night.add_light(World.SPAWN + Vector2(0, -24), 110.0, 1.0)
 	world.add_child(day_night)
+	# Thời tiết (mưa chiều, sương sáng, âm u, giông) phủ màn hình bản đồ; ẩn theo world.
+	weather_fx = WeatherFX.new()
+	weather_fx.name = "Weather"
+	weather_fx.follow = world
+	weather_fx.night_source = func() -> float: return DayNight.night_factor(GameState.minutes)
+	add_child(weather_fx)
 	clock_hud.world = world
 	guidebook.set("world", world)
 	_ach_prev = {}
@@ -263,6 +319,10 @@ func _on_interact(id: StringName) -> void:
 				if id == &"site":
 					await life.quest_deliver(&"site")
 				await run_activity(id)
+		&"garage":
+			await _open_garage()
+		&"racetrack":
+			await _racetrack()
 		&"cat_shop", &"market_chicken", &"market_eggs", &"market_food", &"market_gear", &"market_seeds", &"market_produce":
 			await shops.open(id)
 		&"thpt":
@@ -297,6 +357,12 @@ func _on_interact(id: StringName) -> void:
 
 
 ## Chạy một hoạt động của ActivityRunner (bờ nam, lớp THPT, nghề làm thêm) rồi cập nhật tiến độ quest.
+## Mở màn ủng hộ (board = Bảng công đức ở chùa) và chờ đóng.
+func show_donate(board: bool) -> void:
+	donate_screen.open_screen(board)
+	await donate_screen.closed
+
+
 func run_activity(id: StringName) -> void:
 	await activities.run(id)
 	await life.after_activity(id)
@@ -380,6 +446,113 @@ func _run_race(_node_name: String, rider: Dictionary) -> void:
 	await dialog.say(lines)
 
 
+## Tiệm Sửa xe Bảy Đen (game/ui/garage_screen.gd): độ sơn/tem/trái/bình xăng/pô/vỏ/đèn, mua xe mới.
+func _open_garage() -> void:
+	await _fade_to(1.0, 0.25)
+	var shop := GarageScreen.new()
+	add_child(shop)
+	await _fade_to(0.0, 0.25)
+	var res: Dictionary = await shop.run()
+	await _fade_to(1.0, 0.25)
+	if is_instance_valid(shop): # tiệm tự queue_free khi đóng (Esc) – đừng giải phóng lần nữa
+		shop.queue_free()
+	_refresh_status()
+	await _fade_to(0.0, 0.25)
+	if (res.get("jobs", []) as Array).size() > 0:
+		await dialog.say([["Bảy Đen", "Xe ngon rồi đó con. Chạy từ từ, đội nón bảo hiểm đàng hoàng nghen – muốn đua thì vô trường đua Bình Kê, ngoài đường cấm à!"]])
+
+
+## Trường đua Bình Kê (thay nhà thờ): chọn đường đua, đóng phí, đua đối kháng (game/world/race/brawl_race.gd).
+func _racetrack() -> void:
+	if BikeState.entered_on(GameState.day):
+		await dialog.say([["Ông bầu trường đua",
+			"Hôm nay con đua rồi. Trường đua mỗi người mỗi ngày chỉ ghi danh một lần thôi – mai quay lại nghen!"]])
+		return
+	var options: Array = []
+	var details: Array = []
+	var ids: Array[StringName] = []
+	for cid in BrawlRace.ORDER:
+		var info: Dictionary = BrawlRace.course_info(cid)
+		var rec: Dictionary = BikeState.record(cid)
+		var open: bool = BrawlRace.unlocked(cid)
+		var best: String = ("kỷ lục: hạng %d" % int(rec["best"])) if int(rec["best"]) > 0 else "chưa đua"
+		options.append(String(info["name"]) if open else "%s (khóa)" % String(info["name"]))
+		var prizes: Array = info["prize"]
+		details.append("Phí %s · Nhất %s · Nhì %s · Ba %s · %d đối thủ · %s" % [GameState.money_text(int(info["entry"])),
+			GameState.money_text(int(prizes[0])), GameState.money_text(int(prizes[1])), GameState.money_text(int(prizes[2])),
+			int(info["rivals"]), best] if open else "Về top 3 ở đường trước mới được ghi danh đường này.")
+		ids.append(cid)
+	options.append("Thôi, để bữa khác")
+	details.append("")
+	var stats: Dictionary = BikeState.stats()
+	var model: Dictionary = BikeParts.model(StringName(BikeState.current().get("model", "dream")))
+	var intro: String = "Trường đua kín, có cứu thương trực sẵn. Mỗi ngày chỉ đua một lần. Xe của con: %s – tối đa %d km/h. Đua thì đánh qua đánh lại trên xe, té là mất thời gian đó nghen." % [
+		String(model.get("name", "Dream")), int(BikeParts.top_kmh(stats))]
+	var pick: int = await dialog.choose("Ông bầu trường đua", intro, options, details, options.size() - 1)
+	if pick < 0 or pick >= ids.size():
+		return
+	var cid: StringName = ids[pick]
+	if not BrawlRace.unlocked(cid):
+		await dialog.say([["Ông bầu trường đua", "Đường này dành cho dân có hạng. Về top 3 ở đường trước rồi tính nghen."]])
+		return
+	var fee: int = int(BrawlRace.course_info(cid)["entry"])
+	if GameState.money < fee:
+		await dialog.say([["Ông bầu trường đua", "Phí vô cửa %s mà con hổng đủ tiền. Đi làm thêm rồi quay lại." % GameState.money_text(fee)]])
+		return
+	GameState.money -= fee
+	BikeState.mark_entered(GameState.day)
+	_refresh_status()
+	await _run_brawl_race(cid)
+	if world != null:
+		await _check_bedtime()
+
+
+func _run_brawl_race(cid: StringName) -> void:
+	Audio.music(&"", 0.4)
+	await _fade_to(1.0, 0.3)
+	world.set_active(false)
+	_battle_seed += 1
+	var game: Node = BrawlRace.new()
+	game.call("setup", cid, _battle_seed)
+	add_child(game)
+	race = game
+	await _fade_to(0.0, 0.3)
+	var result: Dictionary = await game.call("run")
+	await _fade_to(1.0, 0.3)
+	race = null
+	game.queue_free()
+	Audio.engine(false)
+	world.set_active(true)
+	Audio.music(&"village")
+	await _fade_to(0.0, 0.3)
+	var boss: String = "Ông bầu trường đua"
+	if bool(result.get("cancelled", false)):
+		await dialog.say([[boss, "Bỏ cuộc giữa chừng thì mất phí nghen con. Lần sau ráng chạy hết đường."]])
+		return
+	GameState.spend_time(GameState.time_cost(&"race"))
+	var place: int = int(result.get("place", 0))
+	var first: bool = BikeState.record_race(cid, place, GameState.day)
+	var prize: int = BrawlRace.prize_for(cid, place, first)
+	if prize > 0:
+		GameState.money += prize
+	_refresh_status()
+	var lines: Array = []
+	var racers: int = int(result.get("racers", 0))
+	var summary: String = "Về hạng %d/%d · %s · đánh té %d tay đua · té xe %d lần · tối đa %d km/h." % [place, racers,
+		BrawlRace._time_text(float(result.get("time", 0.0))), int(result.get("knockouts", 0)), int(result.get("crashes", 0)),
+		int(result.get("top_kmh", 0.0))]
+	lines.append(["", summary])
+	if place == 1:
+		lines.append([boss, "Nhất! Cả khán đài hú hét. Thưởng nóng %s!" % GameState.money_text(prize)])
+	elif prize > 0:
+		lines.append([boss, "Có giải rồi! Thưởng %s." % GameState.money_text(prize)])
+	else:
+		lines.append([boss, "Chưa có giải. Ghé tiệm Bảy Đen độ thêm trái, bình xăng, pô rồi quay lại phục thù!"])
+	if prize > 0 and not first:
+		lines.append(["", "Hôm nay đã lãnh thưởng đường này rồi nên chỉ được 1/10 tiền thưởng."])
+	await dialog.say(lines)
+
+
 func _refresh_status() -> void:
 	if world == null:
 		return
@@ -425,9 +598,10 @@ func _refresh_status() -> void:
 			objective = "Về nhà"
 			target = &"home"
 	if LifeState.finale_act1:
+		# Act 2: chỉ ghi chữ, không tự chỉ đường – người chơi bấm chỗ trên bản đồ M mới hiện đường + mũi tên
 		var pick: Array = life.objective()
 		objective = String(pick[0])
-		target = StringName(pick[1])
+		target = &""
 	var status: String = "%s · %s" % [GameState.player_name, GameState.money_text(GameState.money)]
 	if GameState.stage >= S.TUTORIAL:
 		status += " · %s Lv%d" % [GameState.chicken_name, GameState.level]
@@ -435,7 +609,7 @@ func _refresh_status() -> void:
 		status += " · Tech %d · Bio %d" % [GameState.technology, GameState.biotech]
 		if GameState.kho_ga > 0.0:
 			status += " · Khô Gà %s kg" % String.num(GameState.kho_ga, 2)
-	world.set_status(status, objective, target)
+	world.set_status(status, objective, target, life.board() if LifeState.finale_act1 else [])
 	world.label_overrides = life.label_overrides()
 
 
@@ -782,13 +956,23 @@ func run_match(side: Dictionary, config: Dictionary) -> Dictionary:
 	return out
 
 
+## Nhạc thắng trận theo gà của người chơi (gà vừa đá – BattleDirector.last_match): Gà ác cao bồi có bản miền Viễn Tây
+## riêng (jingle_victory_western), các gà khác dùng chung.
+static func victory_jingle() -> StringName:
+	var breed: int = GameState.breed
+	var sides: Array = BattleDirector.last_match.get("sides", [])
+	if not sides.is_empty() and (sides[0] as Dictionary).has("breed"):
+		breed = int(sides[0]["breed"])
+	return &"victory_western" if GameState.Breeds.kit_of(breed) == &"ac" else &"victory"
+
+
 ## Kết quả thường của một trận: tiền thưởng / giải (tournament_result – đã gồm record_result), EXP (ResultScreen
 ## cộng), Thể trạng (thua −15 qua record_result). extra: dòng thêm cho màn kết quả (vd. tiền phạt).
 func settle_match(side: Dictionary, config: Dictionary, won: bool, result: Dictionary, extra: Array[String] = []) -> Dictionary:
 	var mode: String = String(config.get("mode", "normal"))
 	var tid: StringName = StringName(config.get("tid", ""))
 	var prize: int = int(config.get("prize", 0))
-	Audio.jingle(&"victory" if won else &"defeat")
+	Audio.jingle(victory_jingle() if won else &"defeat")
 	var screen := ResultScreen.new()
 	screen.won = won
 	if tid != &"":
@@ -801,7 +985,10 @@ func settle_match(side: Dictionary, config: Dictionary, won: bool, result: Dicti
 				if int(info.get("prize_biotech", 0)) > 0:
 					screen.rewards.append("+%d Biotech" % int(info["prize_biotech"]))
 		else:
-			screen.rewards.append("Bị loại – tuần sau đăng ký lại. Không mất tiền, không mất gà")
+			if bool(info.get("retry_round", false)):
+				screen.rewards.append("Chưa bị loại – tối giải kế tiếp (%s) đá lại vòng này" % StoryLeagues.match_days_text(tid))
+			else:
+				screen.rewards.append("Bị loại – tuần sau đăng ký lại. Không mất tiền, không mất gà")
 	elif won and prize > 0:
 		GameState.money += prize
 		screen.rewards.append("Tiền thưởng: +%s" % GameState.money_text(prize))
@@ -811,6 +998,13 @@ func settle_match(side: Dictionary, config: Dictionary, won: bool, result: Dicti
 		screen.rewards.append("Thắng tuyệt đối – không mất máu!")
 	for line in extra:
 		screen.rewards.append(line)
+	# Thua thì phải biết vì sao: một dòng phân tích; thua vòng Liên tỉnh thì thêm đề bài sửa lỗi lên bảng mục tiêu.
+	if not won and result.has("stats") and mode != "tutorial":
+		var why: Dictionary = Act2Board.analyse(result["stats"], GameState.level, int(side.get("lv", GameState.level)))
+		screen.rewards.append("Vì sao thua: %s" % String(why["text"]))
+		if tid == Act2Board.TID and bool(GameState.TOURNAMENTS.get(tid, {}).get("retry_round", false)):
+			Act2Board.note_loss(why)
+			screen.rewards.append("Ghi lên bảng mục tiêu: %s" % String(why["task"].get("text", "")))
 	screen.exp_gain = GameState.battle_exp(side, won)
 	add_child(screen)
 	await _fade_to(0.0, 0.3)

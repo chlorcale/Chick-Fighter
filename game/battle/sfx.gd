@@ -16,7 +16,8 @@ func _ready() -> void:
 		_build_all()
 	for i in range(10):
 		var player := AudioStreamPlayer.new()
-		player.bus = &"Master"
+		# Bus Sfx (AudioDirector) để thanh "Hiệu ứng âm thanh" trong cài đặt chỉnh được; chưa có bus → Master.
+		player.bus = &"Sfx" if AudioServer.get_bus_index(&"Sfx") >= 0 else &"Master"
 		add_child(player)
 		_players.append(player)
 
@@ -27,7 +28,8 @@ func play(sound: StringName, volume_db: float = 0.0, pitch: float = 1.0) -> void
 	var player: AudioStreamPlayer = _players[_next]
 	_next = (_next + 1) % _players.size()
 	player.stream = _streams[sound]
-	player.volume_db = volume_db
+	# Bus Sfx sẵn -4 dB (AudioDirector.DEFAULT_BUS_DB): bù lại để tiếng sinh bằng code giữ mức cũ.
+	player.volume_db = volume_db + (4.0 if player.bus == &"Sfx" else 0.0)
 	player.pitch_scale = pitch
 	player.play()
 

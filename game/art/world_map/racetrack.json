@@ -1,0 +1,23 @@
+{
+ "version": 2,
+ "atlas": "res://game/art/world_map/racetrack.png",
+ "origin": [
+  1824,
+  2116
+ ],
+ "size": [
+  172,
+  202
+ ],
+ "split": 112,
+ "sort_y": 2316,
+ "gate": [
+  1909,
+  2334
+ ],
+ "hide": [
+  "N_nha_tho_tuong"
+ ],
+ "frames": 8,
+ "frame_ms": 80
+}

@@ -70,10 +70,12 @@ const TABLE: Dictionary = {
 			"launch": 620.0, "box": Rect2(-20, -160, 100, 150)}],
 		"cancel": ["SP"]},
 	# ---------------------------------------------------------------- đặc biệt
-	# Laze Kính Đen: tia laze ngang tầm đầu, kéo tới mép sân (beam + hộp dài). Giữ H để lặp f4–f6 (tối đa 4 lượt).
+	# Laze Kính Đen: tia laze ngang tầm đầu, mọc dần từ kính ra tới ~400 px (beam range; hộp dài bị cắt theo đầu tia).
+	# Giữ H để lặp f4–f6 (tối đa 4 lượt).
 	# Đánh liên tục: nhịp mở, 2 nhịp mỗi lượt, nhịp cuối hất văng + nản chí. Ngồi xuống thì tia bay qua đầu.
 	&"laze_kinh": {"name": "Laze Kính Đen", "tag": "SP_LazeKinh", "cat": "SP", "hold": [3, 5, 4],
-		"beam": {"frames": [2, 6], "y": -96.0, "x0": 34.0, "color": Color(1.0, 0.15, 0.25), "width": 10.0},
+		"beam": {"frames": [2, 6], "y": -96.0, "x0": 34.0, "color": Color(1.0, 0.15, 0.25), "width": 10.0,
+			"range": 400.0, "start": 92.0, "grow": 34.0},
 		"hits": [
 			{"frames": [2], "dmg": 3, "react": &"nhe", "level": Level.MID, "kb": 6.0, "hitstop": 3,
 				"box": Rect2(-4, -110, 1100, 28)},
@@ -144,10 +146,11 @@ const TABLE: Dictionary = {
 				"launch": 700.0, "box": Rect2(-10, -130, 150, 130), "burn": {"ticks": 240, "every": 60, "dmg": 1}},
 		],
 		"cancel": []},
-	# Laze Quét (không đỡ được): tia ngang cả sân (f3) rồi quét chéo xuống đất gần dần (f4–f8), nổ dây chuyền f9.
+	# Laze Quét (không đỡ được): tia ngang phóng nhanh tới ~460 px (f3) rồi quét chéo xuống đất gần dần (f4–f8), nổ f9.
 	&"laze_quet": {"name": "Laze Quét", "tag": "SUP_LazeQuet", "cat": "SUPER", "cost": 2, "unblockable": true,
 		"freeze_text": "LAZE QUÉT!",
-		"beam": {"frames": [2, 2], "y": -98.0, "x0": 34.0, "color": Color(1.0, 0.1, 0.2), "width": 14.0},
+		"beam": {"frames": [2, 2], "y": -98.0, "x0": 34.0, "color": Color(1.0, 0.1, 0.2), "width": 14.0,
+			"range": 460.0, "start": 92.0, "grow": 70.0},
 		"hits": [
 			{"frames": [2], "dmg": 6, "react": &"nang", "level": Level.MID, "kb": 10.0, "hitstop": 5,
 				"box": Rect2(-4, -118, 1100, 40)},

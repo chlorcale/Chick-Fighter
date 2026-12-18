@@ -27,6 +27,7 @@ signal achievement_event(id: StringName)
 
 ## Bản đồ v6 (D:/GameArt/Chick_Fighter_World_Map_Expanded_v6.aseprite): 720 px đất mới phía bắc (ruộng, ao tôm, ruộng
 ## muối, chùa Khmer…), xóm cũ dời xuống +720, nhà mình dời ra ngã ba kho lúa.
+const Weather := preload("res://game/sim/weather.gd")
 const MAP_SIZE: Vector2i = Vector2i(5120, 2880)
 const SPAWN: Vector2 = Vector2(1524, 1602)
 ## Mức thu phóng mặc định (nấc thật lấy từ ViewSettings – nhớ giữa các lần chơi).
@@ -38,6 +39,8 @@ const STATUS_FS: int = UISkin.FS_SMALL
 ## Dải nhắc phím góc dưới phải.
 const HELP_KEYS: Array = [["WASD", "Đi"], ["E", "Tương tác · lên/xuống xe"], ["M", "Bản đồ"], ["N", "Bản đồ nhỏ"], ["V", "Sổ tay"]]
 const ViewSettings := preload("res://game/world/view_settings.gd")
+## Cài đặt người chơi: "Chỉ đường cho người mới" (tự vẽ đường vàng tới mục tiêu mới, dấu "!" to trên đầu mục tiêu).
+const GameSettings := preload("res://game/ui/game_settings.gd")
 ## Tốc độ chuyển mượt giữa hai nấc thu phóng (1/giây) và tốc độ camera bám theo người chơi.
 const ZOOM_LERP: float = 12.0
 const CAMERA_FOLLOW: float = 8.0
@@ -95,6 +98,8 @@ const FERRY_SHEET: Texture2D = preload("res://game/art/world/ferry_rowing.png")
 const BIKE_START: Vector2 = Vector2(1566, 1610)
 
 ## Địa danh (bản đồ lớn, mục tiêu chỉ đường). "pos" = chỗ đứng trước cửa (đi tới được), "icon" = kiểu biểu tượng.
+## Cổng trường đua (thay nhà thờ) – tools/art/build_racetrack.py GATE.
+const RACETRACK_GATE: Vector2 = Vector2(1909, 2334)
 const PLACES: Dictionary = {
 	&"home": {"name": "Nhà mình (ngã ba kho lúa)", "pos": Vector2(1524, 1590), "icon": "home"},
 	&"farm_house": {"name": "Nhà vườn (trồng cây)", "pos": Vector2(1778, 1594), "icon": "home"},
@@ -108,6 +113,8 @@ const PLACES: Dictionary = {
 	&"market": {"name": "Chợ Bình Kê", "pos": Vector2(2480, 1680), "icon": "market"},
 	&"floating_market": {"name": "Chợ nổi", "pos": Vector2(2700, 1450), "icon": "boat"},
 	&"cat_shop": {"name": "Xe khô gà Lão Gà Khô", "pos": Vector2(2968, 1764), "icon": "cart"},
+	&"garage": {"name": "Tiệm Sửa xe Bảy Đen (độ xe)", "pos": Vector2(3268, 1900), "icon": "shop"},
+	&"racetrack": {"name": "Trường đua Bình Kê", "pos": RACETRACK_GATE, "icon": "star"},
 	&"market_produce": {"name": "Xe thu mua nông sản, cá – Mèo Lịch Sự", "pos": Vector2(2454, 1464), "icon": "cart"},
 	&"market_seeds": {"name": "Xe hạt giống – Chú Walter", "pos": Vector2(2485, 1622), "icon": "cart"},
 	&"thpt": {"name": "Trường THPT Bình Kê", "pos": Vector2(4540, 1033), "icon": "school"},
@@ -120,7 +127,7 @@ const PLACES: Dictionary = {
 	&"chua_khmer": {"name": "Chùa Khmer (chùa Kho Me)", "pos": Vector2(4542, 362), "icon": "temple"},
 	&"chua": {"name": "Chùa Bình Kê", "pos": Vector2(3238, 2482), "icon": "temple"},
 	&"mieu_truong_con": {"name": "Miếu Ông Trường Con", "pos": Vector2(1306, 2334), "icon": "temple"},
-	&"mieu_ong": {"name": "Miếu Ông", "pos": Vector2(2478, 2574), "icon": "temple"},
+	&"mieu_ong": {"name": "Miếu Quan Công", "pos": Vector2(2478, 2574), "icon": "temple"},
 	&"kho_lua": {"name": "Kho lúa", "pos": Vector2(1230, 1946), "icon": "site"},
 	&"cho_hang_hoa": {"name": "Sạp hàng hoá (bán nông sản, mua hạt giống)", "pos": Vector2(3070, 1702), "icon": "market"},
 	&"hill_spar": {"name": "Sân tập gà trên đồi (đấu tập)", "pos": Vector2(3815, 1641), "icon": "arena"},
@@ -151,6 +158,10 @@ const INTERACTABLES: Array[Dictionary] = [
 	{"id": &"tha_dieu", "pos": Vector2(480, 1562), "radius": 18.0, "label": "Bờ đê ruộng – thả diều", "hint": &"tha_dieu"},
 	# --- chợ, trường, sân gà
 	{"id": &"cat_shop", "pos": Vector2(2968, 1764), "radius": 22.0, "label": "Lão Gà Khô – khô gà lá chanh"},
+	# Tiệm sửa xe Bảy Đen (chợ Bình Kê): độ xe, mua xe mới – game/ui/garage_screen.gd.
+	{"id": &"garage", "pos": Vector2(3268, 1900), "radius": 24.0, "label": "Tiệm Sửa xe Bảy Đen – độ xe, mua xe"},
+	# Trường đua (thay nhà thờ cũ): đua xe đối kháng – game/world/race/brawl_race.gd.
+	{"id": &"racetrack", "pos": RACETRACK_GATE, "radius": 26.0, "label": "Trường đua Bình Kê – đua xe đối kháng"},
 	{"id": &"market_chicken", "pos": Vector2(3035, 1567), "radius": 18.0, "label": "Xe gà giống – Mèo Đen Vỗ Tay"},
 	{"id": &"market_eggs", "pos": Vector2(3112, 1725), "radius": 18.0, "label": "Xe trứng gà giống – Doge Trứng"},
 	{"id": &"market_food", "pos": Vector2(3186, 1766), "radius": 16.0, "label": "Sạp gạo, lúa, cám"},
@@ -180,7 +191,7 @@ const INTERACTABLES: Array[Dictionary] = [
 	{"id": &"chua_khmer", "pos": Vector2(4542, 362), "radius": 22.0, "label": "Chùa Khmer – thắp hương, xin xăm", "hint": &"xin_xam"},
 	{"id": &"chua", "pos": Vector2(3238, 2482), "radius": 22.0, "label": "Chùa Bình Kê – thắp hương, xin xăm", "hint": &"xin_xam"},
 	{"id": &"mieu_truong_con", "pos": Vector2(1306, 2334), "radius": 16.0, "label": "Miếu Ông Trường Con – thắp nhang khấn gà", "hint": &"mieu_truong_con"},
-	{"id": &"mieu_ong", "pos": Vector2(2478, 2574), "radius": 16.0, "label": "Miếu Ông – thắp nhang khấn gà", "hint": &"mieu_truong_con"},
+	{"id": &"mieu_ong", "pos": Vector2(2478, 2574), "radius": 16.0, "label": "Miếu Quan Công – thắp nhang khấn gà", "hint": &"mieu_truong_con"},
 	{"id": &"ruong_muoi", "pos": Vector2(3662, 358), "radius": 22.0, "label": "Ruộng muối – phụ cào muối, mua muối hột", "hint": &"ruong_muoi"},
 	{"id": &"ruong_rau", "pos": Vector2(130, 882), "radius": 22.0, "label": "Ruộng rau – phụ hái rau, mua rau sỉ", "hint": &"ruong_rau"},
 	{"id": &"ao_tom", "pos": Vector2(1782, 402), "radius": 22.0, "label": "Ao tôm – kéo lưới, mua tôm đất, cá rô", "hint": &"ao_tom"},
@@ -301,6 +312,13 @@ const MEME_BARKS: Dictionary = {
 		"lines": ["Dạ, thu mua rau, cá ạ.", "Dạ, cá lóc câu được tui mua hết ạ.", "Giá chợ hôm nay, sòng phẳng ạ.", "Dạ, mời quý khách ghé ạ."]},
 }
 
+## Clip mèo đen vỗ tay (tải từ YouTube Shorts vxiG8wKqATc theo yêu cầu chủ dự án, 6 s, có tiếng): khung TV nhỏ nổi trên đầu
+## người bán xe gà giống suốt lúc mua bán (StoryShops.open → show_meme_clip / hide_meme_clip), lặp lại; nhạc nền tắt tạm.
+const MEO_DEN_CLIP: String = "res://game/art/world_map/meo_den_clip.ogv"
+const MEO_DEN_CLIP_SIZE: Vector2 = Vector2(70, 75)
+var meme_clip: Node2D
+var _clip_muted: Dictionary = {}
+
 var player: WorldPlayer
 var map_view: MapView
 var market_crowd: Node2D
@@ -325,6 +343,10 @@ var _race_cue_time: float = 0.0
 var _race_rev_cd: float = 0.0
 var objective_text: String = ""
 var marker_target: StringName = &""
+## Đích mà World tự bật chỉ đường (trợ giúp người mới); người chơi tự chọn đích khác trên bản đồ M thì không đè.
+var auto_guide_id: StringName = &""
+## Thời gian (giây) còn nháy dải mục tiêu sau khi đổi mục tiêu.
+var _objective_flash: float = 0.0
 ## Câu nhắc [E] theo ngữ cảnh do main.gd đặt (id → chữ), vd. "Vô lớp – Thứ 3 sáng", "Sới Liên tỉnh – vòng 2 tối nay".
 var label_overrides: Dictionary = {}
 ## false khi đang chơi hoạt động: tắt nhắc [E] và tương tác của World (mini-game tự đọc phím).
@@ -355,6 +377,10 @@ var _prompt: Label
 var _prompt_art: Control
 var _status: Label
 var _objective: Label
+## Bảng mục tiêu Act 2 (Act2Board): mỗi dòng một Label bấm được → vẽ đường tới đó (không tự vẽ).
+var _board: VBoxContainer
+var board_lines: Array = []
+var _board_guide: StringName = &""
 var _status_panel: PanelContainer
 var _help: Control
 var _marker: Node2D
@@ -428,6 +454,9 @@ func _ready() -> void:
 	map_view.set_node_sort_y("A_cau_van_noi_dai", 1079.0)
 	map_view.set_node_sort_y("C_cau_tau_ben_do", 1189.0)
 	_build_fishers()
+	_build_shop_front()
+	_build_racetrack()
+	_build_map_patches()
 	# Cá, vịt: vật thể rời bơi vòng vòng trong đúng ao/ruộng của chúng (ẩn layer bản đồ chạy thẳng ra khỏi ao).
 	pond_life = PondLifeScript.new()
 	pond_life.name = "PondLife"
@@ -540,8 +569,17 @@ func _build_ui() -> void:
 	strip.add_theme_stylebox_override("panel", UISkin.panel_style(&"tooltip", 2.0))
 	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(strip)
+	var strip_col := VBoxContainer.new()
+	strip_col.add_theme_constant_override("separation", 1)
+	strip_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_child(strip_col)
 	_objective = UISkin.label("", STATUS_FS, UISkin.INK_RED, true)
-	strip.add_child(_objective)
+	strip_col.add_child(_objective)
+	_board = VBoxContainer.new()
+	_board.add_theme_constant_override("separation", 0)
+	_board.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_board.visible = false
+	strip_col.add_child(_board)
 	# Nhắc phím [E]: Label giữ chữ (test/logic đọc .text, .visible) nhưng không tự vẽ; con _prompt_art vẽ phím gỗ.
 	_prompt = _label(Vector2.ZERO, UISkin.FS_BODY, UISkin.INK, false)
 	_prompt.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
@@ -640,7 +678,10 @@ func _hud_rects() -> Array[Rect2]:
 
 ## Bảng trạng thái: chữ dài quá STATUS_MAX_W thì xuống dòng; co lại vừa chữ; bản đồ nhỏ nằm ngay dưới bảng.
 func _layout_status() -> void:
-	for label in [_status, _objective]:
+	var labels: Array = [_status, _objective]
+	if _board != null:
+		labels.append_array(_board.get_children())
+	for label in labels:
 		var l := label as Label
 		var w: float = UISkin.text_size(l.text, STATUS_FS, true).x
 		if w > STATUS_MAX_W:
@@ -676,13 +717,110 @@ func set_active(active: bool) -> void:
 
 
 ## Dòng trạng thái + mục tiêu. target: id bất kỳ trong MARKER_TARGETS, PLACES hoặc INTERACTABLES (&"" = không chỉ).
-func set_status(status: String, objective: String, target: StringName) -> void:
+func set_status(status: String, objective: String, target: StringName, board: Array = []) -> void:
 	_status.text = status
 	_objective.text = "➤ " + objective
-	_objective.get_parent().visible = objective != ""
+	_strip().visible = objective != ""
+	_set_board(board)
 	_layout_status()
+	var changed: bool = objective != objective_text or target != marker_target
 	objective_text = objective
 	marker_target = target
+	if changed:
+		_on_objective_changed(objective, target)
+
+
+## Dải giấy mục tiêu (PanelContainer bọc _objective + _board).
+func _strip() -> Control:
+	return _objective.get_parent().get_parent() as Control
+
+
+## Dựng lại các dòng bảng mục tiêu khi chữ đổi. board: [[chữ, id mục tiêu], …].
+func _set_board(board: Array) -> void:
+	if _board == null:
+		return
+	var same: bool = board.size() == board_lines.size()
+	if same:
+		for i in range(board.size()):
+			if String(board[i][0]) != String(board_lines[i][0]) or StringName(board[i][1]) != StringName(board_lines[i][1]):
+				same = false
+				break
+	if same:
+		_paint_board()
+		return
+	board_lines = board.duplicate(true)
+	for child in _board.get_children():
+		_board.remove_child(child)
+		child.queue_free()
+	for line in board_lines:
+		var target: StringName = StringName(line[1])
+		var row: Label = UISkin.label(String(line[0]), STATUS_FS, UISkin.INK, false)
+		row.set_meta("target", target)
+		if target != &"":
+			row.mouse_filter = Control.MOUSE_FILTER_STOP
+			row.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			row.tooltip_text = "Bấm để chỉ đường (bấm lại để tắt)"
+			row.gui_input.connect(_on_board_input.bind(target))
+			row.mouse_entered.connect(func() -> void: row.modulate = Color(1.25, 1.1, 0.8))
+			row.mouse_exited.connect(func() -> void: row.modulate = Color.WHITE)
+		else:
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_board.add_child(row)
+	_board.visible = not board_lines.is_empty()
+	_paint_board()
+	_layout_status()
+
+
+## Dòng đang được chỉ đường tô đỏ mực.
+func _paint_board() -> void:
+	var current: StringName = StringName(map_overlay.get("guide_id")) if map_overlay != null else &""
+	for row in _board.get_children():
+		var l := row as Label
+		var on: bool = current != &"" and StringName(l.get_meta("target", &"")) == current
+		l.add_theme_color_override("font_color", UISkin.INK_RED if on else UISkin.INK)
+
+
+func _on_board_input(event: InputEvent, target: StringName) -> void:
+	var mb := event as InputEventMouseButton
+	if mb == null or not mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	pick_board_target(target)
+	get_viewport().set_input_as_handled()
+
+
+## Người chơi chọn một dòng bảng mục tiêu: vẽ đường tới đó (đang chỉ chỗ đó thì tắt). Trả về true nếu có đường.
+func pick_board_target(target: StringName) -> bool:
+	if map_overlay == null or target == &"" or target_position(target) == null:
+		return false
+	if StringName(map_overlay.get("guide_id")) == target:
+		map_overlay.call("clear_guide")
+		_paint_board()
+		return false
+	auto_guide_id = &""
+	map_overlay.call("set_guide", target)
+	_paint_board()
+	return true
+
+
+## Mục tiêu mới: nháy dải mục tiêu, và (trợ giúp người mới bật) tự vẽ đường vàng tới đó.
+## Người chơi đang tự chỉ đường tới chỗ khác (bản đồ M) thì giữ nguyên đường của họ.
+func _on_objective_changed(objective: String, target: StringName) -> void:
+	if objective != "":
+		_objective_flash = 3.0
+	if map_overlay == null:
+		return
+	var current: StringName = StringName(map_overlay.get("guide_id"))
+	var mine: bool = current == &"" or current == auto_guide_id
+	if not GameSettings.guide_on() or not mine:
+		return
+	if target == &"" or target_position(target) == null:
+		if current != &"" and current == auto_guide_id:
+			map_overlay.call("clear_guide")
+		auto_guide_id = &""
+		return
+	if current != target:
+		map_overlay.call("set_guide", target)
+	auto_guide_id = target
 
 
 func is_blocked(x: int, y: int) -> bool:
@@ -768,6 +906,7 @@ func nav_size() -> Vector2i:
 
 func _process(delta: float) -> void:
 	_time += delta
+	_update_objective_flash(delta)
 	_update_camera(delta)
 	_update_ferry(delta)
 	_update_audio()
@@ -861,19 +1000,74 @@ static func compass(dir: Vector2) -> String:
 	return names[index]
 
 
+## Chỗ đang chỉ trên màn hình (dấu trên đầu + mũi tên mép màn hình "Tên · khoảng cách"): chỗ người chơi tự bấm
+## trên bản đồ M nếu có, không thì mục tiêu cốt truyện (Act 1 – hướng dẫn ban đầu; Act 2 mục tiêu luôn rỗng).
+func shown_target() -> StringName:
+	if map_overlay != null:
+		var gid: StringName = StringName(map_overlay.get("guide_id"))
+		if gid != &"":
+			return gid
+	return marker_target
+
+
 func _draw_marker() -> void:
 	if interactions_enabled:
 		_draw_activity_hints()
 		_draw_vehicle_markers()
 	_draw_race_cue()
-	var target: Variant = target_position(marker_target)
+	var shown: StringName = shown_target()
+	var target: Variant = target_position(shown)
 	if target == null:
 		return
-	var anchor: Vector2 = MARKER_TARGETS.get(marker_target, (target as Vector2) + Vector2(0, -40))
-	var p: Vector2 = anchor + Vector2(0, sin(_time * 5.0) * 3.0)
-	var arrow := PackedVector2Array([p + Vector2(-6, -8), p + Vector2(6, -8), p])
-	_marker.draw_colored_polygon(arrow, Color(1.0, 0.85, 0.2))
-	_marker.draw_polyline(PackedVector2Array([arrow[0], arrow[1], arrow[2], arrow[0]]), Color(0.3, 0.15, 0.0), 1.0)
+	var anchor: Vector2 = MARKER_TARGETS.get(shown, (target as Vector2) + Vector2(0, -40))
+	_draw_quest_marker(anchor, GameSettings.guide_on())
+
+
+## Dấu mục tiêu trên đầu người/chỗ cần tới: mũi tên vàng nhấp nhô. Trợ giúp người mới bật: to gấp đôi, thêm huy hiệu
+## tròn có dấu "!" và quầng sáng phập phồng để nhìn từ xa cũng thấy.
+func _draw_quest_marker(anchor: Vector2, big: bool) -> void:
+	var ink := Color(0.3, 0.15, 0.0)
+	var gold := Color(1.0, 0.85, 0.2)
+	var bob: float = roundf(sin(_time * 5.0) * (4.0 if big else 3.0))
+	var p: Vector2 = anchor + Vector2(0, bob)
+	if not big:
+		var tri := PackedVector2Array([p + Vector2(-6, -8), p + Vector2(6, -8), p])
+		_marker.draw_colored_polygon(tri, gold)
+		_marker.draw_polyline(PackedVector2Array([tri[0], tri[1], tri[2], tri[0]]), ink, 1.0)
+		return
+	# quầng sáng
+	var glow: float = 0.5 + 0.5 * sin(_time * 3.0)
+	_marker.draw_circle(p + Vector2(0, -22), 15.0 + glow * 3.0, Color(1.0, 0.9, 0.35, 0.16 + glow * 0.12))
+	# mũi tên to chỉ xuống
+	var arrow := PackedVector2Array([p + Vector2(-9, -11), p + Vector2(-4, -11), p + Vector2(-4, -16), p + Vector2(4, -16),
+		p + Vector2(4, -11), p + Vector2(9, -11), p])
+	_marker.draw_colored_polygon(arrow, gold)
+	_marker.draw_polyline(arrow + PackedVector2Array([arrow[0]]), ink, 1.5)
+	# huy hiệu tròn "!"
+	var c: Vector2 = p + Vector2(0, -27)
+	_marker.draw_circle(c, 9.0, ink)
+	_marker.draw_circle(c, 7.5, gold)
+	_marker.draw_circle(c + Vector2(-2.5, -2.5), 2.0, Color(1, 1, 0.85, 0.8))
+	_marker.draw_rect(Rect2(c + Vector2(-1.5, -5), Vector2(3, 6)), ink)
+	_marker.draw_rect(Rect2(c + Vector2(-1.5, 3), Vector2(3, 2.5)), ink)
+
+
+## Dải mục tiêu (bảng trạng thái góc trái) nháy sáng vài giây sau khi đổi mục tiêu.
+func _update_objective_flash(delta: float) -> void:
+	if _objective == null:
+		return
+	var strip: Control = _strip()
+	if _board != null and _board.visible and map_overlay != null:
+		var g: StringName = StringName(map_overlay.get("guide_id"))
+		if g != _board_guide:
+			_board_guide = g
+			_paint_board()
+	if _objective_flash > 0.0:
+		_objective_flash = maxf(0.0, _objective_flash - delta)
+		var k: float = (0.5 + 0.5 * sin(_time * 10.0)) * minf(_objective_flash, 1.0)
+		strip.modulate = Color(1, 1, 1).lerp(Color(1.35, 1.2, 0.7), k)
+	elif strip.modulate != Color.WHITE:
+		strip.modulate = Color.WHITE
 
 
 ## Toạ độ màn hình của một điểm bản đồ, và khung màn hình hiện tại.
@@ -902,7 +1096,8 @@ func _draw_edge_arrow() -> void:
 	if not interactions_enabled or (map_overlay != null and bool(map_overlay.get("open"))):
 		return
 	_draw_vehicle_edge_arrows()
-	var target: Variant = target_position(marker_target)
+	var shown: StringName = shown_target()
+	var target: Variant = target_position(shown)
 	if target == null:
 		return
 	var size: Vector2 = _edge.size
@@ -923,7 +1118,7 @@ func _draw_edge_arrow() -> void:
 	_edge.draw_colored_polygon(poly, Color(1.0, 0.85, 0.2, 0.95))
 	_edge.draw_polyline(PackedVector2Array([poly[0], poly[1], poly[2], poly[3], poly[0]]), Color(0.25, 0.12, 0.0), 2.0)
 	var dist: float = player.position.distance_to(target)
-	var text: String = "%s · %s" % [target_name(marker_target), format_distance(dist)]
+	var text: String = "%s · %s" % [target_name(shown), format_distance(dist)]
 	# Nhãn "Tên · khoảng cách": ô giấy chữ ×2, đặt lùi vào trong so với mũi tên, không tràn mép màn hình.
 	var box: Vector2 = UISkin.prompt_size(text)
 	var tp: Vector2 = pos - Vector2(22, 0).rotated(angle) * 2.4 - box * 0.5
@@ -1405,6 +1600,10 @@ func _update_audio() -> void:
 			crowd = maxf(crowd, 0.55 if rect.has_point(p) else 0.3)
 	# Theo giờ (DayNight.ambience_mix): tối thì chim thưa, dế kêu, xóm lặng; chợ vãn người.
 	var mix: Dictionary = DayNightScript.ambience_mix()
+	# Mưa: chim nín, xóm vắng tiếng (tiếng mưa do WeatherFX lo).
+	var wet: float = float(Weather.at()["rain"])
+	mix["birds_mult"] = float(mix["birds_mult"]) * (1.0 - 0.85 * wet)
+	mix["village_mult"] = float(mix["village_mult"]) * (1.0 - 0.6 * wet)
 	Audio.ambience_layer(&"river", river)
 	Audio.ambience_layer(&"birds", (0.35 if on_water else (0.85 if in_fields else 0.65)) * float(mix["birds_mult"]))
 	Audio.ambience_layer(&"leaves", 0.3 if on_water else 0.5)
@@ -1627,6 +1826,145 @@ func _build_fishers() -> void:
 		_fishers.append([root, sprite, node_name])
 
 
+## Trường đua Bình Kê thay nhà thờ (tools/art/build_racetrack.py): ẩn tường nhà thờ (node N_nha_tho_tuong); phần
+## trên ảnh (bảng hiệu, mái khán đài) vẽ đè lên lớp above để che mái + tháp chuông cũ (ô tĩnh không tên), phần dưới
+## (mặt tiền, cổng) Y-sort theo chân tường. Va chạm giữ như nhà thờ (cùng chỗ).
+const RACETRACK_PATH: String = "res://game/art/world_map/racetrack.json"
+var racetrack_parts: Array[Node2D] = []
+var racetrack_tex: Array = []
+var racetrack_frame: int = 0
+
+
+## Miếng vá bản đồ (tools/art/build_map_patches.py): xoá bóng cầu thủ cũ trên sân bóng ("ground": trên nền, dưới vật),
+## đổi bảng Miếu Ông bên sông thành "QUAN CÔNG" ("sort": Y-sort ngay sau thân miếu).
+const PATCHES_PATH: String = "res://game/art/world_map/patches.json"
+
+
+func _build_map_patches() -> void:
+	if not FileAccess.file_exists(PATCHES_PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATCHES_PATH))
+	if not data is Dictionary or not ResourceLoader.exists(String(data["atlas"])):
+		return
+	var tex: Texture2D = load(String(data["atlas"]))
+	for p in data["patches"]:
+		var at := AtlasTexture.new()
+		at.atlas = tex
+		var r: Array = p["region"]
+		at.region = Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3]))
+		var sp := Sprite2D.new()
+		sp.name = "Patch_" + String(p["name"])
+		sp.texture = at
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var pos := Vector2(float(p["pos"][0]), float(p["pos"][1]))
+		if String(p["kind"]) == "ground":
+			sp.position = pos
+			map_view.add_ground(sp)
+		else:
+			var holder := Node2D.new()
+			holder.name = "PatchSort_" + String(p["name"])
+			holder.position = Vector2(pos.x, float(p["sort_y"]) + 0.5)
+			sp.position = Vector2(0, pos.y - holder.position.y)
+			holder.add_child(sp)
+			map_view.add_actor(holder)
+
+
+func _build_racetrack() -> void:
+	if not FileAccess.file_exists(RACETRACK_PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(RACETRACK_PATH))
+	if not data is Dictionary or not ResourceLoader.exists(String(data["atlas"])):
+		return
+	var tex: Texture2D = load(String(data["atlas"]))
+	for node_name in data["hide"]:
+		if map_view.has_node_named(String(node_name)):
+			map_view.set_node_hidden(String(node_name), true)
+	var origin := Vector2(float(data["origin"][0]), float(data["origin"][1]))
+	var w: float = float(data["size"][0])
+	var h: float = float(data["size"][1])
+	var split: float = float(data["split"])
+	var sort_y: float = float(data["sort_y"])
+	# phần trên: con cuối của MapView → vẽ sau lớp above
+	var top := Sprite2D.new()
+	top.name = "RacetrackTop"
+	var top_tex := AtlasTexture.new()
+	top_tex.atlas = tex
+	top_tex.region = Rect2(0, 0, w, split)
+	top.texture = top_tex
+	top.centered = false
+	top.position = origin
+	top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	top.z_index = 11 # trên lớp above (z 10) của MapView: che mái + tháp chuông cũ
+	map_view.add_child(top)
+	racetrack_tex = [top_tex]
+	# phần dưới: Y-sort như mọi vật
+	var root := Node2D.new()
+	root.name = "RacetrackFront"
+	root.position = Vector2(origin.x, sort_y)
+	var front := Sprite2D.new()
+	var front_tex := AtlasTexture.new()
+	front_tex.atlas = tex
+	front_tex.region = Rect2(0, split, w, h - split)
+	front.texture = front_tex
+	front.centered = false
+	front.position = Vector2(0, origin.y + split - sort_y)
+	front.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	root.add_child(front)
+	map_view.add_actor(root)
+	racetrack_parts = [top, root]
+	racetrack_tex.append(front_tex)
+	# tranh của chủ dự án có 8 khung (bảng hiệu nhấp nháy, cờ, giàn đèn xuất phát): lật khung theo đồng hồ
+	var frames: int = int(data.get("frames", 1))
+	if frames > 1:
+		var ms: float = float(data.get("frame_ms", 80))
+		var anim := Timer.new()
+		anim.name = "RacetrackAnim"
+		anim.wait_time = ms / 1000.0
+		anim.autostart = true
+		anim.timeout.connect(func() -> void:
+			racetrack_frame = (racetrack_frame + 1) % frames
+			for t in racetrack_tex:
+				var r: Rect2 = (t as AtlasTexture).region
+				r.position.x = float(racetrack_frame) * w
+				(t as AtlasTexture).region = r)
+		add_child(anim)
+
+
+## Trước tiệm sửa xe Bảy Đen + quán gà nướng: hai node bản đồ gộp 5 xe nhỏ + cột đèn + bàn ghế sort theo chân cột
+## đèn (xe đè lên người chơi) → ẩn, đặt lại từng vật riêng + 2 xe đậu cỡ xe NPC (tools/art/build_shop_front.py).
+const SHOP_FRONT_PATH: String = "res://game/art/world_map/shop_front.json"
+var shop_front_parts: Array[Node2D] = []
+
+
+func _build_shop_front() -> void:
+	if not FileAccess.file_exists(SHOP_FRONT_PATH):
+		return
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(SHOP_FRONT_PATH))
+	if not data is Dictionary or not ResourceLoader.exists(String(data["atlas"])):
+		return
+	var atlas: Texture2D = load(String(data["atlas"]))
+	for node_name in data["hide"]:
+		if map_view.has_node_named(String(node_name)):
+			map_view.set_node_hidden(String(node_name), true)
+	for part in data["parts"]:
+		var r: Array = part["region"]
+		var root := Node2D.new()
+		root.name = "ShopFront_" + String(part["name"])
+		root.position = Vector2(float(part["pos"][0]), float(part["sort_y"]))
+		var sprite := Sprite2D.new()
+		var tex := AtlasTexture.new()
+		tex.atlas = atlas
+		tex.region = Rect2(r[0], r[1], r[2], r[3])
+		sprite.texture = tex
+		sprite.centered = false
+		sprite.position = Vector2(0, float(part["pos"][1]) - float(part["sort_y"]))
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		root.add_child(sprite)
+		map_view.add_actor(root)
+		shop_front_parts.append(root)
+
+
 ## Hai khung nhấp nhô (phao chìm/nổi) theo nhịp 0,8 s như tranh.
 func _update_fishers() -> void:
 	var frame: int = int(_time / 0.8) % 2
@@ -1801,3 +2139,63 @@ func _update_boat_prompt() -> void:
 		_prompt.text = "[E] Lên bờ"
 		return
 	_prompt.text = "W ga · S lùi · A/D bẻ lái"
+
+
+
+## Hiện clip mèo đen trên đầu người bán xe gà giống (toạ độ bản đồ, vẽ trên mọi lớp bản đồ).
+func show_meme_clip() -> void:
+	if is_instance_valid(meme_clip):
+		return
+	var stream: VideoStream = load(MEO_DEN_CLIP)
+	if stream == null:
+		return
+	var anchor: Vector2 = MEME_BARKS[&"market_chicken"]["anchor"]
+	meme_clip = Node2D.new()
+	meme_clip.name = "MemeClip"
+	meme_clip.z_index = 40
+	meme_clip.position = anchor + Vector2(0, -12)
+	var sz: Vector2 = MEO_DEN_CLIP_SIZE
+	# khung TV: viền tối 1 px, viền vàng 2 px, đuôi nhọn chỉ xuống đầu mèo
+	var tail := Polygon2D.new()
+	tail.polygon = PackedVector2Array([Vector2(-5, -1), Vector2(5, -1), Vector2(0, 6)])
+	tail.color = Color(0.95, 0.78, 0.3)
+	meme_clip.add_child(tail)
+	var outer := ColorRect.new()
+	outer.position = Vector2(-sz.x * 0.5 - 3, -sz.y - 3)
+	outer.size = sz + Vector2(6, 6)
+	outer.color = Color(0.12, 0.06, 0.03)
+	outer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meme_clip.add_child(outer)
+	var gold := ColorRect.new()
+	gold.position = Vector2(-sz.x * 0.5 - 2, -sz.y - 2)
+	gold.size = sz + Vector2(4, 4)
+	gold.color = Color(0.95, 0.78, 0.3)
+	gold.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	meme_clip.add_child(gold)
+	var vp := VideoStreamPlayer.new()
+	vp.name = "Video"
+	vp.stream = stream
+	vp.expand = true
+	vp.loop = true
+	vp.position = Vector2(-sz.x * 0.5, -sz.y)
+	vp.size = sz
+	vp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vp.bus = Audio._bus_or_master(Audio.BUS_SFX)
+	meme_clip.add_child(vp)
+	add_child(meme_clip)
+	_clip_muted.clear()
+	var bi: int = AudioServer.get_bus_index(Audio.BUS_MUSIC)
+	if bi >= 0:
+		_clip_muted[bi] = AudioServer.is_bus_mute(bi)
+		AudioServer.set_bus_mute(bi, true)
+	if DisplayServer.get_name() != "headless":
+		vp.play()
+
+
+func hide_meme_clip() -> void:
+	if is_instance_valid(meme_clip):
+		meme_clip.queue_free()
+	meme_clip = null
+	for bi in _clip_muted:
+		AudioServer.set_bus_mute(int(bi), bool(_clip_muted[bi]))
+	_clip_muted.clear()

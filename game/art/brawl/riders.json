@@ -1,0 +1,54 @@
+{
+ "frame": [
+  128,
+  104
+ ],
+ "layers": [
+  "base",
+  "paint",
+  "shirt",
+  "helmet"
+ ],
+ "origin": [
+  64,
+  103
+ ],
+ "poses": {
+  "ride0": 0,
+  "ride1": 1,
+  "lean_l1": 2,
+  "lean_l2": 3,
+  "lean_l3": 4,
+  "lean_r1": 5,
+  "lean_r2": 6,
+  "lean_r3": 7,
+  "punch_l": 8,
+  "punch_r": 9,
+  "kick_l": 10,
+  "kick_r": 11,
+  "hit": 12,
+  "crash_bike": 13,
+  "crash_rider0": 14,
+  "crash_rider1": 15,
+  "crash_rider2": 16,
+  "crash_rider3": 17,
+  "p_ride0": 18,
+  "p_ride1": 19,
+  "p_lean_l1": 20,
+  "p_lean_l2": 21,
+  "p_lean_l3": 22,
+  "p_lean_r1": 23,
+  "p_lean_r2": 24,
+  "p_lean_r3": 25,
+  "p_punch_l": 26,
+  "p_punch_r": 27,
+  "p_kick_l": 28,
+  "p_kick_r": 29,
+  "p_hit": 30,
+  "p_crash_bike": 31,
+  "p_crash_rider0": 32,
+  "p_crash_rider1": 33,
+  "p_crash_rider2": 34,
+  "p_crash_rider3": 35
+ }
+}

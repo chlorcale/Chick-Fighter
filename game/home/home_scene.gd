@@ -1163,17 +1163,17 @@ func _on_post() -> void:
 		options.append("%s · Lv%d · %d%% · đã tập %d/%d" % [c["name"], int(c["level"]), int(round(float(c["condition"]))),
 			int(c["trained_today"]), GameState.TRAIN_PER_DAY])
 	options.append("Thôi")
-	var pick: int = await dialog.choose("", "Quây tập nền cát: dắt con nào vô tập (1 giờ)?", options)
+	var pick: int = await dialog.choose("", "Ra sân tập sau nhà: dắt con nào ra tập chiêu với tượng gà rơm?", options)
 	if pick < 0 or pick >= GameState.chickens.size():
 		return
 	var lv: int = int(GameState.chickens[pick]["level"])
-	var r: Dictionary = GameState.train(pick)
-	if not bool(r["ok"]):
-		await _say([["", GameState.last_error]])
-		return
-	if pick < _chickens.size():
+	var why: String = practice_block(pick)
+	if why != "":
+		await _say([["", why]])
+	var r: Dictionary = await run_practice(pick)
+	if pick < _chickens.size() and bool(r["trained"]):
 		(_chickens[pick] as Node).call("play_once", &"happy")
-	var line: String = "%s chạy vòng quây cát, nhảy đá bao rơm tới tấp: +%d EXP." % [GameState.chickens[pick]["name"], int(r["exp"])]
+	var line: String = practice_text(r)
 	if int(GameState.chickens[pick]["level"]) > lv:
 		line += " LÊN CẤP %d!" % int(GameState.chickens[pick]["level"])
 		Audio.sfx(&"levelup", -4.0)
@@ -1181,3 +1181,88 @@ func _on_post() -> void:
 	if bool(r["day_over"]):
 		await _say([["", "Khuya lơ khuya lắc rồi (%s)! Mẹ kêu đi ngủ kìa." % GameState.time_text()]])
 		leave(false, true)
+
+
+# =================================================================== sân tập sau nhà
+
+## Đối thủ của sân tập: tượng gà rơm (BattleDirector vẽ bao cát thay hình gà; thân Gà nòi Lv1 giữ hộp trúng đòn).
+const PRACTICE_DUMMY: Dictionary = {"name": "Gà rơm", "owner": "Sân tập", "breed": 0, "lv": 1, "practice_dummy": true}
+
+
+## Lý do buổi tập không được tính EXP (đã tập đủ lần trong ngày, gà mệt); "" nếu tính được.
+static func practice_block(index: int) -> String:
+	var c: Dictionary = GameState.chickens[index]
+	if int(c["trained_today"]) >= GameState.TRAIN_PER_DAY:
+		return "Hôm nay %s tập đủ %d buổi rồi – ra sân tập chơi thôi, không thêm EXP." % [c["name"], GameState.TRAIN_PER_DAY]
+	if float(c["condition"]) < GameState.TRAIN_MIN_CONDITION:
+		return "%s mệt quá (Thể trạng dưới %d%%) – ra tập chơi thôi, không thêm EXP." % [c["name"], int(GameState.TRAIN_MIN_CONDITION)]
+	return ""
+
+
+## Dòng báo kết quả buổi tập (run_practice trả về).
+static func practice_text(r: Dictionary) -> String:
+	if bool(r["trained"]):
+		return "Buổi tập %d đòn trúng, %d chiêu: +%d EXP, −%d%% Thể trạng. Giờ: %s." % [int(r["hits"]), int(r["moves"]),
+			int(r["exp"]), int(GameState.TRAIN_CONDITION_COST), GameState.time_text()]
+	if String(r["error"]) != "":
+		return "Tập được %d đòn trúng. %s" % [int(r["hits"]), String(r["error"])]
+	return "Mới trúng %d/%d đòn – chưa đủ một buổi tập, không tính EXP, không tốn giờ." % [int(r["hits"]),
+		BattleDirector.PRACTICE_GOAL]
+
+
+## Sân tập sau nhà (art SanTap_NhaNhanVatChinh → BattleArena "san_tap"): đánh tượng gà rơm bằng mọi chiêu của gà, xem
+## bảng chiêu (Esc), thanh nộ luôn đầy. Đủ BattleDirector.PRACTICE_GOAL đòn trúng thì tính một buổi tập
+## (GameState.train: EXP, 1 giờ, −Thể trạng); chưa đủ thì không tốn giờ.
+## Trả về {trained, exp, hits, moves, day_over, error}.
+func run_practice(index: int) -> Dictionary:
+	var out: Dictionary = {"trained": false, "exp": 0, "hits": 0, "moves": 0, "day_over": false, "error": ""}
+	if index < 0 or index >= GameState.chickens.size():
+		return out
+	var host: Node = main if main != null else get_parent()
+	var clock: Variant = main.get("clock_hud") if main != null else null
+	await _fade(1.0, 0.3)
+	visible = false
+	_ui.visible = false
+	if open_panel != null:
+		open_panel.visible = false
+	if clock is Object and clock.get("visible") != null:
+		clock.set("visible", false)
+	process_mode = Node.PROCESS_MODE_DISABLED
+	Audio.ambience({&"birds": 0.25, &"village": 0.1}, 0.6)
+	var director := BattleDirector.new()
+	director.setup({"player": GameState.chicken_side(index), "opponent": PRACTICE_DUMMY.duplicate(), "mode": "practice",
+		"title": "SÂN TẬP", "arena_variant": "san_tap", "seed": Time.get_ticks_msec()})
+	host.add_child(director)
+	await _fade(0.0, 0.3)
+	var result: Dictionary = await director.finished
+	await _fade(1.0, 0.3)
+	director.queue_free()
+	get_tree().paused = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	visible = true
+	_ui.visible = true
+	if open_panel != null:
+		open_panel.visible = true
+	if clock is Object and clock.get("visible") != null:
+		clock.set("visible", true)
+	_camera.make_current()
+	_camera.reset_smoothing()
+	_apply_ambience()
+	out["hits"] = int(result.get("hits", 0))
+	out["moves"] = (result.get("moves", {}) as Dictionary).size()
+	# Đề bài Act 2 "tập … ở sân tập" đếm mọi đòn trúng (kể cả buổi tập chưa đủ).
+	preload("res://game/story/act2_board.gd").record_practice(result.get("tags", {}))
+	if bool(result.get("done", false)):
+		var why: String = practice_block(index)
+		if why != "":
+			out["error"] = why
+		else:
+			var r: Dictionary = GameState.train(index)
+			if bool(r["ok"]):
+				out["trained"] = true
+				out["exp"] = int(r["exp"])
+				out["day_over"] = bool(r["day_over"])
+			else:
+				out["error"] = GameState.last_error
+	await _fade(0.0, 0.3)
+	return out

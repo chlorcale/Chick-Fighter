@@ -39,13 +39,19 @@ static var allowance_blocked_week: int = 0
 static var chores_day: int = 0
 ## Lịch giải: tid → {"postponed_until": ngày}.
 static var league: Dictionary = {}
-## Gọi tay trong: tuần đã dùng (0 = chưa), số lần, ngày bị bố ráp gần nhất, tổng tiền phạt.
-static var police_week: int = 0
+## Gọi tay trong: số lần, ngày bị bố ráp gần nhất, tổng tiền phạt.
+## Ngày «gọi tay trong» gần nhất (0 = chưa gọi); gọi lại được sau POLICE_COOLDOWN_DAYS ngày.
+static var police_day: int = 0
+const POLICE_COOLDOWN_DAYS: int = 3
 static var police_uses: int = 0
 static var raid_day: int = 0
 static var fines: int = 0
 ## Đối thủ có chủ bị phạt sau vụ bố ráp → id → số lần (mỗi lần yếu đi một chút).
 static var weakened: Dictionary = {}
+## Mạch Act 2 (game/story/act2_board.gd): {"tags": {tag: số đòn trúng ở sân tập}, "spar": số keo giao hữu,
+## "base": {"rid", "tags", "spar"} (mốc khi vòng hiện tại bắt đầu), "clues": [id mảnh manh mối],
+## "seen": [id đối thủ đã xem cắt cảnh giới thiệu], "loss": {"rid","tag","text","task","base"} (bài học trận thua gần nhất)}.
+static var arc: Dictionary = {}
 ## Mẹo đã hiện (mỗi hệ thống một lần).
 static var tutorials: Array[String] = []
 ## Mốc truyện.
@@ -71,11 +77,12 @@ static func reset() -> void:
 	allowance_blocked_week = 0
 	chores_day = 0
 	league = {}
-	police_week = 0
+	police_day = 0
 	police_uses = 0
 	raid_day = 0
 	fines = 0
 	weakened = {}
+	arc = {}
 	tutorials = []
 	finale_act1 = false
 	finale_day = 0
@@ -199,7 +206,7 @@ static func postpone(tid: StringName, until_day: int) -> void:
 
 
 static func police_ready() -> bool:
-	return police_week != GameState.week()
+	return police_day <= 0 or GameState.day >= police_day + POLICE_COOLDOWN_DAYS
 
 
 # =================================================================== lưu / tải
@@ -219,7 +226,8 @@ static func save() -> void:
 	cfg.set_value("school", "allowance_blocked_week", allowance_blocked_week)
 	cfg.set_value("school", "chores_day", chores_day)
 	cfg.set_value("league", "data", league.duplicate(true))
-	cfg.set_value("police", "week", police_week)
+	cfg.set_value("police", "day", police_day)
+	cfg.set_value("arc", "data", arc.duplicate(true))
 	cfg.set_value("police", "uses", police_uses)
 	cfg.set_value("police", "raid_day", raid_day)
 	cfg.set_value("police", "fines", fines)
@@ -257,7 +265,8 @@ static func load_save() -> bool:
 	allowance_blocked_week = int(cfg.get_value("school", "allowance_blocked_week", 0))
 	chores_day = int(cfg.get_value("school", "chores_day", 0))
 	league = (cfg.get_value("league", "data", {}) as Dictionary).duplicate(true)
-	police_week = int(cfg.get_value("police", "week", 0))
+	police_day = int(cfg.get_value("police", "day", 0))
+	arc = (cfg.get_value("arc", "data", {}) as Dictionary).duplicate(true)
 	police_uses = int(cfg.get_value("police", "uses", 0))
 	raid_day = int(cfg.get_value("police", "raid_day", 0))
 	fines = int(cfg.get_value("police", "fines", 0))

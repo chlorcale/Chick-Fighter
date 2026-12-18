@@ -77,7 +77,7 @@ func _test_reset() -> void:
 			_check(false, "chicken has contract key %s" % key)
 	_check(c["condition"] is float and c["weapon"] is StringName and (c["gear"] as Dictionary).size() == 5,
 		"chicken: condition float, weapon StringName, 5 gear slots")
-	_check(GameState.coop_level == 1 and GameState.coop_capacity() == 3, "coop Lv1 holds 3")
+	_check(GameState.coop_level == 1 and GameState.coop_capacity() == 6, "coop Lv1 holds 6")
 
 
 # ==================================================================== đàn gà
@@ -87,13 +87,17 @@ func _test_roster() -> void:
 	var i1: int = GameState.add_chicken(1, "Tre Con")
 	var i2: int = GameState.add_chicken(2)
 	_check(i1 == 1 and i2 == 2 and GameState.chickens.size() == 3, "add_chicken returns new indices (1, 2)")
+	for k in range(3):
+		GameState.add_chicken(0)
 	_check(String(GameState.chickens[2]["name"]) != "" and int(GameState.chickens[2]["hue_seed"]) != 0,
 		"unnamed chicken gets a suggested name and a random look seed")
-	_check(GameState.add_chicken(0, "Dư") == -1 and GameState.last_error != "", "coop full (3/3) → −1 with reason")
+	_check(GameState.add_chicken(0, "Dư") == -1 and GameState.last_error != "", "coop full (6/6) → −1 with reason")
 	_check(not GameState.upgrade_coop(), "cannot upgrade coop without 500.000đ")
 	GameState.money = 600000
-	_check(GameState.upgrade_coop() and GameState.coop_capacity() == 5 and GameState.money == 100000,
-		"upgrade coop to Lv2 (500.000đ) → capacity 5")
+	_check(GameState.upgrade_coop() and GameState.coop_capacity() == 8 and GameState.money == 100000,
+		"upgrade coop to Lv2 (500.000đ) → capacity 8")
+	for k in range(3): # bỏ 3 con thêm để đủ chuồng – phần sau tính trên 3 con
+		GameState.remove_chicken(GameState.chickens.size() - 1)
 	GameState.set_active(1)
 	_check(GameState.active == 1 and GameState.chicken_name == "Tre Con" and GameState.breed == 1, "set_active switches fighter")
 	GameState.set_active(9)
@@ -751,8 +755,8 @@ func _test_leagues() -> void:
 	var r: Dictionary = GameState.tournament_result(&"lien_tinh", true)
 	_check(bool(r["ok"]) and int(r["money"]) == 150000 and GameState.league_round(&"lien_tinh") == 1, "round win pays, advances")
 	r = GameState.tournament_result(&"lien_tinh", false)
-	_check(bool(r["eliminated"]) and GameState.league_round(&"lien_tinh") == -1 and not bool(GameState.can_enter(&"lien_tinh")["ok"]),
-		"loss eliminates until next week")
+	_check(bool(r.get("retry", false)) and not bool(r["eliminated"]) and GameState.league_round(&"lien_tinh") == 1,
+		"Liên tỉnh loss keeps the round (retry on the next match day)")
 	GameState.tournament_progress["lien_tinh"] = {"round": 4, "registered": true, "champion": false, "eliminated_week": 0}
 	r = GameState.tournament_result(&"lien_tinh", true)
 	_check(bool(r["champion"]) and int(r["money"]) == 2000000 and int(r["biotech"]) == 10 and GameState.current_act() == 3

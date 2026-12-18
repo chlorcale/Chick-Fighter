@@ -14,9 +14,11 @@ const ORDER: Array[StringName] = [&"ao_lang", &"lien_tinh", &"olympic"]
 ## entry: điều kiện đăng ký – min_title (đã vô địch giải có title ≥), min_level, min_mutations, fee (đ).
 ## round_prize: tiền mỗi vòng thắng (trừ chung kết); prize_*: thưởng vô địch.
 ## round_time: đồng hồ hiệp (giây); opponent_start_card_gauge: Card Gauge đầu trận của đối thủ (GDD 4.7 = 2).
-## weekdays: ngày có giải (0 = Thứ 2 … 6 = Chủ nhật). GDD 3.1 "thi giải cuối tuần" – owner đổi (v6): Liên tỉnh đá
-## MỖI TỐI (đủ 7 ngày); giải nào có đủ 7 ngày thì vòng nào cũng đá được bất kỳ tối nào (story_leagues.gd).
-## rounds_per_evening: số vòng tối đa đá trong một tối (Liên tỉnh: 3 – như lịch cũ vòng 1–3 tối Thứ 7).
+## weekdays: ngày có giải (0 = Thứ 2 … 6 = Chủ nhật). GDD 3.1 "thi giải cuối tuần" – owner đổi (2026-12-14): Liên tỉnh
+## đá tối Thứ 2 / Thứ 4 / Thứ 6 (cách 2–3 ngày để kịp chuẩn bị); "any_round": vòng nào cũng đá được ở BẤT KỲ ngày giải
+## nào (story_leagues.gd) – không thì giải cuối tuần kiểu cũ (vòng 1–3 ngày đầu, còn lại ngày sau).
+## rounds_per_evening: số vòng tối đa đá trong một tối (Liên tỉnh: 1).
+## retry_round: thua thì KHÔNG bị loại – ngày giải kế tiếp đá lại đúng vòng đó (không cấm tới tuần sau).
 ## story_managed: Ao Làng đang do game/main.gd điều khiển bằng Stage – đừng chạy song song bằng API giải.
 const TOURNAMENTS: Dictionary = {
 	&"ao_lang": {"name": "Giải Ao Làng", "title": 1, "rounds": ["ut_map", "bay_ghe", "teo_2"],
@@ -30,8 +32,8 @@ const TOURNAMENTS: Dictionary = {
 		"round_prize": 150000,            # PLACEHOLDER
 		"prize_money": 2000000, "prize_biotech": 10, "prize_title": "Vô địch Liên tỉnh miền Tây",
 		"entry": {"min_title": 1, "min_level": 0, "min_mutations": 0, "fee": 100000},   # PLACEHOLDER: phí
-		"round_time": 99.0, "opponent_start_card_gauge": 2, "hell_mode": false, "weekdays": [0, 1, 2, 3, 4, 5, 6],
-		"rounds_per_evening": 3, "unlock_act": 2, "story_managed": false},
+		"round_time": 99.0, "opponent_start_card_gauge": 2, "hell_mode": false, "weekdays": [0, 2, 4],
+		"any_round": true, "rounds_per_evening": 1, "retry_round": true, "unlock_act": 2, "story_managed": false},
 	&"olympic": {"name": "Olympic Đá Gà", "title": 3,
 		"rounds": ["ol_chin_sai_gon", "ol_muoi_dong_thap", "ol_ut_ha_tien", "ol_bay_bac_lieu", "ol_thay_cuu"],
 		"level_range": [20, 30], "ai_range": [4, 4],

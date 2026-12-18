@@ -1,0 +1,15 @@
+res://core/cards/data/chop_thoi_co.tres::fc1023bd5cadf0745bc850fa18c41191::1794329758::res://.godot/exported/133200997/export-15cefdb758a133eb1d1782164313d655-chop_thoi_co.res
+res://core/cards/data/cung_dau.tres::86c79cb907e7a847d4059022885277c4::1794329758::res://.godot/exported/133200997/export-0c650bef4bce3a4fe65fa3ac2d3bc12f-cung_dau.res
+res://core/cards/data/cuong_no.tres::73bf781a3c26ea287903c78c77530386::1794329758::res://.godot/exported/133200997/export-eb55c7ee56e1bd5db7e590f7be4e4367-cuong_no.res
+res://core/cards/data/gay_sang.tres::7ceda59fa5adada5e171f6df9d3467f0::1794329758::res://.godot/exported/133200997/export-e47baffccc28757db2fd9f440463eff2-gay_sang.res
+res://core/cards/data/gio_song.tres::03b68e00654c8e392c6a9ea751b25de5::1794329758::res://.godot/exported/133200997/export-3ab8c1ec70f02f64b15547482b6b23d5-gio_song.res
+res://core/cards/data/mai_rua.tres::23653eec1048aeea4d522735ae31150a::1794329758::res://.godot/exported/133200997/export-e05c30a790af02ecb74cb16dacd55da4-mai_rua.res
+res://core/cards/data/mau_chien.tres::e4d77bd0bec06f6e326db3110d3f4791::1794329758::res://.godot/exported/133200997/export-2a2e1ed3a6dc9601e9e2edf08e07ad45-mau_chien.res
+res://core/cards/data/mua_chieu.tres::a4cbe3b06307c891256d9c7e2298508f::1794329758::res://.godot/exported/133200997/export-beb051e2c04535263ddc13e226d82a04-mua_chieu.res
+res://core/cards/data/nuoc_lon.tres::384165ebdb5eeeb2f97616baf887d1c5::1794329758::res://.godot/exported/133200997/export-adb151635d33296f8f8c7ff8f2f531b8-nuoc_lon.res
+res://core/cards/data/phong_thu.tres::7368e436d9fcf6034f8d9ac12d3f8f72::1794329758::res://.godot/exported/133200997/export-f5540a1279e65e37a20c1fb33cd1cb7a-phong_thu.res
+res://core/combat/data/attacks/heavy.tres::bb31c2dca98b33c985a611995543c6fa::1794328950::res://.godot/exported/133200997/export-e8d4d26a65e08e81cb78c3d5dbbc7507-heavy.res
+res://core/combat/data/attacks/light.tres::4fc451a0eda3a6a2e6f6316e09509c19::1794328950::res://.godot/exported/133200997/export-2b41eb2ea8c806a424de496f7755d612-light.res
+res://core/combat/data/attacks/special.tres::289c2ad0ffc4f63a3f1e93369fd66940::1794328950::res://.godot/exported/133200997/export-88dc0c9cd0d7d7b69a3558e692f838d9-special.res
+res://game/main.tscn::997fedb6834e403e40a997c5c6dc77d5::1794331550::res://.godot/exported/133200997/export-178df499c26bcd3357cc4c21fb1eaa2e-main.scn
+res://battle_system.tscn::f4e4b8b5eb441cf3ade6c1d3a72becbf::1794590309::res://.godot/exported/133200997/export-2df21e09588970524531495272c2eee1-battle_system.scn

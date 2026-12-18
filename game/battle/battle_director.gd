@@ -49,6 +49,9 @@ const PROJECTILE_SPEED: float = 8.0 # px/tick
 const STAGE_MIN: float = 32.0
 const STAGE_MAX: float = 968.0
 const START_X: Array[float] = [370.0, 630.0]
+## Sân tập (mode "practice"): đủ số đòn trúng bao cát này thì buổi tập được tính (EXP, 1 giờ – HomeScene).
+const PRACTICE_GOAL: int = 12
+const DUMMY_ART: String = "res://game/art/arena/san_tap/"
 ## PLACEHOLDER (tuning): hệ số HP cho trận nhiều hiệp (không áp dụng trận hướng dẫn) để một hiệp
 ## kéo dài ~35–55 s giữa hai AI tầm trung (đo bằng tests/game/run_ai_batch.gd).
 const HEALTH_SCALE: float = 1.6
@@ -118,6 +121,8 @@ class Fighter:
 	var mf: int = 0
 	var mft: int = 0
 	var loops: int = 0
+	## Số tick tia "beam" (laze) đã phóng – tia mọc dần từ mắt tới tầm "range" (kits/README.md).
+	var beam_t: int = 0
 	var loop_req: bool = false
 	var hit_used: Array[bool] = []
 	var contact_tick: int = -100
@@ -294,9 +299,19 @@ class ProjView:
 	var t: int = 0
 	var vel: Vector2 = Vector2.ZERO
 	var tint: Color = Color(1, 0.9, 0.5)
+	## Hình cắt từ sheet của kit (spec "cut"): lính gà con vẽ sẵn trong art – dùng lại thay vì vẽ bằng code.
+	var cut_tex: Texture2D
+	var cut_src: Rect2
+	var cut_scale: float = 1.8
+	var cut_flip: bool = false
+	## Mặt đất (px, toạ độ cục bộ – đạn bay ở offset y âm so với chân).
+	var ground: float = 14.0
 
 	func _draw() -> void:
 		var d: float = float(dir)
+		if cut_tex != null and draw_kind == &"chick":
+			_draw_soldiers(d)
+			return
 		match draw_kind:
 			&"bullet":
 				draw_line(Vector2(-46.0 * d, 0), Vector2(0, 0), Color(1.0, 0.85, 0.4, 0.35), 6.0)
@@ -304,17 +319,16 @@ class ProjView:
 				draw_circle(Vector2(4.0 * d, 0), 4.0, Color(1.0, 0.95, 0.75))
 				draw_circle(Vector2(4.0 * d, 0), 7.0, Color(1.0, 0.7, 0.25, 0.35))
 			&"egg":
-				var a: float = float(t) * 0.3 * d
-				var pts := PackedVector2Array()
-				for i in range(16):
-					var ang: float = TAU * float(i) / 16.0
-					var r := Vector2(cos(ang) * 11.0, sin(ang) * (14.0 if sin(ang) < 0.0 else 12.0))
-					pts.append(r.rotated(a))
-				draw_colored_polygon(pts, Color(0.98, 0.95, 0.86))
-				draw_polyline(pts + PackedVector2Array([pts[0]]), Color(0.35, 0.3, 0.25), 2.0)
-				draw_line(Vector2(0, -13).rotated(a), Vector2(4, -22).rotated(a), Color(0.3, 0.25, 0.2), 2.0)
+				# trứng bom pixel: vỏ kem viền nâu, ngòi cháy chớp (ô 3 px, lắc theo nhịp bay)
+				var wob: int = 1 if (t / 4) % 2 == 0 else -1
+				_pix(EGG_ROWS, Vector2(-12, -15), 3.0, {"o": Color(0.33, 0.24, 0.16), "w": Color(0.98, 0.95, 0.86),
+					"s": Color(0.85, 0.8, 0.68)}, wob < 0)
+				_cell(Vector2(3, -21), 3.0, Color(0.3, 0.25, 0.2))
 				if t % 6 < 3:
-					draw_circle(Vector2(4, -23).rotated(a), 3.5, Color(1.0, 0.8, 0.2))
+					_cell(Vector2(6, -24), 3.0, Color(1.0, 0.85, 0.25))
+					_cell(Vector2(6, -27), 3.0, Color(1.0, 0.5, 0.15))
+				else:
+					_cell(Vector2(3, -24), 3.0, Color(1.0, 0.95, 0.6))
 			&"fire":
 				for i in range(5):
 					var k: float = float(i) / 4.0
@@ -360,12 +374,58 @@ class ProjView:
 				draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 20, Color(0.75, 0.55, 0.3), 3.0)
 				draw_line(Vector2(-d * 20.0, 0), Vector2(-d * 160.0, 10), Color(0.7, 0.5, 0.28), 2.5)
 			&"dynamite":
-				draw_rect(Rect2(-10, -4, 20, 8), Color(0.85, 0.15, 0.12))
-				draw_line(Vector2(10.0 * d, 0), Vector2(16.0 * d, -6), Color(0.3, 0.25, 0.2), 1.5)
+				# thỏi thuốc nổ pixel: thân đỏ hai đai, ngòi xoắn tóe lửa
+				_pix(DYN_ROWS, Vector2(-12, -6), 2.0, {"o": Color(0.25, 0.08, 0.06), "r": Color(0.85, 0.15, 0.12),
+					"h": Color(1.0, 0.45, 0.35), "b": Color(0.35, 0.25, 0.18)}, d < 0)
+				var tip := Vector2(14.0 * d, -8.0)
+				_cell(Vector2(10.0 * d, -4.0), 2.0, Color(0.3, 0.25, 0.2))
+				_cell(Vector2(12.0 * d, -6.0), 2.0, Color(0.3, 0.25, 0.2))
 				if t % 4 < 2:
-					draw_circle(Vector2(17.0 * d, -7), 3.5, Color(1.0, 0.85, 0.3))
+					_cell(tip, 2.0, Color(1.0, 0.95, 0.6))
+					_cell(tip + Vector2(2.0 * d, -2.0), 2.0, Color(1.0, 0.7, 0.2))
+					_cell(tip + Vector2(-2.0 * d, -3.0), 2.0, Color(1.0, 0.5, 0.15))
+				else:
+					_cell(tip + Vector2(0, -2.0), 2.0, Color(1.0, 0.85, 0.3))
+					_cell(tip + Vector2(3.0 * d, 0), 2.0, Color(1.0, 0.6, 0.2))
 			_:
 				draw_circle(Vector2.ZERO, 10.0, tint)
+
+	const EGG_ROWS: PackedStringArray = [
+		"...oooo...", "..owwwwo..", ".owwwwwwo.", ".owwwwwwo.", "owwwwwwwso", "owwwwwwwso", "owwwwwwsso",
+		"owwwwwwsso", ".owwwwsso.", "..oossoo..", "....oo....",
+	]
+	const DYN_ROWS: PackedStringArray = [
+		"oooooooooooo", "ohrrbrrrbrro", "orrrbrrrbrro", "orrrbrrrbrro", "oooooooooooo",
+	]
+
+	## Đội 3 lính gà con (hình cắt từ sheet) chạy lon ton, giáo chĩa tới; bụi đất sau gót.
+	func _draw_soldiers(d: float) -> void:
+		var sz: Vector2 = cut_src.size
+		for i in range(3):
+			var hop: float = floorf(absf(sin(float(t) * 0.5 + float(i) * 1.9)) * 3.0) * 2.0
+			var base := Vector2(-d * 32.0 * float(i), ground - hop - float(i % 2) * 2.0)
+			var sx: float = cut_scale * (-d if cut_flip else d)
+			draw_set_transform(base, 0.0, Vector2(sx, cut_scale))
+			draw_texture_rect_region(cut_tex, Rect2(-sz.x * 0.5, -sz.y, sz.x, sz.y), cut_src)
+			draw_set_transform(Vector2.ZERO)
+			if (t + i * 3) % 8 < 3:
+				var puff := Vector2(base.x - d * 22.0, ground - 4.0)
+				draw_rect(Rect2(puff, Vector2(4, 4)), Color(0.85, 0.75, 0.55, 0.7))
+				draw_rect(Rect2(puff + Vector2(-d * 6.0, -3.0), Vector2(3, 3)), Color(0.85, 0.75, 0.55, 0.45))
+
+	## Vẽ hình pixel từ bảng ký tự (mỗi ký tự một ô `px`, "." trong suốt).
+	func _pix(rows: PackedStringArray, origin: Vector2, px: float, pal: Dictionary, mirror: bool) -> void:
+		var w: int = rows[0].length()
+		for y in range(rows.size()):
+			for x in range(w):
+				var ch: String = rows[y][x]
+				if ch == "." or not pal.has(ch):
+					continue
+				var cx: int = (w - 1 - x) if mirror else x
+				draw_rect(Rect2(origin + Vector2(float(cx), float(y)) * px, Vector2(px, px)), pal[ch])
+
+	func _cell(p: Vector2, px: float, c: Color) -> void:
+		draw_rect(Rect2(p.snapped(Vector2(px, px)), Vector2(px, px)), c)
 
 
 var phase: int = Phase.INTRO
@@ -382,6 +442,18 @@ var debug_boxes: bool = false
 var hud: BattleHud
 var sfx: Sfx
 var arena: BattleArena
+## Sân tập: số đòn trúng bao cát, id chiêu → số lần trúng, bao cát (tượng gà rơm vẽ thay thân đối thủ).
+var practice_hits: int = 0
+var practice_moves: Dictionary = {}
+## Sân tập: số đòn trúng theo loại (heavy/low/air/special/any) – Act2Board đếm đề bài "tập … ở sân tập".
+var practice_tags: Dictionary = {}
+## Thống kê cho "thua thì phải biết vì sao" (Act2Board.analyse): đòn người chơi ăn (tổng/thấp/từ trên không),
+## đòn trúng, số lần bị phá thủ / bị phản đòn, thanh nộ từng đầy chưa.
+var loss_stats: Dictionary = {"taken": 0, "taken_low": 0, "taken_air": 0, "landed": 0, "guard_breaks": 0,
+	"countered": 0, "gauge_full": false}
+var _dummy: Sprite2D
+var _dummy_hit_t: int = -1
+var _practice_exit: int = -1
 var fx: BattleFx
 var camera: Camera2D
 var rush_clash: int = 0
@@ -432,6 +504,17 @@ var _cam_pos: Vector2 = Vector2(500, -150)
 var _stage: Node2D
 ## Lớp vẽ tia laze/luồng sáng của các đòn có khóa "beam" (trên thân gà).
 var _beam_layer: Node2D
+## Hiệu ứng phủ toàn màn hình (khóa "screen_fx" của đòn): độ đậm 0..1 và kiểu, theo từng gà (chỉ trình diễn).
+var _screen_fx: Node2D
+var _screen_fx_amt: Array[float] = [0.0, 0.0]
+var _screen_fx_kind: Array[StringName] = [&"", &""]
+var _screen_fx_t: int = 0
+## screen_fx "flash": frame nào của đòn chớp sáng cả màn hình (đã chớp ở frame này chưa – mỗi lần vào frame chớp 1 lần).
+var _screen_flash_done: Array[bool] = [false, false]
+## Khung hình va chạm (impact frame) của đòn kết thúc trận: còn bao nhiêu tick nền đen + gà trắng toát + tia sáng.
+var _impact: int = 0
+var _impact_pos: Vector2 = Vector2.ZERO
+const IMPACT_TICKS: int = 9
 
 
 ## config: {player: side, opponent: side, mode: "tutorial"|"friendly"|"normal", title: String, seed: int}
@@ -442,7 +525,7 @@ func setup(config: Dictionary) -> void:
 	_rng.seed = int(config.get("seed", 1))
 	_fx_rng.seed = int(config.get("seed", 1)) * 7919 + 13
 	cinematics = bool(config.get("cinematics", true))
-	rounds_to_win = 1 if mode in [&"tutorial", &"police"] else int(config.get("rounds_to_win", MATCH_ROUNDS_TO_WIN))
+	rounds_to_win = 1 if mode in [&"tutorial", &"police", &"practice"] else int(config.get("rounds_to_win", MATCH_ROUNDS_TO_WIN))
 	max_rounds = rounds_to_win * 2 - 1
 	var opponent: Dictionary = config.get("opponent", {})
 	var seconds: float = float(config.get("round_time", opponent.get("round_time", 99.0)))
@@ -509,6 +592,12 @@ func _ready() -> void:
 	_stage = Node2D.new()
 	_stage.name = "Stage"
 	add_child(_stage)
+	# Lớp phủ toàn màn hình của siêu chiêu (screen_fx): nằm trên sân + đối thủ, dưới người ra chiêu (z 2).
+	_screen_fx = Node2D.new()
+	_screen_fx.name = "ScreenFx"
+	_screen_fx.z_index = 1
+	_screen_fx.draw.connect(_draw_screen_fx)
+	_stage.add_child(_screen_fx)
 	_beam_layer = Node2D.new()
 	_beam_layer.name = "Beams"
 	_beam_layer.z_index = 4
@@ -529,7 +618,9 @@ func _ready() -> void:
 		var body := FighterController.new()
 		body.name = "P%d" % (i + 1)
 		body.breed = int(side["breed"])
-		var hp_scale: float = 1.0 if mode == &"tutorial" else float(_config.get("health_scale", HEALTH_SCALE))
+		var hp_scale: float = 1.0 if untimed() else float(_config.get("health_scale", HEALTH_SCALE))
+		if mode == &"practice" and i == 1:
+			hp_scale = 8.0 # bao cát: một tuyệt chiêu cũng không hạ được (hồi đầy khi dưới nửa)
 		body.health_max_hp = int(round(float(side_stats(side)["hp"]) * hp_scale))
 		body.dash_policy = FighterController.DASH_GROUNDED_ONLY if bool(kdef["can_dash"]) else FighterController.DASH_DISABLED
 		body.position = Vector2(START_X[i], -2.0)
@@ -648,6 +739,14 @@ func _setup_mode() -> void:
 			hud.hint = "Áp sát rồi nhấn J: %s, K: %s." % [jn.to_lower(), kn.to_lower()]
 		&"friendly":
 			objectives = [{"text": "Dùng ít nhất 1 thẻ (U/I chọn, O tung)", "goal": 1, "value": 0}]
+		&"practice":
+			fighters[1].ai.script_mode = EnemyAI.Mode.IDLE
+			objectives = [
+				{"text": "Đòn trúng bao cát (đủ thì được EXP)", "goal": PRACTICE_GOAL, "value": 0},
+				{"text": "Số chiêu khác nhau đã trúng", "goal": _practice_move_count(), "value": 0},
+			]
+			hud.hint = "Esc: bảng chiêu / rời sân tập · R: đặt lại chỗ đứng · thanh nộ luôn đầy để tập tuyệt chiêu"
+			_build_dummy()
 		&"police":
 			objectives = [{"text": "Cầm cự tới khi công an tới (giây)", "goal": police_ticks_total / 60, "value": 0}]
 			hud.hint = "Đừng để bị hạ! Né, đỡ, câu giờ – công an sắp tới!"
@@ -695,13 +794,18 @@ func _physics_process(_delta: float) -> void:
 		Phase.ROUND_END:
 			_round_end_tick()
 		Phase.END:
-			_outro_tick()
+			if mode == &"practice":
+				_practice_outro()
+			else:
+				_outro_tick()
 
 	for f in fighters:
 		f.view.shake_ticks = _hitstop if f.react in [&"nhe", &"nang", &"guard"] else 0
 		_update_view(f)
 	_update_projectile_views()
 	_beam_layer.queue_redraw()
+	_update_screen_fx()
+	_update_dummy()
 	_update_camera()
 	queue_redraw()
 
@@ -717,7 +821,7 @@ func _intro_tick() -> void:
 	if not cinematics:
 		_begin_round_intro()
 		return
-	if mode == &"tutorial":
+	if untimed():
 		if _phase_ticks == 10:
 			hud.announce(title if title != "" else "TRẬN ĐẤU", 70, Color(1.0, 0.92, 0.6))
 		elif _phase_ticks >= 80 or (skip and _phase_ticks > 5):
@@ -786,7 +890,7 @@ func _round_intro_tick() -> void:
 	if t == 4:
 		var text: String = "HIỆP %d" % round_index
 		var color := Color(1.0, 0.92, 0.6)
-		if mode == &"tutorial":
+		if untimed():
 			text = "SẴN SÀNG…"
 			color = Color(1, 1, 1)
 		elif mode == &"police":
@@ -800,7 +904,7 @@ func _round_intro_tick() -> void:
 			color = Color(1.0, 0.45, 0.25)
 		hud.announce(text, 50, color, 1.2)
 		sfx.play(&"select", -2.0, 0.7)
-	elif t == 52 and mode != &"tutorial":
+	elif t == 52 and not untimed():
 		hud.announce("SẴN SÀNG…", 40, Color(1, 1, 1))
 	elif t == 92:
 		hud.announce("ĐÁ!", 45, Color(1.0, 0.55, 0.15), 1.6)
@@ -842,7 +946,7 @@ func _sim_step() -> void:
 
 
 func _tick_clock() -> void:
-	if mode == &"tutorial":
+	if untimed():
 		return
 	clock_ticks -= 1 # Hitstop vẫn tính vào đồng hồ trận (GDD 4.11).
 
@@ -1115,6 +1219,7 @@ func _start_move(f: Fighter, move: Dictionary) -> void:
 	f.mf = 0
 	f.mft = 0
 	f.loops = 0
+	f.beam_t = 0
 	f.loop_req = false
 	f.hit_used.clear()
 	for i in range((move["hits"] as Array).size()):
@@ -1287,6 +1392,10 @@ func _advance_move(f: Fighter, o: Fighter) -> void:
 		return
 	if not f.move_started_now:
 		f.mft += 1
+	if f.move.has("beam"):
+		var bf: Array = f.move["beam"]["frames"]
+		if f.mf >= int(bf[0]) and f.mf <= int(bf[1]):
+			f.beam_t += 1
 	var ticks: Array = f.move["ticks"]
 	# Đoạn chạy (Húc Trâu): engine đẩy tới mỗi tick.
 	if f.move.has("run"):
@@ -1521,6 +1630,18 @@ func _spawn_spec(f: Fighter, spec: Dictionary) -> void:
 			view.draw_kind = StringName(spec.get("draw", "bullet"))
 			view.dir = p.dir
 			view.tint = spec.get("tint", Color(1, 0.9, 0.5))
+			view.ground = -off.y
+			if spec.has("cut"):
+				# hình cắt từ một frame của sheet kit: {frame (1-based, cả sheet), rect (px trong ô), flip}
+				var cut: Dictionary = spec["cut"]
+				var kd: Dictionary = Moves.kit(f.kit)
+				var cell: Rect2 = Moves.frame_rect(int(cut["frame"]), f.kit)
+				var r: Rect2 = cut["rect"]
+				view.cut_tex = FighterView.sheet_for(f.kit)
+				view.cut_src = Rect2(cell.position + r.position, r.size)
+				view.cut_scale = float(kd.get("scale", 2.0)) * float(kd.get("body_scale", 1.0))
+				view.cut_flip = bool(cut.get("flip", false))
+				view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			p.node = view
 		p.node.z_index = 3
 		p.node.position = p.pos
@@ -1635,7 +1756,9 @@ func _self_buff(f: Fighter, spec: Dictionary) -> void:
 	f.view.flash(Color(0.6, 1.0, 0.8), 0.6)
 
 
-## Tia laze / luồng sáng của đòn có "beam": {frames: [từ, đến], y, x0, color, width} – kéo dài tới mép sân.
+## Tia laze / luồng sáng của đòn có "beam": {frames: [từ, đến], y, x0, color, width[, range, start, grow]}.
+## Có range: tia mọc dần từ mắt (start → range, grow px/tick), đầu tia loé sáng, tới tầm thì tan thành hạt;
+## không có range (sóng thần…) thì kéo tới mép sân. Vẽ kiểu pixel (dải chữ nhật, ô vuông).
 func _draw_beams() -> void:
 	for f in fighters:
 		if f.move.is_empty() or not f.move.has("beam") or _freeze > 0:
@@ -1644,15 +1767,179 @@ func _draw_beams() -> void:
 		if f.mf < int(b["frames"][0]) or f.mf > int(b["frames"][1]):
 			continue
 		var d: float = float(f.facing())
-		var y: float = f.body.global_position.y + float(b.get("y", -80.0))
+		var y: float = roundf(f.body.global_position.y + float(b.get("y", -80.0)))
 		var x0: float = f.x() + float(b.get("x0", 70.0)) * d
-		var x1: float = 1300.0 if d > 0.0 else -300.0
+		var reach: float = beam_reach(f)
+		var x1: float = (1300.0 if d > 0.0 else -300.0) if reach == INF else f.x() + reach * d
 		var col: Color = b.get("color", Color(1.0, 0.2, 0.15))
-		var w: float = float(b.get("width", 12.0)) * (0.85 + 0.15 * sin(float(_sim_tick) * 0.9))
-		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(col.r, col.g, col.b, 0.25), w * 2.2)
-		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(col.r, col.g, col.b, 0.8), w)
-		_beam_layer.draw_line(Vector2(x0, y), Vector2(x1, y), Color(1, 1, 1, 0.95), w * 0.35)
-		_beam_layer.draw_circle(Vector2(x0, y), w * 0.9, Color(1, 1, 1, 0.9))
+		var w: float = roundf(float(b.get("width", 12.0)) * (0.85 + 0.15 * sin(float(_sim_tick) * 0.9)) * 0.5) * 2.0
+		var lo: float = minf(x0, x1)
+		var hi: float = maxf(x0, x1)
+		_beam_layer.draw_rect(Rect2(lo, y - w * 1.1, hi - lo, w * 2.2), Color(col.r, col.g, col.b, 0.25))
+		_beam_layer.draw_rect(Rect2(lo, y - w * 0.5, hi - lo, w), Color(col.r, col.g, col.b, 0.85))
+		_beam_layer.draw_rect(Rect2(lo, y - maxf(1.0, roundf(w * 0.18)), hi - lo, maxf(2.0, roundf(w * 0.36))), Color(1, 1, 1, 0.95))
+		_beam_layer.draw_rect(Rect2(x0 - w * 0.6, y - w * 0.6, w * 1.2, w * 1.2), Color(1, 1, 1, 0.9))
+		if reach == INF:
+			continue
+		# đầu tia: chùm ô sáng nhấp nháy; tới tầm thì tóe hạt tan ra
+		var px: float = 3.0
+		var full: bool = reach >= float(b["range"]) - 0.5
+		for k in range(6):
+			var h: int = absi(hash(Vector3i(_sim_tick / 2, k, f.index)))
+			var ox: float = float(h % 7) * px * (1.0 if full else 0.6)
+			var oy: float = float((h / 7) % 7 - 3) * px
+			var c := Color(1, 1, 1, 0.95) if k < 2 else Color(col.r, col.g * 1.3, col.b * 1.3, 0.8)
+			_beam_layer.draw_rect(Rect2(Vector2(x1 + ox * d - px * 0.5, y + oy - px * 0.5).snapped(Vector2(px, px)), Vector2(px, px)), c)
+		if not full:
+			_beam_layer.draw_rect(Rect2(x1 - w * 0.75, y - w * 0.75, w * 1.5, w * 1.5), Color(1, 1, 1, 0.9))
+
+
+## Độ đậm lớp phủ toàn màn hình: vào frame screen_fx {frames, kind} thì hiện dần (~8 tick), hết thì tan (~14 tick).
+func _update_screen_fx() -> void:
+	var any: bool = false
+	for f in fighters:
+		var on: bool = false
+		var flash_now: bool = false
+		if not f.move.is_empty() and f.move.has("screen_fx") and not f.ko:
+			var sf: Dictionary = f.move["screen_fx"]
+			on = f.mf >= int(sf["frames"][0]) and f.mf <= int(sf["frames"][1])
+			if on:
+				_screen_fx_kind[f.index] = StringName(sf.get("kind", "time_stop"))
+			if sf.has("flash") and f.mf == int(sf["flash"]):
+				flash_now = true
+				if not _screen_flash_done[f.index]:
+					_screen_flash_done[f.index] = true
+					hud.flash(Color(1.0, 0.92, 0.72), 0.9)
+					_shake = maxf(_shake, 7.0)
+		if not flash_now:
+			_screen_flash_done[f.index] = false
+		var amt: float = _screen_fx_amt[f.index]
+		amt = minf(1.0, amt + 1.0 / 8.0) if on else maxf(0.0, amt - 1.0 / 14.0)
+		_screen_fx_amt[f.index] = amt
+		any = any or amt > 0.0
+	if _impact > 0:
+		_impact -= 1
+		any = true
+		for f in fighters:
+			f.view.flash(Color.WHITE, 1.0)
+		if _impact == 0:
+			hud.flash(Color(1, 1, 1), 0.95)
+			_shake = 9.0
+			_zoom_punch = 0.16
+			_ko_announce_final()
+	if any:
+		_screen_fx_t += 1
+	_screen_fx.visible = any
+	_screen_fx.queue_redraw()
+
+
+## Vùng thế giới camera đang thấy (toạ độ của lớp phủ) + lề.
+func _view_rect(margin: float = 48.0) -> Rect2:
+	var size: Vector2 = get_viewport_rect().size / camera.zoom
+	var center: Vector2 = camera.get_screen_center_position()
+	var r := Rect2(center - size * 0.5, size).grow(margin)
+	var inv: Transform2D = _screen_fx.get_global_transform().affine_inverse()
+	return Rect2(inv * r.position, r.size)
+
+
+## time_stop (Ngưng Đọng Thời Gian): cả màn hình nhuốm tím, vệt sáng dọc trôi chậm, mép tối – như nền vẽ trong art
+## nhưng phủ kín. dead_eye (Mắt Tử Thần): màu ấm sậm như phim cũ, viền tối đỏ dày dần ra mép màn hình.
+func _draw_screen_fx() -> void:
+	var view: Rect2 = _view_rect()
+	for i in range(2):
+		var a: float = _screen_fx_amt[i]
+		if a <= 0.0:
+			continue
+		match _screen_fx_kind[i]:
+			&"inferno":
+				_draw_inferno(view, a)
+			&"dead_eye":
+				_screen_fx.draw_rect(view, Color(0.5, 0.42, 0.36, 0.22 * a))
+				_screen_fx.draw_rect(view, Color(0.6, 0.24, 0.05, 0.22 * a))
+				_screen_fx.draw_rect(view, Color(0.16, 0.0, 0.04, 0.3 * a))
+				_draw_vignette(view, Color(0.1, 0.0, 0.02), 0.75 * a, 9)
+			_:
+				_screen_fx.draw_rect(view, Color(0.5, 0.5, 0.56, 0.22 * a))
+				_screen_fx.draw_rect(view, Color(0.27, 0.16, 0.47, 0.42 * a))
+				# vệt dọc: cột 2 px, đoạn dài trôi xuống chậm (nhịp đồng hồ ngưng)
+				var col_w: float = 6.0
+				var cols: int = int(view.size.x / col_w) + 1
+				var x_base: float = floorf(view.position.x / col_w)
+				for c in range(cols):
+					var h: int = absi(hash(int(x_base) + c))
+					if h % 5 != 0:
+						continue
+					var x: float = (x_base + float(c)) * col_w
+					var seg: float = 60.0 + float(h % 140)
+					var speed: float = 0.4 + float((h / 5) % 5) * 0.15
+					var y: float = view.position.y + fposmod(float(h % 997) + float(_screen_fx_t) * speed, view.size.y + seg) - seg
+					var bright: bool = (h / 25) % 4 == 0
+					_screen_fx.draw_rect(Rect2(x, roundf(y), 2.0, seg),
+						Color(0.72, 0.52, 1.0, (0.4 if bright else 0.18) * a))
+				_draw_vignette(view, Color(0.1, 0.04, 0.22), 0.6 * a, 7)
+
+
+	if _impact > 0:
+		_draw_impact(view)
+
+
+## inferno (Thiên Cước Hỏa Long – gà chọi): cả màn hình nhuốm đỏ sậm như nền vẽ trong art, đáy hắt lửa cam theo
+## bậc, tàn lửa vuông bay lên lắc lư, viền tối đỏ.
+func _draw_inferno(view: Rect2, a: float) -> void:
+	_screen_fx.draw_rect(view, Color(0.16, 0.0, 0.02, 0.5 * a))
+	_screen_fx.draw_rect(view, Color(0.7, 0.18, 0.0, 0.12 * a))
+	# lửa hắt từ mặt sân (y = 0) lên: các dải bậc thang nhạt dần, mép trên răng cưa theo cột
+	var px: float = 6.0
+	var cols: int = int(view.size.x / px) + 1
+	var x0: float = floorf(view.position.x / px) * px
+	for c in range(cols):
+		var x: float = x0 + float(c) * px
+		var h: int = absi(hash(Vector2i(int(x / px), _screen_fx_t / 3)))
+		var flame: float = 30.0 + float(h % 50) + sin(float(_screen_fx_t) * 0.15 + x * 0.03) * 14.0
+		flame = roundf(flame / px) * px
+		_screen_fx.draw_rect(Rect2(x, -flame, px, flame + view.end.y), Color(1.0, 0.35, 0.05, 0.16 * a))
+		_screen_fx.draw_rect(Rect2(x, -flame * 0.45, px, flame * 0.45 + view.end.y), Color(1.0, 0.7, 0.2, 0.14 * a))
+	# tàn lửa: ô vuông 3–6 px bay lên, đổi màu vàng → đỏ
+	for k in range(70):
+		var hk: int = absi(hash(Vector2i(k, 77)))
+		var life: float = 120.0 + float(hk % 90)
+		var t: float = fposmod(float(_screen_fx_t) + float(hk % 400), life) / life
+		var ex: float = view.position.x + float(hk % 1000) / 1000.0 * view.size.x + sin(t * 9.0 + float(k)) * 10.0
+		var ey: float = lerpf(view.end.y - 40.0, view.position.y + 30.0, t)
+		var sz: float = 3.0 if hk % 3 else 6.0
+		var col: Color = Color(1.0, 0.9, 0.4) if t < 0.35 else (Color(1.0, 0.5, 0.1) if t < 0.7 else Color(0.8, 0.15, 0.05))
+		col.a = a * (1.0 - t) * 0.9
+		_screen_fx.draw_rect(Rect2(Vector2(ex, ey).snapped(Vector2(3, 3)), Vector2(sz, sz)), col)
+	_draw_vignette(view, Color(0.12, 0.0, 0.02), 0.75 * a, 8)
+
+
+## Khung hình va chạm (kiểu anime): nền đen kín, tia sáng trắng toả ra từ điểm trúng; hai con gà (z 2) vẽ trắng toát.
+func _draw_impact(view: Rect2) -> void:
+	_screen_fx.draw_rect(view, Color(0.02, 0.01, 0.03, 0.94))
+	var inv: Transform2D = _screen_fx.get_global_transform().affine_inverse()
+	var c: Vector2 = inv * _impact_pos
+	var reach: float = view.size.length()
+	for k in range(28):
+		var hk: int = absi(hash(Vector2i(k, 31)))
+		var ang: float = TAU * float(k) / 28.0 + float(hk % 100) * 0.002
+		var inner: float = 70.0 + float(hk % 120)
+		var width: float = 2.0 + float(hk % 4) * 2.0
+		var dir := Vector2.from_angle(ang)
+		_screen_fx.draw_line(c + dir * inner, c + dir * reach, Color(1, 1, 1, 0.85 if hk % 3 else 0.45), width)
+	_screen_fx.draw_rect(Rect2(c - Vector2(9, 9), Vector2(18, 18)), Color.WHITE)
+
+
+## Viền tối bậc thang (pixel) quanh khung nhìn: `steps` dải, đậm dần ra mép, tổng alpha tới `alpha`.
+func _draw_vignette(view: Rect2, color: Color, alpha: float, steps: int) -> void:
+	var band: float = roundf(minf(view.size.x, view.size.y) * 0.035)
+	for k in range(steps):
+		var inset: float = band * float(k)
+		var r := view.grow(-inset)
+		var c := Color(color, alpha / float(steps) * 1.6 * (1.0 - float(k) / float(steps)))
+		_screen_fx.draw_rect(Rect2(r.position, Vector2(r.size.x, band)), c)
+		_screen_fx.draw_rect(Rect2(Vector2(r.position.x, r.end.y - band), Vector2(r.size.x, band)), c)
+		_screen_fx.draw_rect(Rect2(r.position + Vector2(0, band), Vector2(band, r.size.y - band * 2.0)), c)
+		_screen_fx.draw_rect(Rect2(Vector2(r.end.x - band, r.position.y + band), Vector2(band, r.size.y - band * 2.0)), c)
 
 
 func _advance_projectiles() -> void:
@@ -1781,8 +2068,22 @@ func _active_hit(f: Fighter) -> Array:
 				continue
 			if bool(hits[i].get("ground_only", false)) and fighters[1 - f.index].airborne:
 				continue # sóng chấn mặt đất không trúng đối thủ đang nhảy
-			return [i, Moves.world_rect(hits[i]["box"], f.body.global_position, f.facing())]
+			var box: Rect2 = hits[i]["box"]
+			var reach: float = beam_reach(f)
+			if reach < INF:
+				box.size.x = maxf(4.0, minf(box.size.x, reach - box.position.x))
+			return [i, Moves.world_rect(box, f.body.global_position, f.facing())]
 	return []
+
+
+## Tầm hiện tại (px từ chân) của tia "beam" có khóa range: start + grow × tick, tối đa range. Không có range → INF.
+func beam_reach(f: Fighter) -> float:
+	if f.move.is_empty() or not f.move.has("beam"):
+		return INF
+	var b: Dictionary = f.move["beam"]
+	if not b.has("range"):
+		return INF
+	return minf(float(b["range"]), float(b.get("start", 90.0)) + float(b.get("grow", 30.0)) * float(maxi(f.beam_t - 1, 0)))
 
 
 func _detect_contacts() -> void:
@@ -1906,6 +2207,9 @@ func _gain(f: Fighter, points: int) -> void:
 	if f.shaken_t > 0:
 		m *= 0.5 # nản chí: nạp nộ chậm
 	f.special.add_points(points if is_equal_approx(m, 1.0) else int(round(float(points) * m)))
+	if f.index == 0 and not bool(loss_stats["gauge_full"]) \
+			and int(f.special.get_current_points()) >= int(f.special.get_points_per_bar()):
+		loss_stats["gauge_full"] = true
 
 
 func _stun(ticks: int, m: float) -> int:
@@ -1984,6 +2288,8 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 		return
 
 	if guard == 2:
+		if t.index == 0:
+			loss_stats["guard_breaks"] = int(loss_stats["guard_breaks"]) + 1
 		t.guard = 0.0
 		t.break_pending = true
 		react = &"te" # GDD Bảng 4.8: vỡ thủ thì ngã
@@ -2070,6 +2376,15 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 	var dealt: int = hp_before - t.hp()
 	t.damage_taken += dealt
 	hit_log.append([_sim_tick, a.index, String(move.get("id", "")), String(react), dealt])
+	if dealt > 0:
+		if t.index == 0:
+			loss_stats["taken"] = int(loss_stats["taken"]) + 1
+			if level == Moves.Level.LOW:
+				loss_stats["taken_low"] = int(loss_stats["taken_low"]) + 1
+			if a.airborne or bool(move.get("air", false)):
+				loss_stats["taken_air"] = int(loss_stats["taken_air"]) + 1
+		else:
+			loss_stats["landed"] = int(loss_stats["landed"]) + 1
 
 	_end_move(t)
 	t.buffer_cmd = &""
@@ -2164,6 +2479,8 @@ func _resolve_hit(a: Fighter, t: Fighter, hit: Dictionary, move: Dictionary, poi
 				a.track["h_hits"] = int(a.track["h_hits"]) + 1
 	if mode == &"tutorial":
 		_tutorial_protect()
+	elif mode == &"practice" and a.index == 0:
+		_practice_hit(move, int(hit.get("level", Moves.Level.MID)), a.airborne)
 	if overtime and t.alive() and phase == Phase.FIGHT:
 		_round_decided(a.index, "TRÚNG ĐÒN TRƯỚC!")
 
@@ -2176,6 +2493,8 @@ func _counter(t: Fighter, a: Fighter, point: Vector2) -> void:
 	for i in range(t.hit_used.size()):
 		t.hit_used[i] = false
 	t.track["counters"] = int(t.track["counters"]) + 1
+	if a.index == 0:
+		loss_stats["countered"] = int(loss_stats["countered"]) + 1
 	t.view.flash(Color(1.0, 0.95, 0.6), 1.0)
 	t.view.shield_ticks = 8
 	fx.hit_spark(point, 4, 1 if a.x() > t.x() else -1)
@@ -2383,6 +2702,15 @@ func _update_objectives() -> void:
 						_finish(0, "HOÀN THÀNH!")
 		&"friendly":
 			objectives[0]["value"] = mini(int(p.track["cards"]), 1)
+		&"practice":
+			objectives[0]["value"] = mini(practice_hits, PRACTICE_GOAL)
+			objectives[1]["value"] = mini(practice_moves.size(), int(objectives[1]["goal"]))
+			# Thanh nộ luôn đầy, hai bên không bao giờ bị hạ: tập chiêu thoải mái.
+			if p.move.is_empty():
+				p.special.add_points(p.special.get_maximum_points())
+			for f in fighters:
+				if f.hp_ratio() < 0.5:
+					f.health.call("restore_full_health")
 		&"police":
 			objectives[0]["value"] = clampi((police_ticks_total - clock_ticks) / 60, 0, police_ticks_total / 60)
 			arena.nervous = clampf(1.0 - float(clock_ticks) / float(police_ticks_total), 0.0, 1.0)
@@ -2437,6 +2765,117 @@ func _next_tutorial_step(new_objectives: Array[Dictionary], ai_mode: int, hint: 
 	sfx.play(&"confirm")
 
 
+## Trận không tính giờ, không thắng thua theo đồng hồ: hướng dẫn và sân tập.
+func untimed() -> bool:
+	return mode == &"tutorial" or mode == &"practice"
+
+
+# =================================================================== sân tập
+
+func _practice_move_count() -> int:
+	var n: int = 0
+	for id in Moves.move_ids(fighters[0].kit):
+		var m: Dictionary = _move_for(fighters[0], StringName(id))
+		if String(m.get("cat", "")) in ["L", "M", "H", "SP", "SUPER"]:
+			n += 1
+	return maxi(1, n)
+
+
+## move: đòn vừa trúng – chiêu thường, hoặc đạn / vụ nổ (id có thể là tên đạn như "egg", không có trong bảng chiêu).
+func _practice_hit(move: Dictionary, level: int = Moves.Level.MID, airborne: bool = false) -> void:
+	practice_hits += 1
+	var tags: Array = ["any"]
+	var cat: String = String(move.get("src_cat", move.get("cat", "")))
+	if cat == "H":
+		tags.append("heavy")
+	if cat == "SP" or cat == "SUPER" or String(move.get("cat", "")) == "SUPER":
+		tags.append("special")
+	if level == Moves.Level.LOW:
+		tags.append("low")
+	if airborne or bool(move.get("air", false)):
+		tags.append("air")
+	for tag in tags:
+		practice_tags[tag] = int(practice_tags.get(tag, 0)) + 1
+	var move_id: String = String(move.get("id", ""))
+	if move_id != "":
+		var first: bool = not practice_moves.has(move_id)
+		practice_moves[move_id] = int(practice_moves.get(move_id, 0)) + 1
+		if first and practice_hits > 1:
+			var label: String = String(move.get("name", ""))
+			if label == "" and Moves.has_move(StringName(move_id), fighters[0].kit):
+				label = String(_move_for(fighters[0], StringName(move_id)).get("name", ""))
+			if label != "":
+				hud.popup(1, "MỚI: %s" % label.to_upper(), Color(0.6, 1.0, 0.6))
+	if practice_hits == PRACTICE_GOAL:
+		hud.announce("ĐỦ BUỔI TẬP!", 60, Color(0.6, 1.0, 0.6))
+		sfx.play(&"confirm")
+	_dummy_hit_t = 0
+
+
+## Tượng gà rơm (dummy.png 16 khung: 0–7 gió nhẹ, 8–15 trúng đòn) thay hình con gà đối thủ; thân đối thủ vẫn giữ
+## hộp trúng đòn. Gốc cột gỗ ở giữa đáy ô (x 39.5/75 của ô).
+func _build_dummy() -> void:
+	var tex: Texture2D = load(DUMMY_ART + "dummy.png") as Texture2D
+	if tex == null:
+		return
+	var o: Fighter = fighters[1]
+	o.view.visible = false
+	_dummy = Sprite2D.new()
+	_dummy.name = "Dummy"
+	_dummy.texture = tex
+	_dummy.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dummy.hframes = 16
+	_dummy.centered = false
+	_dummy.scale = Vector2(2, 2)
+	var cell := Vector2(float(tex.get_width()) / 16.0, float(tex.get_height()))
+	_dummy.offset = Vector2(-39.5, -cell.y + 1.0)
+	_dummy.z_index = -1
+	o.body.add_child(_dummy)
+
+
+func _update_dummy() -> void:
+	if _dummy == null:
+		return
+	var o: Fighter = fighters[1]
+	# Hình vẽ quay mặt sang trái; quay theo hướng thân (đứng bên trái người chơi thì lật).
+	_dummy.flip_h = o.facing() > 0
+	_dummy.position.y = 0.0
+	var step: int = int(_phase_ticks / 6)
+	if _dummy_hit_t >= 0:
+		var f: int = 8 + _dummy_hit_t / 5
+		_dummy_hit_t += 1
+		if f > 15:
+			_dummy_hit_t = -1
+			f = 15
+		_dummy.frame = f
+	else:
+		_dummy.frame = step % 8
+
+
+## Rời sân tập (Esc → "Rời sân tập"): dừng mô phỏng, nửa giây sau trả kết quả buổi tập.
+func leave_practice() -> void:
+	if _practice_exit >= 0:
+		return
+	phase = Phase.END
+	_phase_ticks = 0
+	_practice_exit = 0
+	winner = 0
+	for f in fighters:
+		_end_move(f)
+	hud.announce("XONG BUỔI TẬP" if practice_hits >= PRACTICE_GOAL else "NGHỈ TẬP", 50, Color(1.0, 0.92, 0.6))
+
+
+func _practice_outro() -> void:
+	_outro_step()
+	_practice_exit += 1
+	if _practice_exit == 40:
+		var result: Dictionary = {"practice": true, "hits": practice_hits, "moves": practice_moves.duplicate(),
+			"tags": practice_tags.duplicate(),
+			"done": practice_hits >= PRACTICE_GOAL, "won": false}
+		last_match["result"] = result
+		finished.emit(result)
+
+
 func _tutorial_protect() -> void:
 	for f in fighters:
 		if f.hp() < 20:
@@ -2451,7 +2890,7 @@ func _check_end() -> void:
 	if not p_alive or not o_alive:
 		_begin_ko(0 if p_alive else 1)
 		return
-	if mode == &"tutorial" or clock_ticks > 0:
+	if untimed() or clock_ticks > 0:
 		return
 	if mode == &"police":
 		_raid_begin()
@@ -2501,16 +2940,26 @@ func _begin_ko(win_index: int) -> void:
 	arena.jump_burst()
 	_shake = 6.0
 	_zoom_punch = 0.12
-	hud.flash(Color(1, 1, 1), 0.85)
+	if _match_point_final:
+		# đòn kết thúc trận: khung hình va chạm (đen + gà trắng + tia sáng) rồi mới chớp trắng, dải đen điện ảnh
+		_impact = IMPACT_TICKS
+		_impact_pos = _last_hit_point
+		hud.letterbox(1.0)
+	else:
+		hud.flash(Color(1, 1, 1), 0.85)
 	_cine_set(_last_hit_point + Vector2(0, -20), 1.75 if _match_point_final else 1.5, 1.0)
 	fx.time_scale = 1.0 / float(_ko_slow_factor())
 	if _match_point_final:
-		hud.announce("HẠ ĐO VÁN!", 200, Color(1.0, 0.3, 0.2), 2.3)
-		hud.grade(0.85)
-		var tween := arena.create_tween()
-		tween.tween_property(arena, "modulate", Color(0.75, 0.62, 0.5), 0.2)
+		pass # chữ "HẠ ĐO VÁN!" + chỉnh màu: hiện sau khung hình va chạm (_ko_announce_final)
 	else:
 		hud.announce("K.O.!", 120, Color(1.0, 0.3, 0.2), 2.2)
+
+
+func _ko_announce_final() -> void:
+	hud.announce("HẠ ĐO VÁN!", 200, Color(1.0, 0.3, 0.2), 2.3)
+	hud.grade(0.85)
+	var tween := arena.create_tween()
+	tween.tween_property(arena, "modulate", Color(0.75, 0.62, 0.5), 0.2)
 
 
 func _ko_slow_factor() -> int:
@@ -2523,8 +2972,10 @@ func _ko_tick() -> void:
 		if _phase_ticks >= 2:
 			_enter_round_end("")
 		return
+	if _impact > 0:
+		return # khung hình va chạm: đứng hình hoàn toàn
 	# Quay chậm bằng cách chỉ bước thân gà 1/3 (1/4 ở đòn kết thúc trận) số tick – không đổi kết quả mô phỏng.
-	var slow_ticks: int = 150 if _match_point_final else 105
+	var slow_ticks: int = (150 + IMPACT_TICKS) if _match_point_final else 105
 	var factor: int = _ko_slow_factor()
 	if _phase_ticks <= slow_ticks:
 		if _phase_ticks % factor == 0:
@@ -2737,6 +3188,8 @@ func _outro_tick() -> void:
 			last_match["result"] = raid_result
 			finished.emit(raid_result)
 		return
+	if cinematics:
+		_victory_camera()
 	if _phase_ticks == 40 and cinematics:
 		var text: String = "%s THẮNG!" % String(fighters[winner].side["name"])
 		if winner == 0 and _perfect() and mode != &"tutorial":
@@ -2750,6 +3203,20 @@ func _outro_tick() -> void:
 		var result: Dictionary = _result()
 		last_match["result"] = result
 		finished.emit(result)
+
+
+## Kết trận (điện ảnh): dải đen, máy quay từ từ đẩy cận con thắng lúc nó làm dáng ăn mừng, sân tối nhẹ để gà nổi
+## bật; gần hết thì mở dải đen ra trước khi sang bảng kết quả.
+func _victory_camera() -> void:
+	var w: Fighter = fighters[winner]
+	if _phase_ticks == 1:
+		hud.letterbox(1.0)
+		var tween := arena.create_tween()
+		tween.tween_property(arena, "modulate", Color(0.78, 0.7, 0.62), 0.6)
+	_cine_set(w.body.global_position + Vector2(0, -70), 1.0 + 0.7 * smoothstep(0.0, 120.0, float(_phase_ticks)),
+		minf(1.0, float(_phase_ticks) / 45.0))
+	if _phase_ticks == 170:
+		hud.letterbox(0.0)
 
 
 func _perfect() -> bool:
@@ -2790,11 +3257,23 @@ func _result() -> Dictionary:
 		"raid": raid,
 		"survived": raid or winner == 0,
 		"hell_mode": hell_mode,
+		"stats": _match_stats(),
 	}
+
+
+## Thống kê trận cho Act2Board.analyse ("thua thì phải biết vì sao").
+func _match_stats() -> Dictionary:
+	var out: Dictionary = loss_stats.duplicate()
+	out["blocks"] = int(fighters[0].track["blocks"])
+	out["specials"] = int(fighters[0].track["specials"])
+	return out
 
 
 ## Gọi từ HUD khi người chơi chọn "Bỏ cuộc" trong menu tạm dừng.
 func forfeit() -> void:
+	if mode == &"practice":
+		leave_practice()
+		return
 	if phase in [Phase.FIGHT, Phase.INTRO, Phase.ROUND_INTRO]:
 		_finish(1, "BỎ CUỘC")
 		_phase_ticks = 150
@@ -3087,8 +3566,12 @@ func _update_view(f: Fighter) -> void:
 					v.play_tag(String(anims["walk_b"]), _set_anim(f, &"walk_b"))
 			_:
 				v.play_tag(String(anims["idle"]), _set_anim(f, &"idle"))
-	# Gà đang ra đòn được vẽ đè lên.
+	# Gà đang ra đòn được vẽ đè lên; khi có lớp phủ toàn màn hình (z 1) thì người ra chiêu nổi lên trên, đối thủ chìm dưới.
 	f.body.z_index = 1 if not f.move.is_empty() else 0
+	if _impact > 0 or _screen_fx_amt[f.index] > 0.0:
+		f.body.z_index = 2
+	elif _screen_fx_amt[1 - f.index] > 0.0:
+		f.body.z_index = 0
 
 
 ## Camera điện ảnh (chỉ trình diễn): gần thì zoom sát, xa thì mở rộng; bám dọc khi bị hất tung;
@@ -3151,6 +3634,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_E, KEY_ENTER, KEY_SPACE:
 				if phase == Phase.INTRO and not get_tree().paused:
 					skip_intro()
+			KEY_R:
+				if mode == &"practice" and phase == Phase.FIGHT and not get_tree().paused:
+					_reset_round()
+					hud.reset_round()
+					sfx.play(&"select", -4.0)
 
 
 func _draw() -> void:

@@ -3,7 +3,8 @@ extends RefCounted
 ## Bộ chiêu Gà ác cao bồi – tay súng miền Tây. Art: D:/GameArt/ga_ac_fight_combo.aseprite (ô 160×96, 408 frame, 27 tag)
 ## và ga_ac_fight_movelist.md. Lối đánh: roi da tầm xa để nối combo, súng là đạn nhanh sát thương thấp (mỗi loại chỉ một
 ## loạt trên sân – "solo"), thòng lọng kéo đối thủ về, thuốc nổ ném vòng cung, đạn tím xuyên nhiều nhịp; siêu chiêu
-## Ngưng Đọng Thời Gian (nhịp "stop" đứng hình rồi 6 viên đạn lao ra) và Mắt Tử Thần (không đỡ được).
+## Ngưng Đọng Thời Gian (nhịp "stop" đứng hình rồi 6 viên đạn lao ra) và Mắt Tử Thần (không đỡ được). Nền hiệu ứng
+## của hai siêu chiêu này vẽ toàn màn hình (screen_fx) – lớp nền trong ô sheet đã xoá bằng tools/art/strip_cell_fx.py.
 ## Hộp va chạm đo bằng tools/art/kit_boxes.py (gốc chân (71, 94), ×2) + dò điểm loé nòng súng trong sheet; đạn sinh ở
 ## giữa vệt đạn vẽ sẵn trong frame bắn để nối liền hình. Chỉ số frame 0-based trong tag. Định dạng: kits/README.md.
 
@@ -122,7 +123,7 @@ const TABLE: Dictionary = {
 		"hits": [], "cancel": []},
 	# ---- siêu chiêu (2 vạch)
 	&"ngung_dong": {"name": "Ngưng Đọng Thời Gian", "tag": "SUP_NgungDongThoiGian", "cat": "SUPER", "cost": 2,
-		"freeze_text": "NGƯNG ĐỌNG THỜI GIAN!",
+		"freeze_text": "NGƯNG ĐỌNG THỜI GIAN!", "screen_fx": {"frames": [4, 29], "kind": "time_stop"},
 		"hits": [{"frames": [4], "dmg": 2, "react": &"nhe", "level": Level.MID, "kb": 0.0, "hitstop": 6, "stop": 120,
 			"box": Rect2(0, -240, 640, 240)}],
 		"proj": [
@@ -135,7 +136,7 @@ const TABLE: Dictionary = {
 		],
 		"cancel": []},
 	&"mat_tu_than": {"name": "Mắt Tử Thần", "tag": "SUP_MatTuThan", "cat": "SUPER", "cost": 2, "unblockable": true,
-		"freeze_text": "MẮT TỬ THẦN!",
+		"freeze_text": "MẮT TỬ THẦN!", "screen_fx": {"frames": [3, 23], "kind": "dead_eye"},
 		"hits": [
 			{"frames": [12, 13], "dmg": 4, "react": &"nang", "level": Level.MID, "kb": 6.0, "hitstop": 3, "box": Rect2(40, -132, 560, 118)},
 			{"frames": [14, 15], "dmg": 4, "react": &"nang", "level": Level.MID, "kb": 6.0, "hitstop": 3, "box": Rect2(40, -132, 560, 118)},

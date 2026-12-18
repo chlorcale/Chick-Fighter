@@ -11,6 +11,7 @@ extends SceneTree
 ## Trận đấu được "kết thúc giả" bằng cách phát BattleDirector.finished với kết quả dựng sẵn (luồng main thật).
 ## Chạy: godot --headless --path . --fixed-fps 60 -s res://tests/game/run_life_smoke.gd
 
+const Act2Board := preload("res://game/story/act2_board.gd")
 const Activities := preload("res://game/world/activities.gd")
 const HomeState := preload("res://game/home/home_state.gd")
 const LifeState := preload("res://game/sim/life_state.gd")
@@ -217,8 +218,9 @@ func _test_act1_finale() -> void:
 		"finale opens Act 2 (stage %d, act %d)" % [GameState.stage, GameState.current_act()])
 	_check(GameState.day == day0 + 1 and GameState.clock_running(), "finale passes the night (day %d) and the day clock runs" % GameState.day)
 	_check(LifeState.seen("clock") and LifeState.seen("map"), "clock + map tutorials shown at the start of Act 2")
-	_check(String(world.get("objective_text")) != "" and StringName(world.get("marker_target")) != &"",
-		"free-roam objective + arrow: «%s» → %s" % [world.get("objective_text"), world.get("marker_target")])
+	# Act 2 không tự chỉ đường: dải mục tiêu có chữ, không có mũi tên (bấm chỗ trên bản đồ M mới chỉ)
+	_check(String(world.get("objective_text")) != "" and StringName(world.get("marker_target")) == &"",
+		"free-roam objective, no auto arrow: «%s» → %s" % [world.get("objective_text"), world.get("marker_target")])
 
 
 func _test_school() -> void:
@@ -371,7 +373,9 @@ func _test_social_and_quest() -> void:
 	await _do(&"npc_chu_muoi", ["Trò chuyện", "Dạ, để con giúp"])
 	_check(LifeState.quest_state("q_chau_kieng") == LifeState.Q_ACTIVE, "affinity 3 offers a quest, accepted")
 	_main.call("_refresh_status")
-	_check(StringName(_main.get("world").get("marker_target")) == &"npc_ba_lan", "quest objective arrow points to Bà Lan («%s»)" % _main.get("world").get("objective_text"))
+	# Act 2: quest không tự chỉ đường nữa (trước đây nói chuyện xong vẫn chỉ tới người cũ)
+	_check(StringName(_main.get("world").get("marker_target")) == &"" and String(_main.get("world").get("objective_text")).contains("ấn M"),
+		"Act 2 objective is the free hint, no auto arrow («%s»)" % _main.get("world").get("objective_text"))
 	var cat: int = GameState.item_count(&"mao_cat")
 	await _do(&"npc_ba_lan", [])
 	_check(LifeState.quest_state("q_chau_kieng") == LifeState.Q_DONE and GameState.item_count(&"mao_cat") == cat + 1, "quest completed at Bà Lan: Mào cắt gọn reward")
@@ -391,24 +395,40 @@ func _test_lien_tinh() -> void:
 	await _do(&"arena_lien_tinh", ["Đăng ký", "Đăng ký luôn"])
 	_check(GameState.league_round(&"lien_tinh") == 0 and GameState.money == 900000, "Liên tỉnh: registered (fee 100.000đ)")
 	_check(StoryLeagues.round_block_reason(&"lien_tinh") != "", "no round on a Friday afternoon")
-	_goto(4, 19 * 60)
-	_check(StoryLeagues.round_block_reason(&"lien_tinh") == "", "v6: Liên tỉnh round playable on a Friday evening (every evening)")
+	_check(Act2Board.rival_seen("lt_hai_ben_tre"), "registration shows the round-1 rival intro")
 	_goto(5, 19 * 60)
-	await _do(&"arena_lien_tinh", ["Vào sới"], 4000)
+	_check(StoryLeagues.round_block_reason(&"lien_tinh").contains("Thứ 2"), "no Liên tỉnh round on a Saturday (next: Monday): %s"
+		% StoryLeagues.round_block_reason(&"lien_tinh"))
+	_goto(4, 19 * 60, true)
+	_check(StoryLeagues.round_block_reason(&"lien_tinh") == "", "Liên tỉnh round playable on a Friday evening (T2/T4/T6)")
+	await _do(&"arena_lien_tinh", ["Vào sới"], 6000)
 	var cfg: Dictionary = _main.get("last_battle_config")
 	_check(GameState.league_round(&"lien_tinh") == 1 and GameState.money == 900000 + 150000, "round 1 win advances and pays 150.000đ")
 	_check(String(cfg.get("mode", "")) == "normal" and StringName(cfg.get("arena_variant", &"")) == &"lien_tinh"
 		and String(cfg["opponent"].get("id", "")) == "lt_hai_ben_tre" and cfg["opponent"].has("stats"),
 		"league match config: mode normal, arena lien_tinh, built opponent side")
+	_check(Act2Board.has_clue("photo") and Act2Board.rival_seen("lt_ba_ca_mau"), "round 1 win → clue «photo» + round-2 rival intro")
+	_check(StoryLeagues.round_block_reason(&"lien_tinh").contains("đá rồi"), "one round per evening")
 	var losses: int = int(GameState.active_chicken()["losses"])
-	_results = [{"won": false}]
-	await _do(&"arena_lien_tinh", ["Vào sới"], 4000)
-	_check(GameState.league_round(&"lien_tinh") < 0 and int(GameState.tournament_progress["lien_tinh"]["eliminated_week"]) == GameState.week()
-		and int(GameState.active_chicken()["losses"]) == losses + 1, "round 2 loss eliminates until next week (recorded once)")
-	await _do(&"arena_lien_tinh", ["Đăng ký", "Đăng ký luôn"])
-	_check(GameState.league_round(&"lien_tinh") < 0, "re-registration refused in the same week")
+	_goto(0, 19 * 60)
+	_results = [{"won": false, "stats": {"taken": 9, "taken_low": 5, "landed": 3, "blocks": 2}}]
+	await _do(&"arena_lien_tinh", ["Vào sới"], 6000)
+	_check(GameState.league_round(&"lien_tinh") == 1 and int(GameState.active_chicken()["losses"]) == losses + 1,
+		"round 2 loss keeps the round (retry next match day), loss recorded once")
+	var loss: Dictionary = LifeState.arc.get("loss", {})
+	_check(String(loss.get("rid", "")) == "lt_ba_ca_mau" and (loss.get("task", {}) as Dictionary).has("type"),
+		"loss analysis → lesson task on the board (%s)" % str(loss))
+	var why: Dictionary = Act2Board.analyse({"taken": 9, "taken_low": 5, "landed": 3, "blocks": 2}, 7, 7)
+	_check(String(why["tag"]) == "low" and String(why["task"]["tag"]) == "low", "analyse: many low hits → practice low (%s)" % str(why))
+	_check(String(Act2Board.analyse({"taken": 5}, 5, 8)["tag"]) == "level", "analyse: big level gap → level up")
+	var board: Array = (_main.get("life") as RefCounted).call("board")
+	var joined: String = " | ".join(board.map(func(l: Array) -> String: return String(l[0])))
+	_check(board.size() >= 4 and String(board[0][0]).begins_with("★") and joined.contains("Rút kinh nghiệm") and joined.contains("Thứ 4"),
+		"act-2 board: ★ next round (Wednesday) + prep + loss lesson: %s" % joined)
+	_goto(2, 19 * 60)
+	_check(StoryLeagues.round_block_reason(&"lien_tinh") == "", "retry the lost round on the next match day (Wednesday)")
 	# Nhảy tới chung kết.
-	_goto(6, 19 * 60)
+	_goto(4, 19 * 60)
 	GameState.tournament_progress["lien_tinh"] = {"round": 4, "registered": true, "champion": false, "eliminated_week": 0}
 	var money: int = GameState.money
 	var bio: int = GameState.biotech
@@ -477,14 +497,14 @@ func _test_police() -> void:
 	_pre_actions = ["police", "start"]
 	_results = [{"won": true}]
 	await _do(&"arena_olympic", ["Đá giao hữu", "Chảo Lửa"], 4000)
-	_check(_pre_count == pre0 + 2 and _director_modes.back() == "friendly", "weekly cooldown: second call refused, back to the prep screen")
+	_check(_pre_count == pre0 + 2 and _director_modes.back() == "friendly", "3-day cooldown: second call (next day) refused, back to the prep screen")
 	# c) Bị hạ trong 30 giây → thua thường.
 	_goto(1, 14 * 60, true)
 	losses = int(GameState.active_chicken()["losses"])
 	_pre_actions = ["police"]
 	_results = [{"won": false, "raid": false, "survived": false, "mode": "police"}]
 	await _do(&"arena_olympic", ["Đá giao hữu", "Chảo Lửa"], 4000)
-	_check(int(GameState.active_chicken()["losses"]) == losses + 1 and LifeState.police_week == GameState.week(), "KO'd during the 30 s → normal loss")
+	_check(int(GameState.active_chicken()["losses"]) == losses + 1 and LifeState.police_day == GameState.day, "KO'd during the 30 s → normal loss")
 	# d) Bị bắt khi tẩu thoát → thua + phạt.
 	_goto(1, 14 * 60, true)
 	losses = int(GameState.active_chicken()["losses"])
@@ -534,7 +554,7 @@ func _test_allowance_save_continue() -> void:
 	# Lưu → tiếp tục.
 	var snap: Dictionary = {"money": GameState.money, "day": GameState.day, "aff": LifeState.affinity.duplicate(),
 		"quests": LifeState.quests.duplicate(true), "unlocks": LifeState.unlocks.duplicate(), "tut": LifeState.tutorials.duplicate(),
-		"police": LifeState.police_week, "olympic": GameState.league_round(&"olympic"), "post": LifeState.postponed_until(&"olympic"),
+		"police": LifeState.police_day, "olympic": GameState.league_round(&"olympic"), "post": LifeState.postponed_until(&"olympic"),
 		"tech": GameState.technology, "attended": LifeState.attended.duplicate()}
 	_drive = false
 	_main.queue_free()
@@ -554,7 +574,7 @@ func _test_allowance_save_continue() -> void:
 	_check(LifeState.finale_act1 and LifeState.affinity == snap["aff"] and LifeState.quests == snap["quests"]
 		and LifeState.unlocks == snap["unlocks"] and LifeState.tutorials == snap["tut"] and LifeState.attended == snap["attended"],
 		"continue restores affinity, quests, unlocks, tutorials, attendance")
-	_check(LifeState.police_week == int(snap["police"]) and GameState.league_round(&"olympic") == int(snap["olympic"])
+	_check(LifeState.police_day == int(snap["police"]) and GameState.league_round(&"olympic") == int(snap["olympic"])
 		and LifeState.postponed_until(&"olympic") == int(snap["post"]), "continue restores police cooldown + league schedule")
 	var world: Node = _main.get("world")
 	_check(world != null and String(world.get("objective_text")) != "" and String(world.get("objective_text")) != "Hết Act 1",

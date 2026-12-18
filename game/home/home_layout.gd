@@ -50,7 +50,7 @@ const INTERACTABLES: Array[Dictionary] = [
 	{"id": &"incubator", "label": "Ổ rơm ấp trứng (lò ấp)", "pos": Vector2(197, 258), "radius": 16.0},
 	{"id": &"feed_all", "label": "Bao lúa · chén thóc (cho cả đàn ăn)", "pos": Vector2(137, 258), "radius": 16.0},
 	{"id": &"water_jar", "label": "Lu hứng nước mưa", "pos": Vector2(246, 282), "radius": 14.0},
-	{"id": &"post", "label": "Quây tập nền cát (luyện gà)", "pos": Vector2(193, 330), "radius": 22.0},
+	{"id": &"post", "label": "Sân tập (tập chiêu với tượng gà rơm)", "pos": Vector2(193, 330), "radius": 22.0},
 ]
 
 ## Đèn (chỉ sáng về tối): [pos, bán kính, năng lượng, màu].

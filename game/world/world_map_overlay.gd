@@ -21,7 +21,7 @@ extends CanvasLayer
 ## - Chỉ đường tự chọn: bấm một chỗ trên bản đồ (địa danh, hoặc chỗ của bộ lọc đang bật) hay chọn trong bảng bên phải →
 ##   guide_id. Đường A* (lưới 8 px như trên, tính trong luồng phụ, dời vào giữa đường + bo góc) vẽ thành vệt sáng mờ nét đứt trên
 ##   MẶT ĐẤT của thế giới (dưới nhân vật, MapView.add_ground), nét đứt màu GUIDE_COLOR trên bản đồ M và bản đồ nhỏ N,
-##   kèm cờ đích. Đi lệch xa đường (GUIDE_STRAY) hoặc NPC đích đi chỗ khác thì tính lại. Tới nơi: thông báo "Đã tới …"
+##   kèm cờ đích. Đi lệch xa đường (GUIDE_STRAY) hoặc NPC đích đi chỗ khác thì tính lại. Tới nơi: vệt tự tắt (last_toast ghi "Đã tới …", không hiện bảng)
 ##   rồi tự tắt. Bấm lại đúng chỗ đó, nút "Bỏ chỉ đường" hoặc phím Del/Backspace để tắt.
 ## - Phím N: bật/tắt bản đồ nhỏ ở góc trái (dưới khung mục tiêu) – MẶC ĐỊNH TẮT, lựa chọn được nhớ trong
 ##   user://chick_fighter_map.cfg. Bản đồ nhỏ là HÌNH THẬT của thế giới lúc đó (SubViewport dùng chung World2D với màn
@@ -86,8 +86,11 @@ const PANEL_W: float = 236.0
 const PANEL_GAP: float = 14.0
 const PANEL_ROW: float = 22.0
 ## Chỉ đường tự chọn: màu nét (bản đồ M, bản đồ nhỏ, vệt trên mặt đất) và viền sẫm.
-const GUIDE_COLOR: Color = Color(0.55, 0.95, 1.0)
-const GUIDE_INK: Color = Color(0.04, 0.2, 0.27)
+const GUIDE_COLOR: Color = Color(1.0, 0.83, 0.3)   ## vàng ấm (cùng màu dấu "!" mục tiêu)
+const GUIDE_INK: Color = Color(0.33, 0.18, 0.04)
+## Vệt chỉ đường trên mặt đất: mũi tên nhỏ "›" cách nhau GUIDE_STEP px, trôi về phía đích GUIDE_FLOW px/giây.
+const GUIDE_STEP: float = 13.0
+const GUIDE_FLOW: float = 16.0
 ## Tới nơi khi chân cách đích chừng này (hoặc bán kính điểm tương tác + 14).
 const GUIDE_ARRIVE: float = 36.0
 ## Lệch khỏi đường quá chừng này (px bản đồ) thì tính lại đường.
@@ -962,14 +965,10 @@ func _update_guide(delta: float) -> void:
 		_request_guide_route(false)
 
 
+## Ghi lại thông báo gần nhất ("Đã tới …") cho test/nhật ký – KHÔNG hiện bảng lên màn hình nữa (người chơi thấy
+## ồn; tới nơi thì vệt chỉ đường tự tắt là đủ).
 func show_toast(text: String) -> void:
 	last_toast = text
-	_toast_text = text
-	_toast_time = TOAST_TIME
-	if _toast != null:
-		_toast.visible = _world_active
-		_toast.modulate.a = 1.0
-		_toast.queue_redraw()
 
 
 func _draw_toast() -> void:
@@ -984,7 +983,8 @@ func _draw_toast() -> void:
 		_toast_text, UISkin.FS_BODY, UISkin.INK, true)
 
 
-## Vệt chỉ đường trên mặt đất (toạ độ bản đồ, lớp nền MapView): dải sáng mờ + nét đứt chạy về phía đích, vòng đích.
+## Vệt chỉ đường trên mặt đất (toạ độ bản đồ, lớp nền MapView): hàng mũi tên nhỏ "›" vàng ấm có bóng đổ, trôi chầm
+## chậm về phía đích; một "làn sáng" chạy dọc theo hàng mũi tên; mờ dần sát chân người chơi. Đích: vòng vàng phập phồng.
 func _draw_guide_world() -> void:
 	if guide_id == &"" or world == null:
 		return
@@ -993,42 +993,49 @@ func _draw_guide_world() -> void:
 	var pts: PackedVector2Array = guide_remaining()
 	if pts.size() >= 2:
 		var view: Rect2 = ci.get_global_transform_with_canvas().affine_inverse() * Rect2(Vector2.ZERO, ci.get_viewport_rect().size)
-		view = view.grow(32.0)
-		# dải sáng mờ (mặt đường sáng màu → thêm viền sẫm rất nhạt cho nổi)
-		ci.draw_polyline(pts, Color(GUIDE_INK, 0.10), 9.0)
-		ci.draw_polyline(pts, Color(GUIDE_COLOR, 0.22), 5.0)
-		# nét đứt chạy về đích; mờ dần ở khúc sát chân người chơi
-		var dash: float = 7.0
-		var period: float = 15.0
-		var flow: float = _time * 22.0
+		view = view.grow(16.0)
+		var shift: float = fposmod(_time * GUIDE_FLOW, GUIDE_STEP)
+		var wave: float = _time * 90.0
 		var d0: float = 0.0
+		var next_at: float = GUIDE_STEP * 1.5 + shift
 		for i in range(pts.size() - 1):
 			var a: Vector2 = pts[i]
 			var b: Vector2 = pts[i + 1]
 			var seg: float = a.distance_to(b)
-			if seg > 0.01 and view.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(4.0)):
-				var s: float = fposmod(d0 - flow, period)
-				var d: float = -s
-				while d < seg:
-					var t0: float = maxf(d, 0.0)
-					var t1: float = minf(d + dash, seg)
-					if t1 > t0:
-						var fade: float = clampf((d0 + t0 - 10.0) / 30.0, 0.0, 1.0)
-						if fade > 0.0:
-							var p0: Vector2 = a.lerp(b, t0 / seg)
-							var p1: Vector2 = a.lerp(b, t1 / seg)
-							ci.draw_line(p0, p1, Color(GUIDE_INK, 0.45 * fade), 4.0)
-							ci.draw_line(p0, p1, Color(GUIDE_COLOR.lightened(0.3), 0.85 * fade), 2.0)
-					d += period
+			if seg < 0.01:
+				continue
+			var dir: Vector2 = (b - a) / seg
+			while next_at <= d0 + seg:
+				var p: Vector2 = a + dir * (next_at - d0)
+				if view.has_point(p):
+					var fade: float = clampf((next_at - 14.0) / 26.0, 0.0, 1.0)
+					var glint: float = maxf(0.0, cos((next_at - wave) / 34.0)) ** 6.0
+					_draw_guide_chevron(ci, p.round(), dir, fade, glint)
+				next_at += GUIDE_STEP
 			d0 += seg
 	if target is Vector2:
-		var tp: Vector2 = target
-		var pulse: float = 10.0 + sin(_time * 4.0) * 2.0
+		var tp: Vector2 = (target as Vector2).round()
+		var k: float = 0.5 + 0.5 * sin(_time * 3.2)
 		ci.draw_set_transform(tp, 0.0, Vector2(1.0, 0.5))
-		ci.draw_circle(Vector2.ZERO, pulse + 3.0, Color(GUIDE_COLOR, 0.2))
-		ci.draw_arc(Vector2.ZERO, pulse, 0.0, TAU, 28, Color(GUIDE_INK, 0.45), 4.0)
-		ci.draw_arc(Vector2.ZERO, pulse, 0.0, TAU, 28, Color(GUIDE_COLOR.lightened(0.3), 0.85), 2.0)
+		ci.draw_circle(Vector2.ZERO, 13.0 + k * 2.0, Color(GUIDE_COLOR, 0.12 + 0.08 * k))
+		ci.draw_arc(Vector2(0, 1.5), 11.0 + k * 1.5, 0.0, TAU, 32, Color(GUIDE_INK, 0.35), 2.0)
+		ci.draw_arc(Vector2.ZERO, 11.0 + k * 1.5, 0.0, TAU, 32, Color(GUIDE_COLOR.lightened(0.25), 0.9), 1.5)
+		ci.draw_arc(Vector2.ZERO, 5.0 + k * 3.0, 0.0, TAU, 20, Color(GUIDE_COLOR, 0.5 * (1.0 - k)), 1.0)
 		ci.draw_set_transform(Vector2.ZERO)
+
+
+## Một mũi tên "›" trên đất: bóng đổ nâu lệch xuống 1 px, thân vàng; glint 0–1 = đang có làn sáng chạy qua.
+func _draw_guide_chevron(ci: CanvasItem, p: Vector2, dir: Vector2, fade: float, glint: float) -> void:
+	if fade <= 0.0:
+		return
+	var nrm := Vector2(-dir.y, dir.x)
+	var tip: Vector2 = p + dir * 2.0
+	var arm_a: Vector2 = p - dir * 2.0 + nrm * 3.0
+	var arm_b: Vector2 = p - dir * 2.0 - nrm * 3.0
+	var shadow := PackedVector2Array([arm_a + Vector2(0, 1), tip + Vector2(0, 1), arm_b + Vector2(0, 1)])
+	ci.draw_polyline(shadow, Color(GUIDE_INK, 0.38 * fade), 2.2)
+	var col: Color = GUIDE_COLOR.lerp(Color(1.0, 0.98, 0.85), glint)
+	ci.draw_polyline(PackedVector2Array([arm_a, tip, arm_b]), Color(col, (0.72 + 0.28 * glint) * fade), 1.6)
 
 
 # ------------------------------------------------------------------ mở / đóng, điều khiển

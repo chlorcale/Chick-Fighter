@@ -2,15 +2,19 @@ class_name TitleScreen
 extends Node2D
 
 ## Màn hình tiêu đề: bản đồ xóm Bình Kê cuộn chậm làm nền, chiến kê lớn, logo chữ pixel, menu trong khung gỗ (UISkin).
-## Trả về "new" | "continue" | "quit".
+## Trả về "new" | "continue" | "settings" | "donate" | "quit" (gọi run() lại sau khi đóng cài đặt).
 
 signal _picked(choice: String)
+
+const Supporters := preload("res://game/data/supporters.gd")
 
 var _map: MapView
 var _camera: Camera2D
 var _ui: CanvasLayer
 var _canvas: Control
-var _rooster: Sprite2D
+## Chiến kê lớn góc phải: gà nòi bản mới (kit noi, cùng hình với gà người chơi) – không dùng sheet "rooster" cũ.
+var _rooster: Node2D
+var _taunting: bool = false
 var _options: Array[String] = []
 var _ids: Array[String] = []
 var _index: int = 0
@@ -38,13 +42,9 @@ func _ready() -> void:
 	_canvas.draw.connect(_draw_ui)
 	UISkin.pixel(_canvas)
 	_ui.add_child(_canvas)
-	_rooster = Sprite2D.new()
-	_rooster.texture = FighterView.SHEET
-	_rooster.region_enabled = true
-	_rooster.centered = false
-	_rooster.offset = -FighterView.FOOT
-	_rooster.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_rooster = FighterView.make_portrait({"breed": BreedCatalog.GA_NOI, "name": "Ô Mun"}, "idle")
 	_rooster.scale = Vector2(4, 4)
+	_rooster.call("set_facing", -1)
 	_canvas.add_child(_rooster)
 
 	if GameState.has_save():
@@ -52,6 +52,10 @@ func _ready() -> void:
 		_ids.append("continue")
 	_options.append("Chơi mới")
 	_ids.append("new")
+	_options.append("Cài đặt")
+	_ids.append("settings")
+	_options.append("Ủng hộ tác giả")
+	_ids.append("donate")
 	_options.append("Thoát")
 	_ids.append("quit")
 
@@ -63,11 +67,11 @@ func run() -> String:
 func _process(delta: float) -> void:
 	_time += delta
 	_camera.position = Vector2(320.0 + sin(_time * 0.07) * 260.0, 190.0)
-	var frame: int = FighterView.tag_frame_at("idle", int(_time * 60.0))
-	var cycle: float = fmod(_time, 7.0)
-	if cycle > 5.6:
-		frame = FighterView.tag_frame_at("TAUNT_GayThiUy", int((cycle - 5.6) * 60.0), false)
-	_rooster.region_rect = FighterView.frame_region(frame)
+	# cứ ~7 giây gáy thị uy một lần rồi về đứng thủ
+	var taunt: bool = fmod(_time, 7.0) > 5.6
+	if taunt != _taunting:
+		_taunting = taunt
+		_rooster.call("set_tag", "taunt" if taunt else "idle", not taunt)
 	_rooster.position = Vector2(_canvas.size.x * 0.76, _canvas.size.y * 0.8)
 	_canvas.queue_redraw()
 
@@ -108,7 +112,8 @@ func _draw_ui() -> void:
 	_text(Vector2(60, 108), "HUYỀN THOẠI", UISkin.FS_BIG, Color(1.0, 0.92, 0.7), true)
 	_text(Vector2(52, 200 + bob), "ĐÁ GÀ", 88, Color(1.0, 0.55, 0.15), true, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 	_text(Vector2(62, 244), "CHICK FIGHTER", UISkin.FS_BODY, UISkin.GOLD, true)
-	_text(Vector2(62, 276), "Ao Làng – Act 1", UISkin.FS_BODY, Color(0.95, 0.9, 0.8), false, HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
+	_text(Vector2(62, 276), "Tác giả: " + Supporters.authors_text(), UISkin.FS_BODY, Color(0.95, 0.9, 0.8), false,
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 4)
 	# Bảng chọn: khung gỗ giấy dó, mũi tên chỉ.
 	var row_h: float = 42.0
 	var box := Rect2(52, 312, 300, _options.size() * row_h + 52.0)

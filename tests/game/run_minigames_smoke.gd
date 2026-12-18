@@ -87,6 +87,7 @@ func _run(id: StringName, choice: int = 0, cancel: bool = false) -> Dictionary:
 	var seen: Array = []
 	_runner.run(id)
 	var frames: int = 0
+	var t0: int = Time.get_ticks_msec()
 	while not _done:
 		var page: Node = _runner.current_game
 		if page != null and is_instance_valid(page) and page.is_inside_tree():
@@ -110,7 +111,8 @@ func _run(id: StringName, choice: int = 0, cancel: bool = false) -> Dictionary:
 			elif ph == Minigame.Phase.RESULT:
 				info["result_panel"] = true
 		frames += 1
-		if frames > MAX_FRAMES:
+		# trang tính giờ theo giây thật; headless chạy >60 khung/giây nên giới hạn theo thời gian, không theo số khung
+		if frames > MAX_FRAMES and Time.get_ticks_msec() - t0 > MAX_FRAMES * 1000 / 60:
 			info["timeout"] = true
 			break
 		await process_frame

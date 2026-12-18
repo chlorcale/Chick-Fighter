@@ -18,6 +18,7 @@ import dsp  # noqa: E402
 import music  # noqa: E402
 import ambience  # noqa: E402
 import world_sfx as ws  # noqa: E402
+import western  # noqa: E402
 
 SFX_SR = 22050
 
@@ -46,6 +47,7 @@ JOBS = [
 	("jingle_victory", lambda: music.jingle_victory(24000), 24000, False),
 	("jingle_defeat", lambda: music.jingle_defeat(24000), 24000, False),
 	("jingle_reward", lambda: music.jingle_reward(24000), 24000, False),
+	("jingle_victory_western", lambda: western.jingle(24000), 24000, False),
 	("amb_birds", lambda: ambience.birds(16.0), 22050, True),
 	("amb_leaves", lambda: ambience.leaves(16.0), 22050, True),
 	("amb_river", lambda: ambience.river(16.0), 22050, True),

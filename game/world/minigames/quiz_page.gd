@@ -164,7 +164,7 @@ func _next_question() -> void:
 		return
 	var q: Dictionary = questions[_index]
 	if _index > 0 and String(q.get("subject", "")) != String(questions[_index - 1].get("subject", "")):
-		toast(String(q["header"]), Color(1.0, 0.92, 0.5))
+		# sang tiết mới: chuông reo (tên môn đã ghi trên đầu bảng – không hiện chữ to đè lên câu hỏi)
 		sfx(&"school_bell", -8.0)
 	current_answer = int(q["correct"])
 	_answered = -1
@@ -272,6 +272,18 @@ func _place_labels() -> void:
 	for i in range(4):
 		_card_labels[i].position = to_screen(CARDS[i] + Vector2(2, 0))
 		_card_labels[i].size = (CARD_SIZE - Vector2(4, 2)) * z
+	_fit(_q_label)
+	for l in _card_labels:
+		_fit(l)
+
+
+## Chữ dài quá khung (bảng / thẻ đáp án) thì hạ cỡ chữ cho khỏi tràn ra ngoài.
+func _fit(l: Label) -> void:
+	if not l.visible or l.text == "":
+		return
+	l.add_theme_font_size_override("font_size", UISkin.FS_BODY)
+	if float(l.get_line_count() * l.get_line_height()) > l.size.y + 2.0:
+		l.add_theme_font_size_override("font_size", UISkin.FS_SMALL)
 
 
 func _draw_marks() -> void:
